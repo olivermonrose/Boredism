@@ -20,20 +20,32 @@
   var FLASH_MS = 1500;
   var START = [12, 22]; // starting view: Europe, Africa and the Middle East
 
+  // Default colours. Each can be overridden by a CSS custom property on the
+  // page (--globe-ocean, --globe-land, ...), so the stylesheet owns the look.
   var COLORS = {
     ocean: "#b9dcf3",
     land: "#f8f5ec",
     neutral: "#e4e0d4",
     border: "#8f9aa8",
+    foundBorder: "#8f9aa8",
     found: "#8fd18a",
     missed: "#f3a3a3",
+    hatch: "",
     hover: "#fff3c4",
     hoverFound: "#a6dca1",
     selected: "#ffe68a",
     select: "#1d4ed8",
     flash: "#f6e05e",
     grid: "rgba(255, 255, 255, 0.55)",
+    glow: "rgba(125, 190, 255, 0.55)",
+    rim: "rgba(10, 30, 70, 0.2)",
+    shine: "rgba(255, 255, 255, 0.16)",
+    outline: "",
   };
+  function cssName(key) {
+    return "--globe-" + key.replace(/[A-Z]/g, function (c) { return "-" + c.toLowerCase(); });
+  }
+
 
   var reduceMotion = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
@@ -85,14 +97,12 @@
     var n = parseInt(c.slice(1), 16);
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
-  var FLASH_RGB = hex(COLORS.flash);
-  var FOUND_RGB = hex(COLORS.found);
-  // Newly found: hold yellow briefly, then ease to green (matches the CSS
-  // animation used for rings and No Map slots).
-  function flashColor(t) {
+  // Newly found: hold the flash colour briefly, then ease to the found colour.
+  function flashColor(colors, t) {
+    var from = hex(colors.flash), to = hex(colors.found);
     var u = t < 0.22 ? 0 : (t - 0.22) / 0.78;
     u = 1 - (1 - u) * (1 - u);
-    var c = FLASH_RGB.map(function (v, i) { return Math.round(v + (FOUND_RGB[i] - v) * u); });
+    var c = from.map(function (v, i) { return Math.round(v + (to[i] - v) * u); });
     return "rgb(" + c.join(",") + ")";
   }
 
@@ -143,8 +153,11 @@
     return { polys: polys, byId: byId };
   }
 
-  function GlobeView(container, data, countries) {
+  // opts.lite: a light, decorative globe (menu screen): low detail only, no
+  // zoom, markers or labels; it can still be spun by dragging.
+  function GlobeView(container, data, countries, opts) {
     var self = this;
+    this.lite = !!(opts && opts.lite);
     this.container = container;
     this.meta = data.meta;
     this.countries = countries;
@@ -157,8 +170,8 @@
     });
 
     var topo = data.topo;
-    this.hi = prep(topojson.feature(topo, topo.objects.hi).features);
     this.lo = prep(topojson.feature(topo, topo.objects.lo).features);
+    this.hi = this.lite ? this.lo : prep(topojson.feature(topo, topo.objects.hi).features);
     this.labelVec = {};
     countries.forEach(function (c) { self.labelVec[c.id] = vec(data.meta[c.id].l); });
     this.grid = d3.geoGraticule10();
@@ -186,10 +199,46 @@
     this.pointersDown = 0;
     this.hiCost = Infinity; // how long a full-detail drawing takes at low zoom
 
+    this.autoSpin = 0; // degrees per second, while nobody is touching it
     this.build();
     this.bind();
+    this.readColors();
     this.resize();
   }
+
+  // Pick up the globe colours from the page's CSS (call after a theme change).
+  GlobeView.prototype.readColors = function () {
+    var cs = getComputedStyle(this.container);
+    var c = {};
+    for (var k in COLORS) {
+      var v = cs.getPropertyValue(cssName(k)).trim();
+      c[k] = v || COLORS[k];
+      if (v === "none") c[k] = "";
+    }
+    this.colors = c;
+    this.hatch = null;
+    if (c.hatch) {
+      // diagonal hatching for countries that were missed
+      var tile = document.createElement("canvas");
+      tile.width = tile.height = 6;
+      var t = tile.getContext("2d");
+      t.fillStyle = c.missed;
+      t.fillRect(0, 0, 6, 6);
+      t.strokeStyle = c.hatch;
+      t.lineWidth = 1.1;
+      t.beginPath();
+      t.moveTo(-1, 7);
+      t.lineTo(7, -1);
+      t.moveTo(-1, 1);
+      t.lineTo(1, -1);
+      t.moveTo(5, 7);
+      t.lineTo(7, 5);
+      t.stroke();
+      this.hatch = tile;
+    }
+    this.baseKey = null;
+    this.schedule();
+  };
 
   GlobeView.prototype.build = function () {
     var c = this.container;
@@ -226,9 +275,13 @@
       if (this.meta[cid].t) {
         this.rings[cid] = svgEl("circle", { class: "ring", r: 7, "data-id": cid }, this.ringLayer);
       }
-      this.markers[cid] = svgEl("circle", { class: "marker", r: 4.6, "data-id": cid }, this.markerLayer);
+      this.markers[cid] = svgEl("circle", { class: "marker", r: 3.8, "data-id": cid }, this.markerLayer);
     }
 
+    if (this.lite) {
+      c.classList.add("lite");
+      return;
+    }
     var zc = document.createElement("div");
     zc.className = "zoom-controls";
     zc.innerHTML =
@@ -249,7 +302,7 @@
     var self = this;
     var stage = this.stage;
 
-    this.zoomControls.addEventListener("click", function (e) {
+    if (this.zoomControls) this.zoomControls.addEventListener("click", function (e) {
       var b = e.target.closest("button");
       if (!b) return;
       var z = b.getAttribute("data-z");
@@ -259,7 +312,7 @@
       if (self.onInteract) self.onInteract();
     });
 
-    stage.addEventListener("wheel", function (e) {
+    if (!this.lite) stage.addEventListener("wheel", function (e) {
       e.preventDefault();
       var r = stage.getBoundingClientRect();
       var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
@@ -659,6 +712,12 @@
     var more = false;
     if (this.anim) more = this.stepAnim(now) || more;
     if (this.spin) more = this.stepSpin(now) || more;
+    if (this.autoSpin && !this.anim && !this.spin && !this.pointersDown && !reduceMotion && this.cw) {
+      var dt = this.lastSpinAt ? Math.min(50, now - this.lastSpinAt) : 0;
+      this.lon = wrapLon(this.lon + (this.autoSpin * dt) / 1000);
+      more = true;
+    }
+    this.lastSpinAt = now;
     var moving = more || this.pointersDown > 0 || now - this.lastMove < SETTLE_MS;
     // Full detail while moving too if this device draws it quickly enough.
     var detailed = !moving || this.k >= LIGHT_BELOW || this.hiCost < 12;
@@ -693,31 +752,34 @@
   // Ocean, grid, every country in its current colour, and borders.
   GlobeView.prototype.drawBase = function (detailed) {
     var ctx = this.bctx;
+    var col = this.colors;
     var w = this.cw, h = this.ch, R = this.R(), cx = w / 2, cy = h / 2;
     var hd = Math.hypot(w, h) / 2;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    if (R < hd) {
+    if (R < hd && col.glow) {
       // a soft atmosphere around the rim
       var glow = ctx.createRadialGradient(cx, cy, R * 0.985, cx, cy, R * 1.08);
-      glow.addColorStop(0, "rgba(125, 190, 255, 0.55)");
-      glow.addColorStop(1, "rgba(125, 190, 255, 0)");
+      glow.addColorStop(0, col.glow);
+      glow.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, cy, R * 1.08, 0, 2 * Math.PI);
       ctx.fill();
     }
-    ctx.fillStyle = COLORS.ocean;
+    ctx.fillStyle = col.ocean;
     ctx.beginPath();
     if (R < hd) ctx.arc(cx, cy, R, 0, 2 * Math.PI);
     else ctx.rect(0, 0, w, h);
     ctx.fill();
 
-    ctx.beginPath();
-    this.d3path.context(ctx)(this.grid);
-    ctx.strokeStyle = COLORS.grid;
-    ctx.lineWidth = 0.6;
-    ctx.stroke();
+    if (col.grid) {
+      ctx.beginPath();
+      this.d3path.context(ctx)(this.grid);
+      ctx.strokeStyle = col.grid;
+      ctx.lineWidth = 0.6;
+      ctx.stroke();
+    }
 
     var polys = (detailed ? this.hi : this.lo).polys;
     var groups = { land: new Path2D(), found: new Path2D(), missed: new Path2D(), neutral: new Path2D() };
@@ -729,12 +791,14 @@
     }
     ctx.lineWidth = 0.6;
     ctx.lineJoin = "round";
-    ctx.strokeStyle = COLORS.border;
     for (var g in groups) {
-      ctx.fillStyle = COLORS[g];
+      ctx.fillStyle = g === "missed" && this.hatch ? ctx.createPattern(this.hatch, "repeat") : col[g];
       ctx.fill(groups[g]);
     }
-    for (var h in groups) ctx.stroke(groups[h]);
+    for (var b in groups) {
+      ctx.strokeStyle = b === "found" ? col.foundBorder : col.border;
+      ctx.stroke(groups[b]);
+    }
   };
 
   // One country's outline as a Path2D (null if it's out of view).
@@ -766,19 +830,20 @@
       if (!(id in paths)) paths[id] = self.countryPath(id);
       return paths[id];
     }
-    function paint(id, fill) {
+    var col = this.colors;
+    function paint(id, fill, border) {
       var p = outline(id);
       if (!p) return;
       ctx.fillStyle = fill;
       ctx.fill(p);
-      ctx.strokeStyle = COLORS.border;
+      ctx.strokeStyle = border || col.border;
       ctx.lineWidth = 0.6;
       ctx.stroke(p);
     }
 
     var flashing = false;
     if (this.hovered && this.hovered !== this.selected && !this.flashes[this.hovered]) {
-      paint(this.hovered, this.state[this.hovered] === "found" ? COLORS.hoverFound : COLORS.hover);
+      paint(this.hovered, this.state[this.hovered] === "found" ? col.hoverFound : col.hover);
     }
     for (var id in this.flashes) {
       var t = Math.max(0, (now - this.flashes[id]) / FLASH_MS);
@@ -787,37 +852,48 @@
         continue;
       }
       flashing = true;
-      if (id !== this.selected) paint(id, flashColor(t));
+      if (id !== this.selected) paint(id, flashColor(col, t), col.foundBorder);
     }
-    if (this.selected) paint(this.selected, COLORS.selected);
+    if (this.selected) paint(this.selected, col.selected);
 
     this.shade(ctx);
 
     var sel = this.selected && outline(this.selected);
     if (sel) {
-      ctx.strokeStyle = COLORS.select;
+      ctx.strokeStyle = col.select;
       ctx.lineWidth = 3;
       ctx.stroke(sel);
     }
     return flashing;
   };
 
-  // Light from the upper left and a darker rim make it read as a sphere.
+  // A darker rim and soft light from the upper left make it read as a
+  // sphere; an optional fine outline draws its edge.
   GlobeView.prototype.shade = function (ctx) {
+    var col = this.colors;
     var R = this.R(), cx = this.cw / 2, cy = this.ch / 2;
     if (R > Math.hypot(this.cw, this.ch)) return;
-    var rim = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R);
-    rim.addColorStop(0, "rgba(10, 30, 70, 0)");
-    rim.addColorStop(1, "rgba(10, 30, 70, 0.2)");
-    ctx.fillStyle = rim;
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, 2 * Math.PI);
-    ctx.fill();
-    var hl = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.42, 0, cx - R * 0.38, cy - R * 0.42, R * 0.9);
-    hl.addColorStop(0, "rgba(255, 255, 255, 0.16)");
-    hl.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = hl;
-    ctx.fill();
+    if (col.rim) {
+      var rim = ctx.createRadialGradient(cx, cy, R * 0.55, cx, cy, R);
+      rim.addColorStop(0, "rgba(0, 0, 0, 0)");
+      rim.addColorStop(1, col.rim);
+      ctx.fillStyle = rim;
+      ctx.fill();
+    }
+    if (col.shine) {
+      var hl = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.42, 0, cx - R * 0.38, cy - R * 0.42, R * 0.9);
+      hl.addColorStop(0, col.shine);
+      hl.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = hl;
+      ctx.fill();
+    }
+    if (col.outline) {
+      ctx.strokeStyle = col.outline;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
   };
 
   GlobeView.prototype.renderOverlay = function () {

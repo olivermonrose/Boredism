@@ -74,10 +74,32 @@ const colorOf = (id) => page.evaluate((id) => {
   const d = v.ctx.getImageData(Math.round(p[0] * v.dpr), Math.round(p[1] * v.dpr), 1, 1).data;
   return [d[0], d[1], d[2]];
 }, id);
-const isGreen = ([r, g, b]) => g - r > 25 && g - b > 25;
-const isYellow = ([r, g, b]) => r > 200 && g > 180 && r - b > 80 && Math.abs(r - g) < 40;
-const isRed = ([r, g, b]) => r - g > 50 && r - b > 50;
-const isLand = ([r, g, b]) => r > 200 && g > 195 && b > 180 && Math.abs(r - b) < 40;
+// Compare a sampled colour with one of the globe's theme colours (the rim
+// shading darkens things slightly, hence the tolerance).
+const themeColor = (key) => page.evaluate((key) => {
+  const h = window.Geographism.mapView.colors[key];
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}, key);
+const nearColor = (a, b, tol = 30) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+async function looksLike(id, key) {
+  const [got, want] = [await colorOf(id), await themeColor(key)];
+  return { ok: nearColor(got, want), got, want };
+}
+// Missed countries are hatched: a small patch holds both line and fill colours.
+const hatched = (id) => page.evaluate((id) => {
+  const v = window.Geographism.mapView;
+  v.applyView();
+  const p = v.proj(window.GEO_GLOBE.meta[id].l);
+  const d = v.ctx.getImageData(Math.round(p[0] * v.dpr) - 6, Math.round(p[1] * v.dpr) - 6, 12, 12).data;
+  let dark = 0, light = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const y = (d[i] + d[i + 1] + d[i + 2]) / 3;
+    if (y < 80) dark++;
+    else if (y > 180) light++;
+  }
+  return dark > 10 && light > 10;
+}, id);
 
 async function play(mode, opts = {}) {
   await page.click(`.card[data-mode="${mode}"]`);
@@ -107,7 +129,7 @@ check(await visible("#playBtn"), "Play button shown before starting");
 check((await val("#limitMin")) === "15" && (await val("#limitSec")) === "00", "time limit defaults to 15:00");
 check((await text("#timer")) === "15:00", "timer shows 15:00 before start");
 check(await visible("#mapBoard svg"), "map is visible before starting");
-check((await page.$$(".marker")).length === 197, "197 country markers");
+check((await page.$$("#mapBoard .marker")).length === 197, "197 country markers");
 await page.screenshot({ path: SHOTS + "02-map-ready.png" });
 await page.click("#playBtn");
 check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box is focused on start");
@@ -115,17 +137,22 @@ check((await text('label[for="answer"]')) === "Answer:", "box is labelled 'Answe
 // The page must stay readable when the host app is in dark mode.
 const inputColors = await page.evaluate(() => {
   const root = document.documentElement;
-  root.setAttribute("data-theme", "dark");
   root.style.colorScheme = "dark";
-  const out = ["answer", "limitMin"].map((id) => {
-    const cs = getComputedStyle(document.getElementById(id));
-    return [cs.color, cs.backgroundColor];
-  });
-  root.removeAttribute("data-theme");
+  const out = {
+    text: ["answer", "limitMin"].map((id) => getComputedStyle(document.getElementById(id)).color),
+    page: getComputedStyle(document.body).backgroundColor,
+  };
   root.style.colorScheme = "";
   return out;
 });
-check(inputColors.every(([c, b]) => c !== b && c === "rgb(20, 33, 61)"), "typed text stays dark on white in dark mode: " + JSON.stringify(inputColors));
+check(inputColors.text.every((c) => c === "rgb(0, 0, 0)") && inputColors.page === "rgb(255, 255, 255)", "typed text stays black on white when the host is in dark mode: " + JSON.stringify(inputColors));
+const nightColors = await page.evaluate(() => {
+  window.Geographism.setLook("night");
+  const out = { text: getComputedStyle(document.getElementById("answer")).color, page: getComputedStyle(document.body).backgroundColor, ocean: window.Geographism.mapView.colors.ocean };
+  window.Geographism.setLook("ink");
+  return out;
+});
+check(nightColors.text === "rgb(255, 255, 255)" && nightColors.page === "rgb(0, 0, 0)" && nightColors.ocean === "#101010", "the dark look turns the page and globe dark: " + JSON.stringify(nightColors));
 check((await text("#score")) === "0/197", "score starts at 0/197");
 
 await typeSlow("france");
@@ -133,13 +160,13 @@ check((await val("#answer")) === "", "box clears on a correct answer");
 check((await text("#score")) === "1/197", "score goes to 1/197");
 check(await page.evaluate(() => window.Geographism.mapView.state.FRA === "found"), "France is marked found");
 await frames(1);
-const franceNow = await colorOf("FRA");
-check(isYellow(franceNow), "France flashes yellow first " + JSON.stringify(franceNow));
+const franceNow = await looksLike("FRA", "flash");
+check(franceNow.ok, "France flashes grey first " + JSON.stringify(franceNow));
 await sleep(1700);
 await frames(2);
-const franceLater = await colorOf("FRA");
-check(isGreen(franceLater), "then settles to green " + JSON.stringify(franceLater));
-check(isLand(await colorOf("DZA")), "unfound Algeria stays plain land colour");
+const franceLater = await looksLike("FRA", "found");
+check(franceLater.ok, "then settles to solid black " + JSON.stringify(franceLater));
+check((await looksLike("DZA", "land")).ok, "unfound Algeria stays plain land colour");
 await page.keyboard.press("Enter");
 check((await text("#score")) === "1/197", "Enter does nothing");
 
@@ -317,11 +344,11 @@ await sleep(500);
 
 await page.click("#toggleLabels + .track");
 await sleep(100);
-check((await page.evaluate(() => Array.from(document.querySelectorAll(".label")).every((g) => g.style.display === "none"))), "Answer labels switch hides labels");
+check((await page.evaluate(() => Array.from(document.querySelectorAll("#mapBoard .label")).every((g) => g.style.display === "none"))), "Answer labels switch hides labels");
 await page.click("#toggleLabels + .track");
 await page.click("#toggleLocations + .track");
 await sleep(100);
-check((await page.evaluate(() => Array.from(document.querySelectorAll(".marker")).every((g) => g.style.display === "none"))), "Answer locations switch hides markers");
+check((await page.evaluate(() => Array.from(document.querySelectorAll("#mapBoard .marker")).every((g) => g.style.display === "none"))), "Answer locations switch hides markers");
 await page.click("#toggleLocations + .track");
 
 console.log("World Map: give up");
@@ -332,7 +359,7 @@ check(!(await visible("#answer")), "answer box disappears at the end");
 check((await text("#endPct")) === `You got ${Math.floor((nFound / 197) * 100)}%`, "end screen shows the percentage");
 check((await page.evaluate(() => Object.values(window.Geographism.mapView.state).filter((x) => x === "missed").length)) === 197 - nFound, "every missed country is marked missed");
 await look("DZA", 1);
-check(isRed(await colorOf("DZA")), "missed Algeria is filled red");
+check(await hatched("DZA"), "missed Algeria is hatched");
 check((await text("#endBest")).includes("added minutes"), "run with +1:00 doesn't count as a best");
 await page.screenshot({ path: SHOTS + "06-map-end.png" });
 
@@ -443,7 +470,7 @@ const first = await sel();
 check(!!first, "a random country is selected at the start");
 await sleep(1000);
 check(await page.evaluate(() => { const v = window.Geographism.mapView; v.applyView(); return !!v.countryPath(v.selected); }), "the globe turns to show the selected country");
-check(await page.$eval(".pulse", (e) => e.style.display !== "none"), "a pulsing ring marks the selected country");
+check(await page.$eval("#mapBoard .pulse", (e) => e.style.display !== "none"), "a pulsing ring marks the selected country");
 check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box focused at start");
 const nameOf = (id) => page.evaluate((id) => window.GEO_COUNTRIES.find((c) => c.id === id).name, id);
 const wrongName = first === "FRA" ? "germany" : "france";
@@ -493,8 +520,8 @@ await look(pick, 1);
 await clickCountry(pick);
 check((await sel()) === pick, "clicking a country selects it");
 await frames(2);
-const pickColor = await colorOf(pick);
-check(isYellow(pickColor), "the selected country is highlighted " + JSON.stringify(pickColor));
+const pickColor = await looksLike(pick, "selected");
+check(pickColor.ok, "the selected country is highlighted " + JSON.stringify(pickColor));
 await typeSlow(pick === "BRA" ? "brazil" : "australia");
 check((await found()).includes(pick), "the clicked country's name counts");
 const after = await sel();

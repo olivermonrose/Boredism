@@ -15,7 +15,7 @@
   var MODES = {
     map: {
       title: "World Map",
-      desc: "Type the name of any country. Each one fills in green on the globe.",
+      desc: "Type the name of any country. Each one fills in on the globe.",
       board: "map",
       selectable: false,
       defaultMin: 15,
@@ -45,6 +45,7 @@
     "endBest", "replayBtn", "endMenuBtn", "scoreToggle", "score", "pauseBtn",
     "timerLabel", "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
+    "menuGlobe", "lookSwitch",
   ].forEach(function (id) { els[id] = $(id); });
 
   var matcher = new root.GeoAnswers.Matcher(COUNTRIES);
@@ -53,6 +54,7 @@
 
   var mapView = null;
   var listView = null;
+  var menuGlobe = null;
 
   var game = {
     mode: null,
@@ -108,7 +110,31 @@
       el.textContent = bestText(load("best:" + el.getAttribute("data-best"), null));
     });
     document.title = "Geographism";
+    // A slowly turning globe beside the menu (it can be spun by hand too).
+    if (!menuGlobe) {
+      menuGlobe = new root.GeoGlobeView(els.menuGlobe, GLOBE, COUNTRIES, { lite: true });
+      menuGlobe.setShowLabels(false);
+      menuGlobe.setShowMarkers(false);
+    }
+    menuGlobe.autoSpin = 7;
+    menuGlobe.resize();
   }
+
+  // ---------- look (light "ink" / dark "night") ----------
+  var LOOKS = ["ink", "night"];
+  function setLook(look) {
+    if (LOOKS.indexOf(look) < 0) look = "ink";
+    document.documentElement.setAttribute("data-look", look);
+    save("look", look);
+    els.lookSwitch.querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-look") === look));
+    });
+    [mapView, menuGlobe].forEach(function (v) { if (v) v.readColors(); });
+  }
+  els.lookSwitch.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-look]");
+    if (b) setLook(b.getAttribute("data-look"));
+  });
 
   function openMode(mode) {
     var cfg = MODES[mode];
@@ -116,6 +142,7 @@
     els.menu.hidden = true;
     els.game.hidden = false;
     els.game.setAttribute("data-mode", mode);
+    if (menuGlobe) menuGlobe.autoSpin = 0;
     els.gameTitle.textContent = cfg.title;
     els.gameDesc.textContent = cfg.desc;
     document.title = cfg.title + " | Geographism";
@@ -327,15 +354,13 @@
     els.endPct.textContent = "You got " + p + "%";
     var lead = reason === "time" ? "Time's up! " : reason === "complete" ? "" : "";
     els.endMsg.textContent = lead + message(n);
-    var detail = n + " of " + TOTAL + " countries";
+    var detail = n + " of " + TOTAL + " countries in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {
       var left = Math.max(0, game.limitMs + game.addedMin * 60000 - game.elapsedMs);
-      detail += " \u00b7 " + fmt(game.elapsedMs) + " used, " + fmt(left) + " left";
-    } else {
-      detail += " \u00b7 time " + fmt(game.elapsedMs);
+      detail += ", with " + fmt(left) + " left";
     }
     if (game.addedMin) {
-      detail += " \u00b7 +" + game.addedMin + " min added";
+      detail += " (" + game.addedMin + (game.addedMin === 1 ? " minute" : " minutes") + " added)";
     }
     els.endDetail.textContent = detail;
 
@@ -550,7 +575,8 @@
 
   // Exposed for automated tests.
   root.Geographism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
-    get mapView() { return mapView; }, get listView() { return listView; } };
+    setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
+  setLook(load("look", "ink"));
   showMenu();
 })(window);
