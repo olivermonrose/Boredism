@@ -396,6 +396,8 @@
     if (game.mode === "click") {
       selectRandom();
       setHint(byId[id].name + "! Here's another one.", "good");
+    } else if (game.mode === "map") {
+      mapView.focus(id);
     }
   }
 

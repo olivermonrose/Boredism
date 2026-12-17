@@ -75,8 +75,11 @@
   function dist(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y) || 1;
   }
-  function ease(t) {
-    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  function easeInOut(t) {
+    return 0.5 - Math.cos(Math.PI * t) / 2;
+  }
+  function easeOut(t) {
+    return 1 - (1 - t) * (1 - t);
   }
   function hex(c) {
     var n = parseInt(c.slice(1), 16);
@@ -181,6 +184,7 @@
     this.spin = null;
     this.lastMove = 0;
     this.pointersDown = 0;
+    this.hiCost = Infinity; // how long a full-detail drawing takes at low zoom
 
     this.build();
     this.bind();
@@ -523,11 +527,14 @@
   };
 
   GlobeView.prototype.resetView = function (animate) {
-    this.flyTo(this.lon, clampLat(this.lat * 0.5 + 10), 1, animate ? 380 : 0);
+    this.flyTo(this.lon, clampLat(this.lat * 0.5 + 10), 1, animate ? 380 : 0, true);
   };
 
-  // Animate the centre along a great circle; long trips zoom out on the way.
-  GlobeView.prototype.flyTo = function (lon, lat, k, ms) {
+  // Turn the globe to centre (lon, lat) at zoom k: a spin around the axis
+  // plus a tilt, so north stays up the whole way. With dip, long trips zoom
+  // out a little on the way and back in at the end.
+  GlobeView.prototype.flyTo = function (lon, lat, k, ms, dip) {
+    var wasMoving = !!(this.anim || this.spin);
     this.spin = null;
     if (!ms || reduceMotion || !this.cw) {
       this.anim = null;
@@ -538,38 +545,56 @@
       return;
     }
     this.applyView();
-    var from = [this.lon, this.lat];
-    var travel = d3.geoDistance(from, [lon, lat]);
     var kMid = Math.min(this.k, k);
-    if (travel > this.viewAngle) kMid = Math.max(1, kMid * Math.min(1, (this.viewAngle * 1.4) / travel));
+    if (dip) {
+      var travel = d3.geoDistance([this.lon, this.lat], [lon, lat]);
+      if (travel > this.viewAngle) kMid = Math.max(1, kMid * Math.min(1, (this.viewAngle * 1.4) / travel));
+    }
     this.anim = {
       t0: performance.now(),
       ms: ms,
-      path: d3.geoInterpolate(from, [lon, lat]),
+      lon0: this.lon,
+      lat0: this.lat,
+      dLon: wrapLon(lon - this.lon),
+      dLat: clampLat(lat) - this.lat,
       k0: this.k,
       k1: k,
       kMid: kMid,
+      // already moving: carry on smoothly instead of starting from rest
+      ease: wasMoving ? easeOut : easeInOut,
     };
     this.schedule();
   };
 
   GlobeView.prototype.stepAnim = function (now) {
     var a = this.anim;
-    var t = Math.min(1, (now - a.t0) / a.ms);
-    var e = ease(t);
-    var c = a.path(e);
-    this.lon = wrapLon(c[0]);
-    this.lat = clampLat(c[1]);
+    var t = Math.max(0, Math.min(1, (now - a.t0) / a.ms));
+    var e = a.ease(t);
+    this.lon = wrapLon(a.lon0 + a.dLon * e);
+    this.lat = clampLat(a.lat0 + a.dLat * e);
     var lk = Math.log(a.k0) + (Math.log(a.k1) - Math.log(a.k0)) * e;
     var dip = Math.log(a.kMid) - Math.min(Math.log(a.k0), Math.log(a.k1));
     this.k = Math.exp(lk + dip * Math.sin(Math.PI * e));
     this.lastMove = now;
     if (t >= 1) {
+      this.lon = wrapLon(a.lon0 + a.dLon);
+      this.lat = clampLat(a.lat0 + a.dLat);
       this.k = a.k1;
       this.anim = null;
       return false;
     }
     return true;
+  };
+
+  // World Map: after a correct answer, turn the globe so that country is in
+  // the middle, keeping the zoom the player chose.
+  GlobeView.prototype.focus = function (id) {
+    if (this.pointersDown) return;
+    var l = this.meta[id].l;
+    var k = this.anim ? this.anim.k1 : this.k;
+    var dLon = wrapLon(l[0] - this.lon), dLat = l[1] - this.lat;
+    var arc = Math.min(180, Math.hypot(dLon * Math.cos(((this.lat + l[1]) / 2) * RAD), dLat));
+    this.flyTo(l[0], l[1], k, 450 + 650 * (arc / 180));
   };
 
   GlobeView.prototype.fling = function (track) {
@@ -615,7 +640,7 @@
       if (p[0] >= mx && p[0] <= this.cw - mx && p[1] >= my && p[1] <= this.ch - my) return;
     }
     var travel = Math.acos(Math.max(-1, Math.min(1, cosA)));
-    this.flyTo(l[0], l[1], this.k, animate ? 320 + 520 * Math.min(1, travel / Math.PI) : 0);
+    this.flyTo(l[0], l[1], this.k, animate ? 320 + 520 * Math.min(1, travel / Math.PI) : 0, true);
   };
 
   // ---------- drawing ----------
@@ -635,12 +660,18 @@
     if (this.anim) more = this.stepAnim(now) || more;
     if (this.spin) more = this.stepSpin(now) || more;
     var moving = more || this.pointersDown > 0 || now - this.lastMove < SETTLE_MS;
-    var detailed = !moving || this.k >= LIGHT_BELOW;
+    // Full detail while moving too if this device draws it quickly enough.
+    var detailed = !moving || this.k >= LIGHT_BELOW || this.hiCost < 12;
     this.applyView();
     var view = [this.lon, this.lat, this.k, this.cw, this.ch].join();
     var key = view + "|" + detailed + "|" + this.stateVersion;
     if (key !== this.baseKey) {
+      var t0 = performance.now();
       this.drawBase(detailed);
+      if (detailed && this.k < LIGHT_BELOW) {
+        var cost = performance.now() - t0;
+        this.hiCost = this.hiCost === Infinity ? cost : this.hiCost * 0.7 + cost * 0.3;
+      }
       this.baseKey = key;
       this.detailed = detailed;
     }

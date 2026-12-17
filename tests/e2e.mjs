@@ -358,6 +358,57 @@ check(await page.$eval('input[name="timerType"][value="stopwatch"]', (e) => e.ch
 await page.click('input[name="timerType"][value="countdown"]');
 await page.click("#backToMenu");
 
+// ---------------------------------------------------------------- turning
+console.log("World Map: the globe turns to each answer");
+await play("map");
+await page.evaluate(() => { const v = window.Geographism.mapView; v.flyTo(v.lon, v.lat, 2, 0); });
+await frames(2);
+const answer = (n) => page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, n);
+const offCentre = (id) => page.evaluate((id) => {
+  const v = window.Geographism.mapView;
+  const l = window.GEO_GLOBE.meta[id].l;
+  return { d: Math.hypot(((v.lon - l[0] + 540) % 360) - 180, v.lat - l[1]), k: v.k };
+}, id);
+await answer("china");
+await sleep(1300);
+let oc = await offCentre("CHN");
+check(oc.d < 0.01 && oc.k === 2, "after 'china' the globe centres on China at the same zoom " + JSON.stringify(oc));
+await answer("japan");
+await sleep(1300);
+oc = await offCentre("JPN");
+check(oc.d < 0.01 && oc.k === 2, "after 'japan' it moves over to Japan " + JSON.stringify(oc));
+// record every frame of a long turn to check it is smooth
+await page.evaluate(() => {
+  const v = window.Geographism.mapView;
+  window.__turn = [];
+  const rec = () => { window.__turn.push([v.lon, v.lat, v.k]); if (window.__turn.length < 150) requestAnimationFrame(rec); };
+  requestAnimationFrame(rec);
+});
+await answer("united states");
+await sleep(1600);
+oc = await offCentre("USA");
+check(oc.d < 0.01 && oc.k === 2, "after 'united states' it turns half way round the world to the USA " + JSON.stringify(oc));
+const turn = await page.evaluate(() => window.__turn);
+const steps2 = [];
+for (let i = 1; i < turn.length; i++) steps2.push(((turn[i][0] - turn[i - 1][0] + 540) % 360) - 180);
+const moving = steps2.filter((d) => Math.abs(d) > 1e-6);
+const oneWay = moving.every((d) => Math.sign(d) === Math.sign(moving[0]));
+const biggest = Math.max(...moving.map(Math.abs));
+const latRange = [Math.min(...turn.map((t) => t[1])), Math.max(...turn.map((t) => t[1]))];
+console.log(`    turn to the USA: ${moving.length} moving frames, largest step ${biggest.toFixed(1)} degrees, latitude ${latRange[0].toFixed(0)} to ${latRange[1].toFixed(0)}`);
+check(oneWay && moving.length > 20 && biggest < 15, "the turn is smooth: one direction, many small steps");
+check(turn.every((t) => t[2] === 2), "the zoom never changes during the turn");
+check(latRange[1] < 45, "it spins around rather than swinging over the North Pole");
+// answers in quick succession don't stop and start
+await answer("mexico");
+await sleep(120);
+await answer("canada");
+await sleep(1400);
+oc = await offCentre("CAN");
+check(oc.d < 0.01, "a quick second answer carries on to the newer country");
+await page.click("#giveUp");
+await page.click("#backToMenu");
+
 // ---------------------------------------------------------------- list mode
 console.log("No Map mode");
 await play("list");
