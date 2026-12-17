@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { geoArea, geoNaturalEarth1, geoPath } from "d3-geo";
-import { feature } from "topojson-client";
+import { feature, neighbors } from "topojson-client";
 import polylabel from "polylabel";
 
 const require = createRequire(import.meta.url);
@@ -130,6 +130,19 @@ const ringArea = (r) => {
   return Math.abs(a / 2);
 };
 
+// Land neighbours, from the full-detail data so no shared border is lost.
+const origGeoms = origTopo.objects.countries.geometries;
+const origNb = neighbors(origGeoms);
+const nbSets = new Map(COUNTRIES.map((c) => [c.id, new Set()]));
+origGeoms.forEach((g, i) => {
+  const a = neToId.get(g.properties.name);
+  if (!a) return;
+  for (const j of origNb[i]) {
+    const b = neToId.get(origGeoms[j].properties.name);
+    if (b && b !== a) nbSets.get(a).add(b);
+  }
+});
+
 const r2 = (v) => Math.round(v * 100) / 100;
 const countries = {};
 for (const c of COUNTRIES) {
@@ -179,6 +192,8 @@ for (const c of COUNTRIES) {
     main: [r2(bx0), r2(by0), r2(bx1), r2(by1)],
     area: r2(total),
     tiny: mainSize < 7 ? 1 : 0,
+    nb: [...nbSets.get(c.id)].sort(),
+    geo: projection.invert([lx, ly]).map(r2),
   };
 }
 

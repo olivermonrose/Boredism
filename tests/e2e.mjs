@@ -303,9 +303,35 @@ await sleep(50);
 check((await found()).includes(first), "the highlighted country's name counts");
 const second = await sel();
 check(!!second && second !== first && !(await found()).includes(second), "a new random country is highlighted after a correct answer");
+const near = (anchor, exclude) => page.evaluate((a, x) => window.Geographism.unfoundNear(a, x), anchor, exclude);
+check((await near(first)).includes(second), "the next country borders the last one, or borders one of its neighbours");
 await page.keyboard.press("Escape");
 const third = await sel();
 check(!!third && third !== second, "Esc skips to a different random country");
+check((await near(second, second)).includes(third), "Esc also skips to a nearby country");
+// A run of answers should move around the map in small steps.
+const steps = await page.evaluate(async () => {
+  const G = window.Geographism;
+  const M = window.GEO_MAP.countries;
+  const N = (id) => window.GEO_COUNTRIES.find((c) => c.id === id).name;
+  const box = document.getElementById("answer");
+  const out = [];
+  for (let i = 0; i < 25; i++) {
+    const from = G.mapView.selected;
+    const pool = G.unfoundNear(from);
+    const twoHop = new Set(M[from].nb.concat(...M[from].nb.map((n) => M[n].nb)));
+    box.value = N(from);
+    box.dispatchEvent(new Event("input"));
+    const to = G.mapView.selected;
+    const r = Math.PI / 180, a = M[from].geo, b = M[to].geo;
+    const km = 6371 * Math.acos(Math.min(1, Math.sin(a[1] * r) * Math.sin(b[1] * r) + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r)));
+    out.push({ from, to, ok: pool.includes(to), hop: twoHop.has(to), km: Math.round(km) });
+  }
+  return out;
+});
+console.log("    " + steps.map((s) => s.from + ">" + s.to + (s.hop ? "" : "*") + " " + s.km + "km").join(", "));
+check(steps.every((s) => s.ok), "25 answers in a row: every next country was picked from the nearby pool");
+check(steps.filter((s) => s.hop).length >= 15, "most steps go to a neighbour or a neighbour's neighbour (" + steps.filter((s) => s.hop).length + "/25)");
 async function clickCountry(id, exact) {
   const pt = await page.evaluate((id) => {
     const v = window.Geographism.mapView;

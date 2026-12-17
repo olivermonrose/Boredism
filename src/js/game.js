@@ -430,14 +430,54 @@
     }, PREFIX_DELAY_MS);
   }
 
-  // Click & Name: highlight a random country that hasn't been found yet.
-  function selectRandom(exclude) {
-    var pool = COUNTRIES.filter(function (c) {
-      return !game.found.has(c.id) && c.id !== exclude;
+  // Click & Name: highlight a country that hasn't been found yet. After the
+  // first (fully random) pick, the next one is close to the last: a country
+  // that borders it, or borders one of its neighbours. Islands and other
+  // countries with no unfound land neighbours fall back to the nearest few.
+  var NEAREST_FALLBACK = 4;
+
+  function unfoundNear(anchor, exclude) {
+    function ok(id) { return id !== anchor && id !== exclude && !game.found.has(id); }
+    var seen = {};
+    var pool = [];
+    function add(id) {
+      if (seen[id]) return;
+      seen[id] = true;
+      if (ok(id)) pool.push(id);
+    }
+    MAP.countries[anchor].nb.forEach(function (a) {
+      add(a);
+      MAP.countries[a].nb.forEach(add);
     });
-    if (!pool.length) pool = COUNTRIES.filter(function (c) { return !game.found.has(c.id); });
+    if (pool.length) return pool;
+    var from = MAP.countries[anchor].geo;
+    return COUNTRIES.filter(function (c) { return ok(c.id); })
+      .map(function (c) { return { id: c.id, d: arcDistance(from, MAP.countries[c.id].geo) }; })
+      .sort(function (a, b) { return a.d - b.d; })
+      .slice(0, NEAREST_FALLBACK)
+      .map(function (x) { return x.id; });
+  }
+
+  // Great-circle distance in radians between two [lon, lat] points.
+  function arcDistance(a, b) {
+    var r = Math.PI / 180;
+    var s1 = Math.sin((b[1] - a[1]) * r / 2);
+    var s2 = Math.sin((b[0] - a[0]) * r / 2);
+    var h = s1 * s1 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * s2 * s2;
+    return 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  function selectRandom(exclude) {
+    var anchor = mapView.selected;
+    var pool = anchor ? unfoundNear(anchor, exclude) : [];
+    if (!pool.length) {
+      pool = COUNTRIES.filter(function (c) { return !game.found.has(c.id) && c.id !== exclude; })
+        .map(function (c) { return c.id; });
+    }
+    if (!pool.length) pool = COUNTRIES.filter(function (c) { return !game.found.has(c.id); })
+      .map(function (c) { return c.id; });
     if (!pool.length) return;
-    var id = pool[Math.floor(Math.random() * pool.length)].id;
+    var id = pool[Math.floor(Math.random() * pool.length)];
     mapView.select(id);
     mapView.panTo(id, true);
   }
@@ -517,7 +557,7 @@
   });
 
   // Exposed for automated tests.
-  root.Geographism = { game: game, selectRandom: selectRandom, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
+  root.Geographism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     get mapView() { return mapView; }, get listView() { return listView; } };
 
   showMenu();
