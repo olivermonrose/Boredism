@@ -30,7 +30,12 @@
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
+/* The page has one light design. Lock it so a dark-mode host can't turn
+   input text white on our white boxes. */
+:root, :root[data-theme] { color-scheme: light !important; }
+
 * { box-sizing: border-box; }
+input, select, textarea { color: var(--ink); background-color: #fff; caret-color: var(--ink); }
 html, body { margin: 0; }
 body {
   font-family: var(--font);
@@ -92,7 +97,6 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px 24px 48px; }
 .card p { margin: 0 0 12px; color: var(--muted); line-height: 1.4; }
 .card-meta { font-size: 13px; font-weight: 600; color: var(--brand); text-transform: uppercase; letter-spacing: .04em; }
 .card-best { font-size: 14px; margin-top: 6px; color: var(--ink); min-height: 1.2em; }
-.footnote { text-align: center; color: var(--muted); font-size: 14px; margin-top: 28px; }
 
 /* ---------- game header ---------- */
 .game-head { margin-bottom: 14px; }
@@ -274,6 +278,13 @@ button.stat-label { cursor: pointer; }
 .ring.missed { fill: var(--missed); stroke: var(--missed-dark); }
 .ring.selected { stroke: var(--select); stroke-width: 3; fill: #ffe68a; }
 .marker { fill: var(--marker); stroke: #fff; stroke-width: 1.6; }
+.marker.selected { fill: var(--select); }
+.pulse { fill: none; stroke: var(--select); stroke-width: 2.5; pointer-events: none; animation: pulse 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse {
+  0% { transform: scale(.45); opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: .8; } }
 .selectable .overlay .ring, .selectable .overlay .marker { pointer-events: all; cursor: pointer; }
 
 .label text {
@@ -473,12 +484,11 @@ button.stat-label { cursor: pointer; }
             <path d="M84 34l10 14 2-6 6-2z" fill="#14213d" stroke="#fff" stroke-width="1.5"/>
           </svg>
           <h2>Click &amp; Name</h2>
-          <p>Click any country on the map, then type its name.</p>
+          <p>Name the highlighted country, then the next one. Click to pick your own.</p>
           <div class="card-meta">197 countries</div>
           <div class="card-best" data-best="click"></div>
         </button>
       </div>
-      <p class="footnote">The 197 are the 193 UN member states plus Vatican City, Palestine, Kosovo and Taiwan.</p>
     </section>
 
     <!-- Game -->
@@ -1004,6 +1014,8 @@ button.stat-label { cursor: pointer; }
     this.ringLayer = svgEl("g", { class: "rings" }, ov);
     this.markerLayer = svgEl("g", { class: "markers" }, ov);
     this.labelLayer = svgEl("g", { class: "labels" }, ov);
+    this.pulse = svgEl("circle", { class: "pulse", r: 18, cx: -100, cy: -100 }, ov);
+    this.pulse.style.display = "none";
     this.rings = {};
     this.markers = {};
     this.labels = {};
@@ -1302,14 +1314,34 @@ button.stat-label { cursor: pointer; }
       }
 
       var mk = this.markers[id];
-      if (onScreen && !st && this.showMarkers) {
+      mk.classList.toggle("selected", this.selected === id);
+      if (onScreen && !st && (this.showMarkers || this.selected === id)) {
         mk.setAttribute("cx", sx.toFixed(1));
         mk.setAttribute("cy", sy.toFixed(1));
         mk.style.display = "";
       } else mk.style.display = "none";
     }
 
+    // A pulsing ring makes the selected country easy to spot at any zoom.
+    if (this.selected && visible[this.selected]) {
+      this.pulse.setAttribute("cx", visible[this.selected][0].toFixed(1));
+      this.pulse.setAttribute("cy", visible[this.selected][1].toFixed(1));
+      this.pulse.style.display = "";
+    } else this.pulse.style.display = "none";
+
     this.renderLabels(s, visible);
+  };
+
+  // Pan (keeping the zoom) so a country's marker is comfortably on screen.
+  MapView.prototype.panTo = function (id, animate) {
+    var c = this.map.countries[id];
+    var s = this.scale();
+    var sx = c.lx * s + this.tx;
+    var sy = c.ly * s + this.ty;
+    var mx = Math.min(80, this.cw * 0.15);
+    var my = Math.min(60, this.ch * 0.15);
+    if (sx >= mx && sx <= this.cw - mx && sy >= my && sy <= this.ch - my) return;
+    this.animateTo(this.k, this.cw / 2 - c.lx * s, this.ch / 2 - c.ly * s, animate);
   };
 
   MapView.prototype.renderLabels = function (s, visible) {
@@ -1543,6 +1575,7 @@ button.stat-label { cursor: pointer; }
   var MAP = root.GEO_MAP;
   var TOTAL = COUNTRIES.length;
   var PREFIX_DELAY_MS = 300;
+  var CLICK_HINT = "Name the highlighted country, or click a different one. Esc skips to a random one.";
   var STORE = "geographism:";
 
   var MODES = {
@@ -1551,18 +1584,21 @@ button.stat-label { cursor: pointer; }
       desc: "Type the name of any country. Each one fills in green on the map.",
       board: "map",
       selectable: false,
+      defaultMin: 15,
     },
     list: {
       title: "No Map",
       desc: "Name every country from memory. Each one drops into its alphabetical slot.",
       board: "list",
       selectable: false,
+      defaultMin: 15,
     },
     click: {
       title: "Click & Name",
-      desc: "Click a country on the map, then type its name. It only counts for the country you selected.",
+      desc: "Type the name of the highlighted country. After each one, a new random country lights up. Click any country to pick it yourself.",
       board: "map",
       selectable: true,
+      defaultMin: 20,
     },
   };
 
@@ -1670,7 +1706,7 @@ button.stat-label { cursor: pointer; }
       listView = new root.GeoListView(els.listBoard, COUNTRIES);
     }
 
-    var settings = load("timer", { type: "countdown", limitMs: 15 * 60 * 1000 });
+    var settings = load("timer:" + mode, { type: "countdown", limitMs: cfg.defaultMin * 60 * 1000 });
     setTimerSettings(settings.type, settings.limitMs);
     resetGame();
     window.scrollTo(0, 0);
@@ -1681,9 +1717,13 @@ button.stat-label { cursor: pointer; }
   }
 
   // ---------- timer settings ----------
+  function defaultLimitMs() {
+    return (game.mode ? MODES[game.mode].defaultMin : 15) * 60 * 1000;
+  }
+
   function setTimerSettings(type, limitMs) {
     game.timerType = type === "stopwatch" ? "stopwatch" : "countdown";
-    game.limitMs = limitMs > 0 ? limitMs : 15 * 60 * 1000;
+    game.limitMs = limitMs > 0 ? limitMs : defaultLimitMs();
     document.querySelector('input[name="timerType"][value="' + game.timerType + '"]').checked = true;
     var total = Math.round(game.limitMs / 1000);
     els.limitMin.value = Math.floor(total / 60);
@@ -1701,7 +1741,7 @@ button.stat-label { cursor: pointer; }
     if (s > 59) s = 59;
     if (m > 999) m = 999;
     var limitMs = (m * 60 + s) * 1000;
-    if (limitMs <= 0) limitMs = 15 * 60 * 1000;
+    if (limitMs <= 0) limitMs = defaultLimitMs();
     return { type: type, limitMs: limitMs };
   }
 
@@ -1744,7 +1784,7 @@ button.stat-label { cursor: pointer; }
 
   function startGame() {
     var st = readTimerSettings();
-    save("timer", st);
+    save("timer:" + game.mode, st);
     setTimerSettings(st.type, st.limitMs);
     game.status = "playing";
     els.startPanel.hidden = true;
@@ -1753,7 +1793,10 @@ button.stat-label { cursor: pointer; }
     els.giveUp.hidden = false;
     els.addMinute.hidden = game.timerType !== "countdown";
     els.timerLabel.textContent = game.timerType === "stopwatch" ? "Stopwatch" : "Timer";
-    if (game.mode === "click") setHint("Click a country on the map, then type its name.");
+    if (game.mode === "click") {
+      selectRandom();
+      setHint(CLICK_HINT);
+    }
     game.elapsedMs = 0;
     game.lastTick = performance.now();
     game.interval = setInterval(tick, 100);
@@ -1912,11 +1955,14 @@ button.stat-label { cursor: pointer; }
     els.answer.value = "";
     view().reveal(id);
     updateScore();
-    if (game.mode === "click") {
-      mapView.select(null);
-      setHint(byId[id].name + "! Click another country.", "good");
+    if (game.found.size === TOTAL) {
+      endGame("complete");
+      return;
     }
-    if (game.found.size === TOTAL) endGame("complete");
+    if (game.mode === "click") {
+      selectRandom();
+      setHint(byId[id].name + "! Here's another one.", "good");
+    }
   }
 
   function checkInput() {
@@ -1950,6 +1996,18 @@ button.stat-label { cursor: pointer; }
     }, PREFIX_DELAY_MS);
   }
 
+  // Click & Name: highlight a random country that hasn't been found yet.
+  function selectRandom(exclude) {
+    var pool = COUNTRIES.filter(function (c) {
+      return !game.found.has(c.id) && c.id !== exclude;
+    });
+    if (!pool.length) pool = COUNTRIES.filter(function (c) { return !game.found.has(c.id); });
+    if (!pool.length) return;
+    var id = pool[Math.floor(Math.random() * pool.length)].id;
+    mapView.select(id);
+    mapView.panTo(id, true);
+  }
+
   function onMapSelect(id) {
     if (game.mode !== "click") return;
     if (game.status !== "playing") return;
@@ -1960,7 +2018,7 @@ button.stat-label { cursor: pointer; }
       return;
     }
     mapView.select(id);
-    setHint("Country selected. Type its name.");
+    setHint("Name the highlighted country.");
     els.answer.focus({ preventScroll: true });
     checkInput();
   }
@@ -1988,9 +2046,11 @@ button.stat-label { cursor: pointer; }
   els.answer.addEventListener("input", checkInput);
   els.answer.addEventListener("keydown", function (e) {
     if (e.key === "Enter") e.preventDefault(); // Enter does nothing
-    if (e.key === "Escape" && game.mode === "click" && mapView) {
-      mapView.select(null);
-      setHint("Click a country on the map, then type its name.");
+    if (e.key === "Escape" && game.mode === "click" && mapView && game.status === "playing") {
+      e.preventDefault();
+      els.answer.value = "";
+      selectRandom(mapView.selected);
+      setHint(CLICK_HINT);
     }
   });
   document.querySelectorAll('input[name="timerType"]').forEach(function (r) {
@@ -2023,7 +2083,7 @@ button.stat-label { cursor: pointer; }
   });
 
   // Exposed for automated tests.
-  root.Geographism = { game: game, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
+  root.Geographism = { game: game, selectRandom: selectRandom, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     get mapView() { return mapView; }, get listView() { return listView; } };
 
   showMenu();

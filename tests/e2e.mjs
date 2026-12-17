@@ -60,6 +60,7 @@ await fresh();
 check((await page.$$(".card[data-mode]")).length === 3, "menu shows three modes");
 check(!(await page.content()).toLowerCase().includes("coming soon"), "no 'coming soon'");
 check((await page.content()).indexOf("Sporcle") === -1, "no Sporcle branding in the page");
+check(!(await page.evaluate(() => document.body.innerText)).includes("193 UN"), "no note under the menu cards");
 await page.screenshot({ path: SHOTS + "01-menu.png" });
 
 // ---------------------------------------------------------------- map mode
@@ -74,6 +75,20 @@ await page.screenshot({ path: SHOTS + "02-map-ready.png" });
 await page.click("#playBtn");
 check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box is focused on start");
 check((await text('label[for="answer"]')) === "Answer:", "box is labelled 'Answer:'");
+// The page must stay readable when the host app is in dark mode.
+const inputColors = await page.evaluate(() => {
+  const root = document.documentElement;
+  root.setAttribute("data-theme", "dark");
+  root.style.colorScheme = "dark";
+  const out = ["answer", "limitMin"].map((id) => {
+    const cs = getComputedStyle(document.getElementById(id));
+    return [cs.color, cs.backgroundColor];
+  });
+  root.removeAttribute("data-theme");
+  root.style.colorScheme = "";
+  return out;
+});
+check(inputColors.every(([c, b]) => c !== b && c === "rgb(20, 33, 61)"), "typed text stays dark on white in dark mode: " + JSON.stringify(inputColors));
 check((await text("#score")) === "0/197", "score starts at 0/197");
 
 await typeSlow("france");
@@ -264,11 +279,30 @@ await page.click("#endMenuBtn");
 
 // ---------------------------------------------------------------- click mode
 console.log("Click & Name mode");
-await play("click");
-await typeSlow("france");
-check(!(await found()).includes("FRA"), "typing with nothing selected does nothing");
-check((await text("#hint")) === "Click a country first.", "hint says to click a country first");
+await page.click('.card[data-mode="click"]');
+await page.waitForSelector("#playBtn", { visible: true });
+check((await val("#limitMin")) === "20" && (await text("#timer")) === "20:00", "Click & Name defaults to 20:00");
+await page.click("#playBtn");
+await page.waitForSelector("#answer", { visible: true });
+const sel = () => page.evaluate(() => window.Geographism.mapView.selected);
+const first = await sel();
+check(!!first, "a random country is selected at the start");
+check(await page.$eval("path.selection", (e) => e.getAttribute("d").length > 20), "the selected country is outlined");
+check(await page.$eval(".pulse", (e) => e.style.display !== "none"), "a pulsing ring marks the selected country");
+check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box focused at start");
+const nameOf = (id) => page.evaluate((id) => window.GEO_COUNTRIES.find((c) => c.id === id).name, id);
+const wrongName = first === "FRA" ? "germany" : "france";
+await typeSlow(wrongName);
+check(!(await found()).length && (await val("#answer")) === wrongName, "another country's name doesn't count");
 await clearBox();
+await page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, await nameOf(first));
+await sleep(50);
+check((await found()).includes(first), "the highlighted country's name counts");
+const second = await sel();
+check(!!second && second !== first && !(await found()).includes(second), "a new random country is highlighted after a correct answer");
+await page.keyboard.press("Escape");
+const third = await sel();
+check(!!third && third !== second, "Esc skips to a different random country");
 async function clickCountry(id, exact) {
   const pt = await page.evaluate((id) => {
     const v = window.Geographism.mapView;
@@ -279,29 +313,51 @@ async function clickCountry(id, exact) {
   }, id);
   await page.mouse.click(pt.x + (exact ? 0 : 12), pt.y + (exact ? 0 : 6));
 }
-await clickCountry("BRA");
-check((await page.evaluate(() => window.Geographism.mapView.selected)) === "BRA", "clicking Brazil selects it");
-check(await page.$eval("path.selection", (e) => e.getAttribute("d").length > 100), "selected country gets an outline");
-check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box focused after selecting");
-await typeSlow("argentina");
-check(!(await found()).includes("ARG") && (await val("#answer")) === "argentina", "a different country's name doesn't count");
-await clearBox();
-await typeSlow("brazil");
-check((await found()).includes("BRA"), "the selected country's name counts");
-check((await page.evaluate(() => window.Geographism.mapView.selected)) === null, "selection clears after a correct answer");
-await clickCountry("BRA");
+await page.click('#mapBoard .zoom-controls [data-z="reset"]');
+await sleep(300);
+const pick = (await found()).includes("BRA") || third === "BRA" ? "AUS" : "BRA";
+await clickCountry(pick);
+check((await sel()) === pick, "clicking a country selects it");
+await typeSlow(pick === "BRA" ? "brazil" : "australia");
+check((await found()).includes(pick), "the clicked country's name counts");
+const after = await sel();
+check(!!after && !(await found()).includes(after), "after a clicked country, a random one is highlighted");
+await clickCountry(pick);
 check(await visible(".map-toast"), "clicking a found country shows its name");
+check((await sel()) === after, "clicking a found country keeps the current selection");
 // tiny country via its marker
 await page.evaluate(() => {
   const v = window.Geographism.mapView;
   const c = window.GEO_MAP.countries.TUV;
   v.k = 6; v.tx = v.cw / 2 - c.lx * v.scale(); v.ty = v.ch / 2 - c.ly * v.scale(); v.clamp(); v.render();
 });
-await clickCountry("TUV", true);
-check((await page.evaluate(() => window.Geographism.mapView.selected)) === "TUV", "tiny Tuvalu can be selected by its marker");
-await page.screenshot({ path: SHOTS + "09-click-selected.png" });
-await typeSlow("tuvalu");
-check((await found()).includes("TUV"), "Tuvalu counts");
+if (!(await found()).includes("TUV")) {
+  await clickCountry("TUV", true);
+  check((await sel()) === "TUV", "tiny Tuvalu can be selected by its marker");
+  await page.screenshot({ path: SHOTS + "09-click-selected.png" });
+  await typeSlow("tuvalu");
+  check((await found()).includes("TUV"), "Tuvalu counts");
+}
+// auto-selection pans to a country that is off screen
+const panned = await page.evaluate(async () => {
+  const v = window.Geographism.mapView;
+  window.Geographism.selectRandom();
+  await new Promise((r) => setTimeout(r, 400));
+  const c = window.GEO_MAP.countries[v.selected];
+  const s = v.scale();
+  const x = c.lx * s + v.tx, y = c.ly * s + v.ty;
+  return x > 0 && x < v.cw && y > 0 && y < v.ch;
+});
+check(panned, "the map moves to show a highlighted country that was off screen");
+// first country differs between games
+const firsts = new Set();
+for (let i = 0; i < 4; i++) {
+  await page.click("#giveUp");
+  await page.click("#replayBtn");
+  await page.click("#playBtn");
+  firsts.add(await sel());
+}
+check(firsts.size > 1, "the first country is random each game");
 await page.click("#giveUp");
 await page.click("#endMenuBtn");
 

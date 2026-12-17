@@ -9,6 +9,7 @@
   var MAP = root.GEO_MAP;
   var TOTAL = COUNTRIES.length;
   var PREFIX_DELAY_MS = 300;
+  var CLICK_HINT = "Name the highlighted country, or click a different one. Esc skips to a random one.";
   var STORE = "geographism:";
 
   var MODES = {
@@ -17,18 +18,21 @@
       desc: "Type the name of any country. Each one fills in green on the map.",
       board: "map",
       selectable: false,
+      defaultMin: 15,
     },
     list: {
       title: "No Map",
       desc: "Name every country from memory. Each one drops into its alphabetical slot.",
       board: "list",
       selectable: false,
+      defaultMin: 15,
     },
     click: {
       title: "Click & Name",
-      desc: "Click a country on the map, then type its name. It only counts for the country you selected.",
+      desc: "Type the name of the highlighted country. After each one, a new random country lights up. Click any country to pick it yourself.",
       board: "map",
       selectable: true,
+      defaultMin: 20,
     },
   };
 
@@ -136,7 +140,7 @@
       listView = new root.GeoListView(els.listBoard, COUNTRIES);
     }
 
-    var settings = load("timer", { type: "countdown", limitMs: 15 * 60 * 1000 });
+    var settings = load("timer:" + mode, { type: "countdown", limitMs: cfg.defaultMin * 60 * 1000 });
     setTimerSettings(settings.type, settings.limitMs);
     resetGame();
     window.scrollTo(0, 0);
@@ -147,9 +151,13 @@
   }
 
   // ---------- timer settings ----------
+  function defaultLimitMs() {
+    return (game.mode ? MODES[game.mode].defaultMin : 15) * 60 * 1000;
+  }
+
   function setTimerSettings(type, limitMs) {
     game.timerType = type === "stopwatch" ? "stopwatch" : "countdown";
-    game.limitMs = limitMs > 0 ? limitMs : 15 * 60 * 1000;
+    game.limitMs = limitMs > 0 ? limitMs : defaultLimitMs();
     document.querySelector('input[name="timerType"][value="' + game.timerType + '"]').checked = true;
     var total = Math.round(game.limitMs / 1000);
     els.limitMin.value = Math.floor(total / 60);
@@ -167,7 +175,7 @@
     if (s > 59) s = 59;
     if (m > 999) m = 999;
     var limitMs = (m * 60 + s) * 1000;
-    if (limitMs <= 0) limitMs = 15 * 60 * 1000;
+    if (limitMs <= 0) limitMs = defaultLimitMs();
     return { type: type, limitMs: limitMs };
   }
 
@@ -210,7 +218,7 @@
 
   function startGame() {
     var st = readTimerSettings();
-    save("timer", st);
+    save("timer:" + game.mode, st);
     setTimerSettings(st.type, st.limitMs);
     game.status = "playing";
     els.startPanel.hidden = true;
@@ -219,7 +227,10 @@
     els.giveUp.hidden = false;
     els.addMinute.hidden = game.timerType !== "countdown";
     els.timerLabel.textContent = game.timerType === "stopwatch" ? "Stopwatch" : "Timer";
-    if (game.mode === "click") setHint("Click a country on the map, then type its name.");
+    if (game.mode === "click") {
+      selectRandom();
+      setHint(CLICK_HINT);
+    }
     game.elapsedMs = 0;
     game.lastTick = performance.now();
     game.interval = setInterval(tick, 100);
@@ -378,11 +389,14 @@
     els.answer.value = "";
     view().reveal(id);
     updateScore();
-    if (game.mode === "click") {
-      mapView.select(null);
-      setHint(byId[id].name + "! Click another country.", "good");
+    if (game.found.size === TOTAL) {
+      endGame("complete");
+      return;
     }
-    if (game.found.size === TOTAL) endGame("complete");
+    if (game.mode === "click") {
+      selectRandom();
+      setHint(byId[id].name + "! Here's another one.", "good");
+    }
   }
 
   function checkInput() {
@@ -416,6 +430,18 @@
     }, PREFIX_DELAY_MS);
   }
 
+  // Click & Name: highlight a random country that hasn't been found yet.
+  function selectRandom(exclude) {
+    var pool = COUNTRIES.filter(function (c) {
+      return !game.found.has(c.id) && c.id !== exclude;
+    });
+    if (!pool.length) pool = COUNTRIES.filter(function (c) { return !game.found.has(c.id); });
+    if (!pool.length) return;
+    var id = pool[Math.floor(Math.random() * pool.length)].id;
+    mapView.select(id);
+    mapView.panTo(id, true);
+  }
+
   function onMapSelect(id) {
     if (game.mode !== "click") return;
     if (game.status !== "playing") return;
@@ -426,7 +452,7 @@
       return;
     }
     mapView.select(id);
-    setHint("Country selected. Type its name.");
+    setHint("Name the highlighted country.");
     els.answer.focus({ preventScroll: true });
     checkInput();
   }
@@ -454,9 +480,11 @@
   els.answer.addEventListener("input", checkInput);
   els.answer.addEventListener("keydown", function (e) {
     if (e.key === "Enter") e.preventDefault(); // Enter does nothing
-    if (e.key === "Escape" && game.mode === "click" && mapView) {
-      mapView.select(null);
-      setHint("Click a country on the map, then type its name.");
+    if (e.key === "Escape" && game.mode === "click" && mapView && game.status === "playing") {
+      e.preventDefault();
+      els.answer.value = "";
+      selectRandom(mapView.selected);
+      setHint(CLICK_HINT);
     }
   });
   document.querySelectorAll('input[name="timerType"]').forEach(function (r) {
@@ -489,7 +517,7 @@
   });
 
   // Exposed for automated tests.
-  root.Geographism = { game: game, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
+  root.Geographism = { game: game, selectRandom: selectRandom, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     get mapView() { return mapView; }, get listView() { return listView; } };
 
   showMenu();

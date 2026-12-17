@@ -85,6 +85,8 @@
     this.ringLayer = svgEl("g", { class: "rings" }, ov);
     this.markerLayer = svgEl("g", { class: "markers" }, ov);
     this.labelLayer = svgEl("g", { class: "labels" }, ov);
+    this.pulse = svgEl("circle", { class: "pulse", r: 18, cx: -100, cy: -100 }, ov);
+    this.pulse.style.display = "none";
     this.rings = {};
     this.markers = {};
     this.labels = {};
@@ -383,14 +385,34 @@
       }
 
       var mk = this.markers[id];
-      if (onScreen && !st && this.showMarkers) {
+      mk.classList.toggle("selected", this.selected === id);
+      if (onScreen && !st && (this.showMarkers || this.selected === id)) {
         mk.setAttribute("cx", sx.toFixed(1));
         mk.setAttribute("cy", sy.toFixed(1));
         mk.style.display = "";
       } else mk.style.display = "none";
     }
 
+    // A pulsing ring makes the selected country easy to spot at any zoom.
+    if (this.selected && visible[this.selected]) {
+      this.pulse.setAttribute("cx", visible[this.selected][0].toFixed(1));
+      this.pulse.setAttribute("cy", visible[this.selected][1].toFixed(1));
+      this.pulse.style.display = "";
+    } else this.pulse.style.display = "none";
+
     this.renderLabels(s, visible);
+  };
+
+  // Pan (keeping the zoom) so a country's marker is comfortably on screen.
+  MapView.prototype.panTo = function (id, animate) {
+    var c = this.map.countries[id];
+    var s = this.scale();
+    var sx = c.lx * s + this.tx;
+    var sy = c.ly * s + this.ty;
+    var mx = Math.min(80, this.cw * 0.15);
+    var my = Math.min(60, this.ch * 0.15);
+    if (sx >= mx && sx <= this.cw - mx && sy >= my && sy <= this.ch - my) return;
+    this.animateTo(this.k, this.cw / 2 - c.lx * s, this.ch / 2 - c.ly * s, animate);
   };
 
   MapView.prototype.renderLabels = function (s, visible) {
