@@ -1,7 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert");
 const COUNTRIES = require("../src/data/countries.js");
-const MAP = require("../src/data/map.js");
+const GLOBE = require("../src/data/globe.js");
+const { feature } = require("topojson-client");
 
 test("exactly 197 countries with unique ids and names", () => {
   assert.strictEqual(COUNTRIES.length, 197);
@@ -14,12 +15,35 @@ test("193 UN members plus Vatican City, Palestine, Kosovo and Taiwan", () => {
   for (const id of ["GRL", "ESH", "PRI"]) assert.ok(!COUNTRIES.find((c) => c.id === id), id);
 });
 
-test("every country has a map shape, label point and box", () => {
-  for (const c of COUNTRIES) {
-    const s = MAP.countries[c.id];
-    assert.ok(s && s.d && s.d.length > 10, "shape for " + c.id);
-    assert.ok(Number.isFinite(s.lx) && Number.isFinite(s.ly), "label for " + c.id);
-    assert.ok(s.lx >= 0 && s.lx <= MAP.width && s.ly >= 0 && s.ly <= MAP.height, "label inside map for " + c.id);
+test("every country has an outline at both levels of detail", () => {
+  for (const level of ["hi", "lo"]) {
+    const fc = feature(GLOBE.topo, GLOBE.topo.objects[level]);
+    const ids = new Set(fc.features.filter((f) => f.id).map((f) => f.id));
+    assert.strictEqual(ids.size, 197, level);
+    for (const c of COUNTRIES) assert.ok(ids.has(c.id), level + " outline for " + c.id);
   }
-  assert.strictEqual(Object.keys(MAP.countries).length, 197);
+});
+
+test("every country has a label point, size and neighbour list", () => {
+  assert.strictEqual(Object.keys(GLOBE.meta).length, 197);
+  for (const c of COUNTRIES) {
+    const m = GLOBE.meta[c.id];
+    assert.ok(m, "meta for " + c.id);
+    assert.ok(Math.abs(m.l[0]) <= 180 && Math.abs(m.l[1]) <= 90, "label for " + c.id);
+    assert.ok(m.s > 0 && m.a > 0, "size for " + c.id);
+    assert.ok(Array.isArray(m.n), "neighbours for " + c.id);
+  }
+});
+
+test("land borders go both ways and match real geography", () => {
+  for (const c of COUNTRIES) {
+    for (const n of GLOBE.meta[c.id].n) assert.ok(GLOBE.meta[n].n.includes(c.id), c.id + " <-> " + n);
+  }
+  const nb = (id) => GLOBE.meta[id].n;
+  assert.deepStrictEqual(nb("PRT"), ["ESP"]);
+  assert.deepStrictEqual(nb("LSO"), ["ZAF"]);
+  assert.deepStrictEqual(nb("VAT"), ["ITA"]);
+  assert.ok(nb("FRA").includes("DEU") && nb("FRA").includes("BRA"));
+  assert.ok(nb("RUS").includes("PRK") && nb("RUS").includes("NOR"));
+  for (const island of ["JPN", "AUS", "ISL", "NZL", "CUB", "MDG"]) assert.deepStrictEqual(nb(island), [], island);
 });

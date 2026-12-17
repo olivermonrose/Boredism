@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Geographism</title>
-  <meta name="claude:search" content="Geographism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a zoomable world map that fills in green, from memory in alphabetical columns, or by clicking a country and typing its name. A country-naming trivia game with typing answers, shortcuts and personal bests.">
+  <meta name="claude:search" content="Geographism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in green, from memory in alphabetical columns, or by clicking a country and typing its name. A country-naming trivia game with typing answers, shortcuts and personal bests.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230f7c80'/%3E%3Cpath d='M2 16h28M16 2c-5 4-5 24 0 28M16 2c5 4 5 24 0 28' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -31,15 +31,17 @@
       <div class="cards">
         <button class="card" type="button" data-mode="map">
           <svg class="card-art" viewBox="0 0 120 64" aria-hidden="true">
-            <rect width="120" height="64" rx="8" fill="#bfe0f4"/>
-            <path d="M14 18c8-6 20-6 26 0s6 14-2 18-14 10-20 4-12-16-4-22z" fill="#f7f4ea" stroke="#8b96a3"/>
-            <path d="M52 14c10-4 26-2 34 4s12 14 4 20-26 10-34 4-14-24-4-28z" fill="#8fd18a" stroke="#5e9a59"/>
-            <path d="M92 40c6-4 14-2 16 4s-6 10-12 8-10-8-4-12z" fill="#f7f4ea" stroke="#8b96a3"/>
-            <circle cx="100" cy="46" r="3.2" fill="#e03b3b" stroke="#fff" stroke-width="1.2"/>
-            <circle cx="26" cy="27" r="3.2" fill="#e03b3b" stroke="#fff" stroke-width="1.2"/>
+            <rect width="120" height="64" rx="8" fill="#0e1734"/>
+            <circle cx="60" cy="32" r="26" fill="#bfe0f4" stroke="#7dbbf0" stroke-width="1.5"/>
+            <ellipse cx="60" cy="32" rx="12" ry="26" fill="none" stroke="#fff" stroke-opacity=".55"/>
+            <path d="M34 32h52" stroke="#fff" stroke-opacity=".55"/>
+            <path d="M40 20c5-5 14-6 19-2s5 9-1 13-11 7-15 3-8-10-3-14z" fill="#f7f4ea" stroke="#8b96a3"/>
+            <path d="M58 34c7-4 18-3 22 2s2 12-5 15-15 2-19-3-5-11 2-14z" fill="#8fd18a" stroke="#5e9a59"/>
+            <circle cx="48" cy="25" r="3.2" fill="#e03b3b" stroke="#fff" stroke-width="1.2"/>
+            <circle cx="71" cy="18" r="3.2" fill="#e03b3b" stroke="#fff" stroke-width="1.2"/>
           </svg>
           <h2>World Map</h2>
-          <p>Type a country and it lights up green on the map.</p>
+          <p>Type a country and it lights up green on the globe.</p>
           <div class="card-meta">197 countries</div>
           <div class="card-best" data-best="map"></div>
         </button>
@@ -60,10 +62,13 @@
         </button>
         <button class="card" type="button" data-mode="click">
           <svg class="card-art" viewBox="0 0 120 64" aria-hidden="true">
-            <rect width="120" height="64" rx="8" fill="#bfe0f4"/>
-            <path d="M20 14c12-6 30-4 36 6s0 22-14 24-30-4-30-14 2-12 8-16z" fill="#f7f4ea" stroke="#8b96a3"/>
-            <path d="M62 22c10-6 26-6 34 2s6 22-8 24-24-2-28-10-4-12 2-16z" fill="#f7f4ea" stroke="#0f7c80" stroke-width="3"/>
-            <path d="M84 34l10 14 2-6 6-2z" fill="#14213d" stroke="#fff" stroke-width="1.5"/>
+            <rect width="120" height="64" rx="8" fill="#0e1734"/>
+            <circle cx="60" cy="32" r="26" fill="#bfe0f4" stroke="#7dbbf0" stroke-width="1.5"/>
+            <ellipse cx="60" cy="32" rx="12" ry="26" fill="none" stroke="#fff" stroke-opacity=".55"/>
+            <path d="M34 32h52" stroke="#fff" stroke-opacity=".55"/>
+            <path d="M40 20c5-5 14-6 19-2s5 9-1 13-11 7-15 3-8-10-3-14z" fill="#f7f4ea" stroke="#8b96a3"/>
+            <path d="M58 34c7-4 18-3 22 2s2 12-5 15-15 2-19-3-5-11 2-14z" fill="#ffe68a" stroke="#1d4ed8" stroke-width="2.5"/>
+            <path d="M84 40l10 14 2-6 6-2z" fill="#14213d" stroke="#fff" stroke-width="1.5"/>
           </svg>
           <h2>Click &amp; Name</h2>
           <p>Name the highlighted country, then the next one. Click to pick your own.</p>
@@ -149,15 +154,18 @@
       <div id="mapToggles" class="map-toggles" hidden>
         <label class="switch"><input type="checkbox" id="toggleLabels" checked><span class="track"></span> Answer labels</label>
         <label class="switch"><input type="checkbox" id="toggleLocations" checked><span class="track"></span> Answer locations</label>
-        <span class="map-help">Scroll or pinch to zoom, drag to move.</span>
+        <span class="map-help">Drag to spin the globe. Scroll or pinch to zoom.</span>
       </div>
     </section>
   </main>
 
   <script src="data/countries.js"></script>
-  <script src="data/map.js"></script>
+  <script src="data/globe.js"></script>
+  <script src="js/vendor/d3-array.min.js"></script>
+  <script src="js/vendor/d3-geo.min.js"></script>
+  <script src="js/vendor/topojson-client.min.js"></script>
   <script src="js/answers.js"></script>
-  <script src="js/mapview.js"></script>
+  <script src="js/globeview.js"></script>
   <script src="js/listview.js"></script>
   <script src="js/game.js"></script>
 </body>

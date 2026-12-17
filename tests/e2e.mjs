@@ -42,6 +42,43 @@ async function typeSlow(s, delay = 35) {
 async function clearBox() {
   await page.$eval("#answer", (e) => { e.value = ""; e.dispatchEvent(new Event("input")); });
 }
+// ---- globe helpers
+const frames = (n = 2) => page.evaluate((n) => new Promise((r) => {
+  const step = () => (n-- <= 0 ? r() : requestAnimationFrame(step));
+  step();
+}), n);
+// Turn the globe (no animation) so a country's label point is in the middle.
+async function look(id, k) {
+  await page.evaluate((id, k) => {
+    const v = window.Geographism.mapView;
+    const l = window.GEO_GLOBE.meta[id].l;
+    v.flyTo(l[0], l[1], k || v.k, 0);
+    v.lastMove = 0;
+  }, id, k);
+  await frames(3);
+}
+// Page coordinates of a country's label point on the globe.
+const pointOf = (id) => page.evaluate((id) => {
+  const v = window.Geographism.mapView;
+  v.applyView();
+  const r = v.stage.getBoundingClientRect();
+  const p = v.proj(window.GEO_GLOBE.meta[id].l);
+  return { x: r.left + p[0], y: r.top + p[1] };
+}, id);
+// Colour of the globe drawing at a country's label point (markers and labels
+// are a separate layer, so they don't get in the way).
+const colorOf = (id) => page.evaluate((id) => {
+  const v = window.Geographism.mapView;
+  v.applyView();
+  const p = v.proj(window.GEO_GLOBE.meta[id].l);
+  const d = v.ctx.getImageData(Math.round(p[0] * v.dpr), Math.round(p[1] * v.dpr), 1, 1).data;
+  return [d[0], d[1], d[2]];
+}, id);
+const isGreen = ([r, g, b]) => g - r > 25 && g - b > 25;
+const isYellow = ([r, g, b]) => r > 200 && g > 180 && r - b > 80 && Math.abs(r - g) < 40;
+const isRed = ([r, g, b]) => r - g > 50 && r - b > 50;
+const isLand = ([r, g, b]) => r > 200 && g > 195 && b > 180 && Math.abs(r - b) < 40;
+
 async function play(mode, opts = {}) {
   await page.click(`.card[data-mode="${mode}"]`);
   await page.waitForSelector("#playBtn", { visible: true });
@@ -94,10 +131,15 @@ check((await text("#score")) === "0/197", "score starts at 0/197");
 await typeSlow("france");
 check((await val("#answer")) === "", "box clears on a correct answer");
 check((await text("#score")) === "1/197", "score goes to 1/197");
-check(await page.$eval('path.country[data-id="FRA"]', (e) => e.classList.contains("found")), "France fills green");
-check(await page.$eval('path.country[data-id="FRA"]', (e) => e.classList.contains("flash") && getComputedStyle(e).fill === "rgb(246, 224, 94)"), "France flashes yellow first");
+check(await page.evaluate(() => window.Geographism.mapView.state.FRA === "found"), "France is marked found");
+await frames(1);
+const franceNow = await colorOf("FRA");
+check(isYellow(franceNow), "France flashes yellow first " + JSON.stringify(franceNow));
 await sleep(1700);
-check(await page.$eval('path.country[data-id="FRA"]', (e) => getComputedStyle(e).fill === "rgb(143, 209, 138)"), "then settles to green");
+await frames(2);
+const franceLater = await colorOf("FRA");
+check(isGreen(franceLater), "then settles to green " + JSON.stringify(franceLater));
+check(isLand(await colorOf("DZA")), "unfound Algeria stays plain land colour");
 await page.keyboard.press("Enter");
 check((await text("#score")) === "1/197", "Enter does nothing");
 
@@ -167,55 +209,111 @@ await page.screenshot({ path: SHOTS + "03-map-playing.png" });
 // zoom far in on the Central African Republic
 await page.evaluate(() => {
   const v = window.Geographism.mapView;
-  const c = window.GEO_MAP.countries.CAF;
-  const s = v.scale();
-  v.zoomAt(c.lx * s + v.tx, c.ly * s + v.ty, 10);
+  v.applyView();
+  const p = v.proj(window.GEO_GLOBE.meta.CAF.l);
+  v.zoomAt(p[0], p[1], 6);
 });
 await sleep(200);
 const labelsZoomed = await page.evaluate(() => Array.from(document.querySelectorAll(".label")).filter((g) => g.style.display !== "none").map((g) => g.textContent));
 check(labelsZoomed.includes("Central African Republic"), "zoomed in: full label 'Central African Republic'");
 await page.screenshot({ path: SHOTS + "04-map-zoomed.png" });
-// wheel zoom
+// wheel zoom keeps the spot under the pointer in place
 await page.click('#mapBoard .zoom-controls [data-z="reset"]');
-await sleep(300);
+await sleep(500);
 const box = await page.$eval("#mapBoard", (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
-await page.mouse.move(box.x + box.w * 0.53, box.y + box.h * 0.38);
+// whole pixels, as mouse events report them
+const mx = Math.round(box.x + box.w * 0.56), my = Math.round(box.y + box.h * 0.4);
+const under = () => page.evaluate((x, y) => {
+  const v = window.Geographism.mapView;
+  v.applyView();
+  const r = v.stage.getBoundingClientRect();
+  return v.proj.invert([x - r.left, y - r.top]);
+}, mx, my);
+const spot0 = await under();
+await page.mouse.move(mx, my);
 for (let i = 0; i < 8; i++) await page.mouse.wheel({ deltaY: -200 });
 await sleep(150);
 check((await page.evaluate(() => window.Geographism.mapView.k)) > 3, "mouse wheel zooms in");
-const tx0 = await page.evaluate(() => window.Geographism.mapView.tx);
+const spot1 = await under();
+const drift = Math.hypot(spot1[0] - spot0[0], spot1[1] - spot0[1]);
+check(drift < 0.01, `the spot under the pointer stays put while zooming (moved ${drift.toFixed(4)} degrees)`);
+const lon0 = await page.evaluate(() => window.Geographism.mapView.lon);
 await page.mouse.down();
-await page.mouse.move(box.x + box.w * 0.53 + 120, box.y + box.h * 0.38 + 40, { steps: 6 });
+await page.mouse.move(mx + 120, my + 40, { steps: 6 });
 await page.mouse.up();
-check((await page.evaluate(() => window.Geographism.mapView.tx)) !== tx0, "drag pans the map");
-check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box keeps focus after panning");
-// perf: time 30 zoom steps
-const ms = await page.evaluate(async () => {
+check((await page.evaluate(() => window.Geographism.mapView.lon)) < lon0, "dragging right spins the globe to the west");
+check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box keeps focus after dragging");
+await sleep(600);
+check(await page.evaluate(() => window.Geographism.mapView.detailed === true), "full-detail outlines come back once the globe stops");
+
+// round globe, far side hidden
+await page.click('#mapBoard .zoom-controls [data-z="reset"]');
+await sleep(500);
+await look("FRA", 1);
+const globeShape = await page.evaluate(() => {
   const v = window.Geographism.mapView;
-  const t0 = performance.now();
-  for (let i = 0; i < 30; i++) { v.zoomAt(v.cw / 2, v.ch / 2, i < 15 ? 1.15 : 1 / 1.15); v.render(); await new Promise((r) => requestAnimationFrame(r)); }
-  return (performance.now() - t0) / 30;
+  const px = (x, y) => Array.from(v.ctx.getImageData(Math.round(x * v.dpr), Math.round(y * v.dpr), 1, 1).data);
+  return { corner: px(4, 4), centre: px(v.cw / 2, v.ch / 2), nzl: v.markers.NZL.style.display, fra: v.markers.FRA.style.display, k: v.k };
 });
-console.log(`  info average frame while zooming: ${ms.toFixed(1)} ms`);
+check(globeShape.corner[3] === 0, "outside the globe is open space");
+check(globeShape.centre[3] === 255, "the globe itself is drawn");
+check(globeShape.nzl === "none", "New Zealand's marker is hidden on the far side of the globe");
+
+// speed
+const perf = await page.evaluate(() => {
+  const v = window.Geographism.mapView;
+  const time = (fn, n) => { const t = performance.now(); for (let i = 0; i < n; i++) fn(i); return (performance.now() - t) / n; };
+  const spin = time((i) => { v.rotateBy(6, i % 2 ? 2 : -2); v.frame(performance.now()); }, 30);
+  const zoom = time((i) => { v.zoomAt(v.cw / 2, v.ch / 2, i < 15 ? 1.2 : 1 / 1.2); v.frame(performance.now()); }, 30);
+  v.lastMove = 0;
+  const still = time(() => { v.baseKey = null; v.frame(performance.now() + 1000); }, 3);
+  return { spin, zoom, still };
+});
+console.log(`  info frame times: spinning ${perf.spin.toFixed(1)} ms, zooming ${perf.zoom.toFixed(1)} ms, full detail when still ${perf.still.toFixed(1)} ms`);
+check(perf.spin < 40 && perf.zoom < 40, "spinning and zooming stay quick");
+
+// projection used for drawing matches d3's
+const projErr = await page.evaluate(() => {
+  const v = window.Geographism.mapView;
+  v.lon = -47; v.lat = -12; v.k = 2.3; v.applyView();
+  let err = 0;
+  for (const p of v.hi.byId.BRA) {
+    const rec = [];
+    v.trace({ moveTo: (x, y) => rec.push([x, y]), lineTo: (x, y) => rec.push([x, y]), closePath() {} }, p, v.visibility(p));
+    const first = p.geo.coordinates[0][0];
+    const d = v.proj(first);
+    err = Math.max(err, Math.hypot(rec[0][0] - d[0], rec[0][1] - d[1]));
+  }
+  return err;
+});
+check(projErr < 1e-6, "the fast globe drawing lines up exactly with the d3 projection");
+
 // Microstates at full zoom: San Marino is big enough to see and click,
-// Vatican City gets a ring + marker so it can still be found and clicked.
+// Vatican City has a ring when zoomed out and a real outline at full zoom.
+await look("VAT", 1);
+const vatRingOut = await page.evaluate(() => window.Geographism.mapView.rings.VAT.style.display !== "none");
+check(vatRingOut, "Vatican City has a ring when zoomed out");
 const micro = await page.evaluate(() => {
   const v = window.Geographism.mapView;
-  const c = window.GEO_MAP.countries.SMR;
-  v.zoomAt(v.cw / 2, v.ch / 2, 1000);
-  v.tx = v.cw / 2 - c.lx * v.scale(); v.ty = v.ch / 2 - c.ly * v.scale(); v.clamp(); v.render();
-  const r = document.querySelector('path.country[data-id="SMR"]').getBoundingClientRect();
-  const vc = window.GEO_MAP.countries.VAT;
-  v.tx = v.cw / 2 - vc.lx * v.scale(); v.ty = v.ch / 2 - vc.ly * v.scale(); v.clamp(); v.render();
-  const ring = document.querySelector('circle.ring[data-id="VAT"]');
-  return { k: v.k, smr: Math.max(r.width, r.height), vatRing: ring.style.display !== "none" };
+  v.zoomAt(v.cw / 2, v.ch / 2, 100000);
+  v.applyView();
+  const size = (id) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const ring of v.hi.byId[id][0].geo.coordinates) for (const pt of ring) {
+      const p = v.proj(pt);
+      x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+    }
+    return Math.max(x1 - x0, y1 - y0);
+  };
+  return { k: v.k, smr: size("SMR"), vat: size("VAT") };
 });
-check(micro.k === 300, "zoom stops at 300x");
-check(micro.smr > 20, `San Marino is ${micro.smr.toFixed(0)}px across at full zoom`);
-check(micro.vatRing, "Vatican City has a ring and marker at full zoom");
+check(micro.k === 400, "zoom stops at 400x");
+check(micro.smr > 100, `San Marino is ${micro.smr.toFixed(0)}px across at full zoom`);
+check(micro.vat > 14, `Vatican City is ${micro.vat.toFixed(0)}px across at full zoom`);
+await frames(3);
 await page.screenshot({ path: SHOTS + "05-vatican.png" });
 await page.click('#mapBoard .zoom-controls [data-z="reset"]');
-await sleep(300);
+await sleep(500);
 
 await page.click("#toggleLabels + .track");
 await sleep(100);
@@ -232,13 +330,15 @@ await page.click("#giveUp");
 check(await visible("#endPanel"), "end screen appears");
 check(!(await visible("#answer")), "answer box disappears at the end");
 check((await text("#endPct")) === `You got ${Math.floor((nFound / 197) * 100)}%`, "end screen shows the percentage");
-check((await page.$$("path.country.missed")).length === 197 - nFound, "every missed country is filled red");
+check((await page.evaluate(() => Object.values(window.Geographism.mapView.state).filter((x) => x === "missed").length)) === 197 - nFound, "every missed country is marked missed");
+await look("DZA", 1);
+check(isRed(await colorOf("DZA")), "missed Algeria is filled red");
 check((await text("#endBest")).includes("added minutes"), "run with +1:00 doesn't count as a best");
 await page.screenshot({ path: SHOTS + "06-map-end.png" });
 
 console.log("Timer options");
 await page.click("#replayBtn");
-check((await text("#score")) === "0/197" && (await page.$$("path.country.found")).length === 0, "Play again resets the board");
+check((await text("#score")) === "0/197" && (await page.evaluate(() => Object.keys(window.Geographism.mapView.state).length)) === 0, "Play again resets the board");
 await page.click("#backToMenu");
 await play("map", { min: 0, sec: 3 });
 check((await text("#timer")) === "0:03", "custom time limit 0:03");
@@ -290,7 +390,8 @@ await page.waitForSelector("#answer", { visible: true });
 const sel = () => page.evaluate(() => window.Geographism.mapView.selected);
 const first = await sel();
 check(!!first, "a random country is selected at the start");
-check(await page.$eval("path.selection", (e) => e.getAttribute("d").length > 20), "the selected country is outlined");
+await sleep(1000);
+check(await page.evaluate(() => { const v = window.Geographism.mapView; v.applyView(); return !!v.countryPath(v.selected); }), "the globe turns to show the selected country");
 check(await page.$eval(".pulse", (e) => e.style.display !== "none"), "a pulsing ring marks the selected country");
 check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box focused at start");
 const nameOf = (id) => page.evaluate((id) => window.GEO_COUNTRIES.find((c) => c.id === id).name, id);
@@ -304,62 +405,75 @@ check((await found()).includes(first), "the highlighted country's name counts");
 const second = await sel();
 check(!!second && second !== first && !(await found()).includes(second), "a new random country is highlighted after a correct answer");
 const near = (anchor, exclude) => page.evaluate((a, x) => window.Geographism.unfoundNear(a, x), anchor, exclude);
-check((await near(first)).includes(second), "the next country borders the last one, or borders one of its neighbours");
+check((await near(first)).includes(second), "the next country borders the last one (or is one of the nearest if no neighbour is left)");
 await page.keyboard.press("Escape");
 const third = await sel();
 check(!!third && third !== second, "Esc skips to a different random country");
 check((await near(second, second)).includes(third), "Esc also skips to a nearby country");
-// A run of answers should move around the map in small steps.
+// A run of answers should move around the globe in small steps.
 const steps = await page.evaluate(async () => {
   const G = window.Geographism;
-  const M = window.GEO_MAP.countries;
+  const M = window.GEO_GLOBE.meta;
   const N = (id) => window.GEO_COUNTRIES.find((c) => c.id === id).name;
   const box = document.getElementById("answer");
   const out = [];
   for (let i = 0; i < 25; i++) {
     const from = G.mapView.selected;
     const pool = G.unfoundNear(from);
-    const twoHop = new Set(M[from].nb.concat(...M[from].nb.map((n) => M[n].nb)));
+    const leftNb = M[from].n.filter((n) => !G.game.found.has(n));
     box.value = N(from);
     box.dispatchEvent(new Event("input"));
     const to = G.mapView.selected;
-    const r = Math.PI / 180, a = M[from].geo, b = M[to].geo;
+    const r = Math.PI / 180, a = M[from].l, b = M[to].l;
     const km = 6371 * Math.acos(Math.min(1, Math.sin(a[1] * r) * Math.sin(b[1] * r) + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r)));
-    out.push({ from, to, ok: pool.includes(to), hop: twoHop.has(to), km: Math.round(km) });
+    out.push({ from, to, ok: pool.includes(to), border: M[from].n.includes(to), mustBorder: leftNb.length > 0, km: Math.round(km) });
   }
   return out;
 });
-console.log("    " + steps.map((s) => s.from + ">" + s.to + (s.hop ? "" : "*") + " " + s.km + "km").join(", "));
-check(steps.every((s) => s.ok), "25 answers in a row: every next country was picked from the nearby pool");
-check(steps.filter((s) => s.hop).length >= 15, "most steps go to a neighbour or a neighbour's neighbour (" + steps.filter((s) => s.hop).length + "/25)");
+console.log("    " + steps.map((s) => s.from + ">" + s.to + (s.border ? "" : "*") + " " + s.km + "km").join(", "));
+check(steps.every((s) => s.ok), "25 answers in a row: every next country came from the nearby pool");
+check(steps.every((s) => s.border || !s.mustBorder), "whenever the last country still has an unfound neighbour, the next one borders it");
 async function clickCountry(id, exact) {
-  const pt = await page.evaluate((id) => {
-    const v = window.Geographism.mapView;
-    const c = window.GEO_MAP.countries[id];
-    const r = v.svg.getBoundingClientRect();
-    const s = v.scale();
-    return { x: r.left + c.lx * s + v.tx, y: r.top + c.ly * s + v.ty };
-  }, id);
+  const pt = await pointOf(id);
   await page.mouse.click(pt.x + (exact ? 0 : 12), pt.y + (exact ? 0 : 6));
 }
-await page.click('#mapBoard .zoom-controls [data-z="reset"]');
-await sleep(300);
 const pick = (await found()).includes("BRA") || third === "BRA" ? "AUS" : "BRA";
+await look(pick, 1);
 await clickCountry(pick);
 check((await sel()) === pick, "clicking a country selects it");
+await frames(2);
+const pickColor = await colorOf(pick);
+check(isYellow(pickColor), "the selected country is highlighted " + JSON.stringify(pickColor));
 await typeSlow(pick === "BRA" ? "brazil" : "australia");
 check((await found()).includes(pick), "the clicked country's name counts");
 const after = await sel();
-check(!!after && !(await found()).includes(after), "after a clicked country, a random one is highlighted");
+check(!!after && !(await found()).includes(after), "after a clicked country, another one is highlighted");
+await sleep(1000);
+await look(pick);
 await clickCountry(pick);
 check(await visible(".map-toast"), "clicking a found country shows its name");
 check((await sel()) === after, "clicking a found country keeps the current selection");
-// tiny country via its marker
-await page.evaluate(() => {
+// enclaves and microstates pick the small country, not the one around it
+const picks = await page.evaluate(() => {
   const v = window.Geographism.mapView;
-  const c = window.GEO_MAP.countries.TUV;
-  v.k = 6; v.tx = v.cw / 2 - c.lx * v.scale(); v.ty = v.ch / 2 - c.ly * v.scale(); v.clamp(); v.render();
+  const at = (id, k) => {
+    const l = window.GEO_GLOBE.meta[id].l;
+    v.flyTo(l[0], l[1], k, 0);
+    v.applyView();
+    const p = v.proj(l);
+    return v.pickAt(p[0], p[1]);
+  };
+  const out = { vat: at("VAT", 400), lso: at("LSO", 3), smr: at("SMR", 60), ita: at("ITA", 3) };
+  v.flyTo(-30, 0, 1, 0);
+  v.applyView();
+  out.ocean = v.pickAt(v.cw / 2, v.ch / 2);
+  out.space = v.pickAt(3, 3);
+  return out;
 });
+check(picks.vat === "VAT" && picks.smr === "SMR" && picks.lso === "LSO" && picks.ita === "ITA", "clicks inside Vatican City, San Marino and Lesotho pick them, not the country around them " + JSON.stringify(picks));
+check(picks.ocean === null && picks.space === null, "clicking ocean or space picks nothing");
+// tiny country via its marker
+await look("TUV", 6);
 if (!(await found()).includes("TUV")) {
   await clickCountry("TUV", true);
   check((await sel()) === "TUV", "tiny Tuvalu can be selected by its marker");
@@ -367,17 +481,22 @@ if (!(await found()).includes("TUV")) {
   await typeSlow("tuvalu");
   check((await found()).includes("TUV"), "Tuvalu counts");
 }
-// auto-selection pans to a country that is off screen
+// auto-selection turns the globe to a country that is out of sight
 const panned = await page.evaluate(async () => {
   const v = window.Geographism.mapView;
+  v.select("NZL");
+  v.flyTo(10, 50, 3, 0);
   window.Geographism.selectRandom();
-  await new Promise((r) => setTimeout(r, 400));
-  const c = window.GEO_MAP.countries[v.selected];
-  const s = v.scale();
-  const x = c.lx * s + v.tx, y = c.ly * s + v.ty;
-  return x > 0 && x < v.cw && y > 0 && y < v.ch;
+  await new Promise((r) => setTimeout(r, 1200));
+  v.applyView();
+  const l = window.GEO_GLOBE.meta[v.selected].l;
+  const p = v.proj(l);
+  const c = Math.cos(l[1] * Math.PI / 180);
+  const u = [c * Math.cos(l[0] * Math.PI / 180), c * Math.sin(l[0] * Math.PI / 180), Math.sin(l[1] * Math.PI / 180)];
+  const front = u[0] * v.centre[0] + u[1] * v.centre[1] + u[2] * v.centre[2] > 0.3;
+  return front && p[0] > 0 && p[0] < v.cw && p[1] > 0 && p[1] < v.ch;
 });
-check(panned, "the map moves to show a highlighted country that was off screen");
+check(panned, "the globe turns to show a highlighted country that was out of sight");
 // first country differs between games
 const firsts = new Set();
 for (let i = 0; i < 4; i++) {

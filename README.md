@@ -2,9 +2,9 @@
 
 Name all 197 countries of the world. Three ways to play:
 
-1. **World Map**: type country names and watch them fill in green on a high-detail map.
+1. **World Map**: type country names and watch them fill in green on a high-detail 3D globe you can spin and zoom.
 2. **No Map**: name every country from memory into six alphabetical columns of blank slots.
-3. **Click & Name**: click a country on the map, then type its name. It only counts for the country you selected.
+3. **Click & Name**: name the highlighted country on the globe. It only counts for that country. The game starts on a random country, and after each answer it highlights a random country that borders the last one (or one of the nearest few if none of its neighbours are left). Click any country to pick it yourself; Esc skips.
 
 ## Play
 
@@ -29,7 +29,7 @@ The 197 are the 193 UN member states plus Vatican City, Palestine, Kosovo and Ta
 
 ```sh
 npm install
-npm run build:map   # rebuild src/data/map.js from Natural Earth (optional)
+npm run build:map   # rebuild src/data/globe.js from Natural Earth (optional)
 npm run build       # bundle src/ into dist/geographism.html
 npm test            # answer-matching and data tests
 npm run test:e2e    # browser tests of the built game (headless Chrome)
@@ -37,4 +37,4 @@ npm run test:e2e    # browser tests of the built game (headless Chrome)
 
 `src/index.html` also runs directly from the `src` folder without building.
 
-Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas).
+Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas). The globe uses [d3-geo](https://github.com/d3/d3-geo), [d3-array](https://github.com/d3/d3-array) and [topojson-client](https://github.com/topojson/topojson-client) (ISC licence), copied into `src/js/vendor/`.

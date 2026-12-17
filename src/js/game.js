@@ -6,7 +6,7 @@
   "use strict";
 
   var COUNTRIES = root.GEO_COUNTRIES;
-  var MAP = root.GEO_MAP;
+  var GLOBE = root.GEO_GLOBE;
   var TOTAL = COUNTRIES.length;
   var PREFIX_DELAY_MS = 300;
   var CLICK_HINT = "Name the highlighted country, or click a different one. Esc skips to a random one.";
@@ -15,7 +15,7 @@
   var MODES = {
     map: {
       title: "World Map",
-      desc: "Type the name of any country. Each one fills in green on the map.",
+      desc: "Type the name of any country. Each one fills in green on the globe.",
       board: "map",
       selectable: false,
       defaultMin: 15,
@@ -126,7 +126,7 @@
     els.mapToggles.hidden = !isMap;
     if (isMap) {
       if (!mapView) {
-        mapView = new root.GeoMapView(els.mapBoard, MAP, COUNTRIES);
+        mapView = new root.GeoGlobeView(els.mapBoard, GLOBE, COUNTRIES);
         mapView.onSelect = onMapSelect;
         mapView.onInteract = function () {
           if (game.status === "playing") els.answer.focus({ preventScroll: true });
@@ -431,28 +431,18 @@
   }
 
   // Click & Name: highlight a country that hasn't been found yet. After the
-  // first (fully random) pick, the next one is close to the last: a country
-  // that borders it, or borders one of its neighbours. Islands and other
-  // countries with no unfound land neighbours fall back to the nearest few.
-  var NEAREST_FALLBACK = 4;
+  // first (fully random) pick, the next one is a random country that borders
+  // the last one. If none of its neighbours are left (islands, or all found),
+  // it's one of the few nearest unfound countries instead.
+  var NEAREST_FALLBACK = 3;
 
   function unfoundNear(anchor, exclude) {
     function ok(id) { return id !== anchor && id !== exclude && !game.found.has(id); }
-    var seen = {};
-    var pool = [];
-    function add(id) {
-      if (seen[id]) return;
-      seen[id] = true;
-      if (ok(id)) pool.push(id);
-    }
-    MAP.countries[anchor].nb.forEach(function (a) {
-      add(a);
-      MAP.countries[a].nb.forEach(add);
-    });
+    var pool = GLOBE.meta[anchor].n.filter(ok);
     if (pool.length) return pool;
-    var from = MAP.countries[anchor].geo;
+    var from = GLOBE.meta[anchor].l;
     return COUNTRIES.filter(function (c) { return ok(c.id); })
-      .map(function (c) { return { id: c.id, d: arcDistance(from, MAP.countries[c.id].geo) }; })
+      .map(function (c) { return { id: c.id, d: arcDistance(from, GLOBE.meta[c.id].l) }; })
       .sort(function (a, b) { return a.d - b.d; })
       .slice(0, NEAREST_FALLBACK)
       .map(function (x) { return x.id; });
