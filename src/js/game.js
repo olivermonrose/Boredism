@@ -121,7 +121,7 @@
   }
 
   // ---------- look (light "ink" / dark "night") ----------
-  var LOOKS = ["ink", "night"];
+  var LOOKS = ["ink", "night", "paper", "slate"];
   function setLook(look) {
     if (LOOKS.indexOf(look) < 0) look = "ink";
     document.documentElement.setAttribute("data-look", look);

@@ -31,6 +31,7 @@
     found: "#8fd18a",
     missed: "#f3a3a3",
     hatch: "",
+    dots: "",
     hover: "#fff3c4",
     hoverFound: "#a6dca1",
     selected: "#ffe68a",
@@ -235,6 +236,19 @@
       t.lineTo(7, 5);
       t.stroke();
       this.hatch = tile;
+    }
+    this.dots = null;
+    if (c.dots) {
+      // a fine halftone over the sea, like a printed map
+      var dt = document.createElement("canvas");
+      dt.width = dt.height = 4;
+      var d = dt.getContext("2d");
+      d.fillStyle = c.dots;
+      d.beginPath();
+      d.arc(1, 1, 0.62, 0, 2 * Math.PI);
+      d.arc(3, 3, 0.62, 0, 2 * Math.PI);
+      d.fill();
+      this.dots = dt;
     }
     this.baseKey = null;
     this.schedule();
@@ -772,6 +786,10 @@
     if (R < hd) ctx.arc(cx, cy, R, 0, 2 * Math.PI);
     else ctx.rect(0, 0, w, h);
     ctx.fill();
+    if (this.dots) {
+      ctx.fillStyle = ctx.createPattern(this.dots, "repeat");
+      ctx.fill();
+    }
 
     if (col.grid) {
       ctx.beginPath();

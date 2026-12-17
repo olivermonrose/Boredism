@@ -153,6 +153,23 @@ const nightColors = await page.evaluate(() => {
   return out;
 });
 check(nightColors.text === "rgb(255, 255, 255)" && nightColors.page === "rgb(0, 0, 0)" && nightColors.ocean === "#101010", "the dark look turns the page and globe dark: " + JSON.stringify(nightColors));
+const paperLooks = await page.evaluate(async () => {
+  const G = window.Geographism, out = {};
+  for (const look of ["paper", "slate", "ink"]) {
+    G.setLook(look);
+    await document.fonts.ready;
+    out[look] = {
+      page: getComputedStyle(document.body).backgroundColor,
+      grain: getComputedStyle(document.body, "::after").backgroundImage.slice(0, 18),
+      dots: !!G.mapView.dots,
+      font: getComputedStyle(document.body).fontFamily.startsWith('"Geographism Sans"') && [...document.fonts].some((f) => f.family.includes("Geographism Sans") && f.weight === "700" && f.status === "loaded"),
+    };
+  }
+  return out;
+});
+check(paperLooks.paper.page === "rgb(235, 233, 227)" && paperLooks.paper.grain.startsWith("url(") && paperLooks.paper.dots && paperLooks.paper.font, "the paper look uses an off-white page, grain, a halftone sea and its own Helvetica-style font: " + JSON.stringify(paperLooks.paper));
+check(paperLooks.slate.page === "rgb(40, 40, 38)" && paperLooks.slate.dots, "the dark paper look is charcoal with a halftone sea: " + JSON.stringify(paperLooks.slate));
+check(paperLooks.ink.grain === "none" && !paperLooks.ink.dots, "switching back to the light look drops the grain and halftone: " + JSON.stringify(paperLooks.ink));
 check((await text("#score")) === "0/197", "score starts at 0/197");
 
 await typeSlow("france");

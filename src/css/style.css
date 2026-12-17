@@ -1,12 +1,29 @@
-/* Geographism: black and white. Two looks share one layout:
-   "ink" (white page, countries inked in black as you find them) and
-   "night" (black page, countries light up white). Set on <html data-look>. */
+/* Geographism: black and white. Four looks share one layout, set on
+   <html data-look>:
+   "ink"   white page, countries inked in black as you find them;
+   "night" black page, countries light up white;
+   "paper" off-white e-paper with soft ink, grain and a halftone sea;
+   "slate" the same e-paper idea in dark mode. */
 
 @font-face {
   font-family: "Archivo";
   src: url("../fonts/archivo-latin-wdth.woff2") format("woff2");
   font-weight: 100 900;
   font-stretch: 62% 125%;
+  font-display: swap;
+}
+/* Latin subsets of TeX Gyre Heros (a Helvetica design), for the paper looks
+   where Helvetica itself isn't installed. */
+@font-face {
+  font-family: "Geographism Sans";
+  src: url("../fonts/geosans-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Geographism Sans";
+  src: url("../fonts/geosans-bold.woff2") format("woff2");
+  font-weight: 700;
   font-display: swap;
 }
 
@@ -86,6 +103,94 @@
   --label-found-halo: #ffffff;
   --label-missed: #ffffff;
   --label-missed-halo: #000000;
+  color-scheme: dark !important;
+}
+
+/* E-paper, light: off-white sheet, soft black ink. */
+:root[data-look="paper"] {
+  --font: "Geographism Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --bg: #ebe9e3;
+  --fg: #1c1c1a;
+  --muted: #64635e;
+  --faint: #a19f98;
+  --rule: #cdcbc3;
+  --rule-strong: #1c1c1a;
+  --wash: #e1dfd8;
+  --flash-bg: #cfcdc5;
+  --low: #b8322b;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .09 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-opacity: .32;
+
+  --globe-ocean: #ebe9e3;
+  --globe-dots: rgba(28, 28, 26, 0.42);
+  --globe-land: #f3f1eb;
+  --globe-neutral: #e4e2db;
+  --globe-border: #8a8882;
+  --globe-found: #1c1c1a;
+  --globe-found-border: #55544f;
+  --globe-missed: #f3f1eb;
+  --globe-hatch: #1c1c1a;
+  --globe-hover: #dddbd4;
+  --globe-hover-found: #3d3c39;
+  --globe-selected: #a9a7a0;
+  --globe-select: #1c1c1a;
+  --globe-flash: #84827c;
+  --globe-grid: none;
+  --globe-glow: none;
+  --globe-rim: none;
+  --globe-shine: none;
+  --globe-outline: #1c1c1a;
+
+  --marker: #1c1c1a;
+  --marker-edge: #f3f1eb;
+  --label-found: #f3f1eb;
+  --label-found-halo: #1c1c1a;
+  --label-missed: #1c1c1a;
+  --label-missed-halo: #f3f1eb;
+  color-scheme: light !important;
+}
+
+/* E-paper, dark: the reader's dark mode, charcoal rather than black. */
+:root[data-look="slate"] {
+  --font: "Geographism Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --bg: #282826;
+  --fg: #e8e6df;
+  --muted: #a3a19a;
+  --faint: #6c6b66;
+  --rule: #454441;
+  --rule-strong: #e8e6df;
+  --wash: #31312f;
+  --flash-bg: #4d4c48;
+  --low: #ff7a70;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .94 0 0 0 0 .9 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-opacity: .2;
+
+  --globe-ocean: #282826;
+  --globe-dots: rgba(232, 230, 223, 0.22);
+  --globe-land: #42413e;
+  --globe-neutral: #31312f;
+  --globe-border: #6f6e69;
+  --globe-found: #e8e6df;
+  --globe-found-border: #9b9993;
+  --globe-missed: #42413e;
+  --globe-hatch: #d3d1ca;
+  --globe-hover: #4a4a46;
+  --globe-hover-found: #ffffff;
+  --globe-selected: #7b7a75;
+  --globe-select: #e8e6df;
+  --globe-flash: #9e9c96;
+  --globe-grid: none;
+  --globe-glow: none;
+  --globe-rim: none;
+  --globe-shine: none;
+  --globe-outline: #e8e6df;
+
+  --marker: #e8e6df;
+  --marker-edge: #282826;
+  --label-found: #282826;
+  --label-found-halo: #e8e6df;
+  --label-missed: #e8e6df;
+  --label-missed-halo: #282826;
   color-scheme: dark !important;
 }
 
@@ -528,3 +633,42 @@ button.stat-label:hover { color: var(--fg); }
   .map-help { display: none; }
   .card h2 { font-size: 24px; }
 }
+
+/* ---------- paper looks ----------
+   Bold, tight Helvetica; squared-off controls like an e-reader; no fades,
+   since e-ink changes in one step; and a fine grain over the whole sheet. */
+:root:is([data-look="paper"], [data-look="slate"]) body { -webkit-font-smoothing: auto; }
+:root:is([data-look="paper"], [data-look="slate"]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  background-image: var(--grain);
+  opacity: var(--grain-opacity);
+}
+:root:is([data-look="paper"], [data-look="slate"]) * { transition: none !important; }
+:root:is([data-look="paper"], [data-look="slate"]) .wordmark { font-weight: 700; font-stretch: normal; letter-spacing: -0.02em; }
+:root:is([data-look="paper"], [data-look="slate"]) .hero h1 { font-weight: 700; letter-spacing: -0.045em; line-height: .92; }
+:root:is([data-look="paper"], [data-look="slate"]) .card { border-radius: 4px; }
+:root:is([data-look="paper"], [data-look="slate"]) .card h2 { font-weight: 700; letter-spacing: -0.03em; }
+:root:is([data-look="paper"], [data-look="slate"]) .game-head h1 { font-weight: 700; letter-spacing: -0.035em; }
+:root:is([data-look="paper"], [data-look="slate"]) .stat-value { font-weight: 700; font-stretch: normal; letter-spacing: -0.035em; }
+:root:is([data-look="paper"], [data-look="slate"]) .end-pct { font-weight: 700; letter-spacing: -0.04em; }
+:root:is([data-look="paper"], [data-look="slate"]) .pause-overlay p { font-weight: 700; }
+:root:is([data-look="paper"], [data-look="slate"]) #answer { font-weight: 400; letter-spacing: -0.01em; }
+:root:is([data-look="paper"], [data-look="slate"]) .label text { font-weight: 700; font-size: 11px; }
+:root:is([data-look="paper"], [data-look="slate"]) .play-btn { border-radius: 6px; font-weight: 700; }
+:root:is([data-look="paper"], [data-look="slate"]) .ghost-btn,
+:root:is([data-look="paper"], [data-look="slate"]) .pause-btn,
+:root:is([data-look="paper"], [data-look="slate"]) .zoom-controls button {
+  border-radius: 6px;
+  border: 1.5px solid var(--fg);
+}
+:root:is([data-look="paper"], [data-look="slate"]) .ghost-btn:hover,
+:root:is([data-look="paper"], [data-look="slate"]) .pause-btn:hover,
+:root:is([data-look="paper"], [data-look="slate"]) .zoom-controls button:hover { background: var(--fg); color: var(--bg); }
+:root:is([data-look="paper"], [data-look="slate"]) .pause-btn:hover svg { fill: var(--bg); }
+:root:is([data-look="paper"], [data-look="slate"]) .look-switch,
+:root:is([data-look="paper"], [data-look="slate"]) .look-switch button,
+:root:is([data-look="paper"], [data-look="slate"]) .map-toast { border-radius: 6px; }
