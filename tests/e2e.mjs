@@ -95,6 +95,9 @@ await typeSlow("france");
 check((await val("#answer")) === "", "box clears on a correct answer");
 check((await text("#score")) === "1/197", "score goes to 1/197");
 check(await page.$eval('path.country[data-id="FRA"]', (e) => e.classList.contains("found")), "France fills green");
+check(await page.$eval('path.country[data-id="FRA"]', (e) => e.classList.contains("flash") && getComputedStyle(e).fill === "rgb(246, 224, 94)"), "France flashes yellow first");
+await sleep(1700);
+check(await page.$eval('path.country[data-id="FRA"]', (e) => getComputedStyle(e).fill === "rgb(143, 209, 138)"), "then settles to green");
 await page.keyboard.press("Enter");
 check((await text("#score")) === "1/197", "Enter does nothing");
 

@@ -258,6 +258,20 @@ button.stat-label { cursor: pointer; }
 .country { fill: var(--land); stroke: var(--border); stroke-width: .6; stroke-linejoin: round; }
 .country.found { fill: var(--found); }
 .country.missed { fill: var(--missed); }
+.country.found.flash { animation: mapflash 1.5s ease-out; }
+.ring.found.flash { animation: mapflash 1.5s ease-out; }
+@keyframes mapflash {
+  0%, 22% { fill: #f6e05e; }
+  100% { fill: var(--found); }
+}
+.label.fresh { animation: labelin .45s ease-out; }
+@keyframes labelin {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .country.found.flash, .ring.found.flash, .label.fresh { animation: none; }
+}
 .selectable .country:not(.found).hover { fill: #fff3c4; }
 .selectable .country.found.hover { fill: #a6dca1; }
 .country.selected { fill: #ffe68a; }

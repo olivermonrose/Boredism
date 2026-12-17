@@ -379,7 +379,8 @@
         if (showRing) {
           ring.setAttribute("cx", sx.toFixed(1));
           ring.setAttribute("cy", sy.toFixed(1));
-          ring.setAttribute("class", "ring" + (st ? " " + st : "") + (this.selected === id ? " selected" : ""));
+          ring.setAttribute("class", "ring" + (st ? " " + st : "") + (this.selected === id ? " selected" : "") +
+            (this.flashId === id ? " flash" : ""));
           ring.style.display = "";
         } else ring.style.display = "none";
       }
@@ -474,7 +475,7 @@
       var text = it.useFull ? it.full : it.short;
       var w = it.useFull ? it.wF : it.wS;
       if (g._text.textContent !== text) g._text.textContent = text;
-      g.setAttribute("class", "label " + it.st);
+      g.setAttribute("class", "label " + it.st + (it.id === self.flashId ? " fresh" : ""));
       g.setAttribute("transform", "translate(" + it.x.toFixed(1) + "," + it.y.toFixed(1) + ")");
       g._rect.setAttribute("x", (-w / 2).toFixed(1));
       g._rect.setAttribute("y", -H / 2);
@@ -495,7 +496,12 @@
     this.schedule();
   };
 
+  // A newly found country flashes yellow, then settles to green, so each
+  // answer gets a moment of feedback (like the No Map slots).
   MapView.prototype.reveal = function (id) {
+    if (this.flashId && this.paths[this.flashId]) this.paths[this.flashId].classList.remove("flash");
+    this.flashId = id;
+    this.paths[id].classList.add("flash");
     this.setState(id, "found");
   };
 
@@ -506,6 +512,8 @@
 
   MapView.prototype.reset = function () {
     var self = this;
+    if (this.flashId && this.paths[this.flashId]) this.paths[this.flashId].classList.remove("flash");
+    this.flashId = null;
     Object.keys(this.state).forEach(function (id) { self.setState(id, null); });
     this.select(null);
     this.hideToast();

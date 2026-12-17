@@ -267,6 +267,20 @@ button.stat-label { cursor: pointer; }
 .country { fill: var(--land); stroke: var(--border); stroke-width: .6; stroke-linejoin: round; }
 .country.found { fill: var(--found); }
 .country.missed { fill: var(--missed); }
+.country.found.flash { animation: mapflash 1.5s ease-out; }
+.ring.found.flash { animation: mapflash 1.5s ease-out; }
+@keyframes mapflash {
+  0%, 22% { fill: #f6e05e; }
+  100% { fill: var(--found); }
+}
+.label.fresh { animation: labelin .45s ease-out; }
+@keyframes labelin {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .country.found.flash, .ring.found.flash, .label.fresh { animation: none; }
+}
 .selectable .country:not(.found).hover { fill: #fff3c4; }
 .selectable .country.found.hover { fill: #a6dca1; }
 .country.selected { fill: #ffe68a; }
@@ -1308,7 +1322,8 @@ button.stat-label { cursor: pointer; }
         if (showRing) {
           ring.setAttribute("cx", sx.toFixed(1));
           ring.setAttribute("cy", sy.toFixed(1));
-          ring.setAttribute("class", "ring" + (st ? " " + st : "") + (this.selected === id ? " selected" : ""));
+          ring.setAttribute("class", "ring" + (st ? " " + st : "") + (this.selected === id ? " selected" : "") +
+            (this.flashId === id ? " flash" : ""));
           ring.style.display = "";
         } else ring.style.display = "none";
       }
@@ -1403,7 +1418,7 @@ button.stat-label { cursor: pointer; }
       var text = it.useFull ? it.full : it.short;
       var w = it.useFull ? it.wF : it.wS;
       if (g._text.textContent !== text) g._text.textContent = text;
-      g.setAttribute("class", "label " + it.st);
+      g.setAttribute("class", "label " + it.st + (it.id === self.flashId ? " fresh" : ""));
       g.setAttribute("transform", "translate(" + it.x.toFixed(1) + "," + it.y.toFixed(1) + ")");
       g._rect.setAttribute("x", (-w / 2).toFixed(1));
       g._rect.setAttribute("y", -H / 2);
@@ -1424,7 +1439,12 @@ button.stat-label { cursor: pointer; }
     this.schedule();
   };
 
+  // A newly found country flashes yellow, then settles to green, so each
+  // answer gets a moment of feedback (like the No Map slots).
   MapView.prototype.reveal = function (id) {
+    if (this.flashId && this.paths[this.flashId]) this.paths[this.flashId].classList.remove("flash");
+    this.flashId = id;
+    this.paths[id].classList.add("flash");
     this.setState(id, "found");
   };
 
@@ -1435,6 +1455,8 @@ button.stat-label { cursor: pointer; }
 
   MapView.prototype.reset = function () {
     var self = this;
+    if (this.flashId && this.paths[this.flashId]) this.paths[this.flashId].classList.remove("flash");
+    this.flashId = null;
     Object.keys(this.state).forEach(function (id) { self.setState(id, null); });
     this.select(null);
     this.hideToast();
