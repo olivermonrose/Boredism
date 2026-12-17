@@ -2,9 +2,9 @@
 
 Name all 197 countries of the world. Three ways to play:
 
-1. **World Map**: type country names and watch them fill in green on a high-detail 3D globe you can spin and zoom.
-2. **No Map**: name every country from memory into six alphabetical columns of blank slots.
-3. **Click & Name**: name the highlighted country on the globe. It only counts for that country. The game starts on a random country, and after each answer it highlights a random country that borders the last one (or one of the nearest few if none of its neighbours are left). Click any country to pick it yourself; Esc skips.
+1. **Default**: type country names and watch them fill in on a high-detail 3D globe you can spin and zoom.
+2. **Blind Mode**: name every country from memory into six alphabetical columns of blank slots.
+3. **Location Mode**: name the highlighted country on the globe. It only counts for that country. The game starts on a random country, and after each answer it highlights a random country that borders the last one (or one of the nearest few if none of its neighbours are left). Click any country to pick it yourself; Esc skips.
 
 ## Play
 
@@ -19,11 +19,15 @@ Open `dist/geographism.html` in any browser. It is one self-contained file and w
 
 ## Timer
 
-Set any time limit before you start (default 15:00), or pick the stopwatch to count up. During a countdown, **+1:00** adds a minute (runs with added time don't count as a personal best). Personal bests are saved in your browser.
+Set any time limit before you start (default 15:00), or pick the stopwatch to count up. During a countdown, **+1:00** adds a minute (runs with added time don't count as a personal best). Personal bests are saved in your browser, with the date you set them.
+
+## Look
+
+An e-paper style: bold Helvetica (a bundled clone, TeX Gyre Heros), soft ink on off-white paper with a fine grain, and greys printed as dots. Countries you name turn solid; ones you missed get a fine dot screen. The Light / Dark toggle in the top bar is remembered; until you use it the game follows your system setting.
 
 ## Countries
 
-The 197 are the 193 UN member states plus Vatican City, Palestine, Kosovo and Taiwan. Territories such as Greenland and Western Sahara are drawn in grey and aren't part of the quiz.
+The 197 are the 193 UN member states plus Vatican City, Palestine, Kosovo and Taiwan. Territories such as Greenland and Western Sahara are drawn in a darker paper tone and aren't part of the quiz.
 
 ## Development
 
@@ -38,3 +42,5 @@ npm run test:e2e    # browser tests of the built game (headless Chrome)
 `src/index.html` also runs directly from the `src` folder without building.
 
 Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas). The globe uses [d3-geo](https://github.com/d3/d3-geo), [d3-array](https://github.com/d3/d3-array) and [topojson-client](https://github.com/topojson/topojson-client) (ISC licence), copied into `src/js/vendor/`.
+
+Font: Latin subsets of [TeX Gyre Heros](https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros) by the GUST e-foundry, renamed "Geographism Sans" as its licence requests for changed copies (GUST Font License, in `src/fonts/`).

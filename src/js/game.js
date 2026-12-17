@@ -14,21 +14,21 @@
 
   var MODES = {
     map: {
-      title: "World Map",
+      title: "Default",
       desc: "Type the name of any country. Each one fills in on the globe.",
       board: "map",
       selectable: false,
       defaultMin: 15,
     },
     list: {
-      title: "No Map",
+      title: "Blind Mode",
       desc: "Name every country from memory. Each one drops into its alphabetical slot.",
       board: "list",
       selectable: false,
       defaultMin: 15,
     },
     click: {
-      title: "Click & Name",
+      title: "Location Mode",
       desc: "Type the name of the highlighted country. After each one, a new random country lights up. Click any country to pick it yourself.",
       board: "map",
       selectable: true,
@@ -93,9 +93,35 @@
   }
   function pct(n) { return Math.floor((n / TOTAL) * 100); }
 
+  // The day a record was set, e.g. "Dec 17, 2026" (older records may have none).
+  function fmtDate(when) {
+    if (when === undefined || when === null) return "";
+    var d = new Date(when);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  }
+  function bestScore(b) { return b.found + "/" + TOTAL + " in " + fmt(b.timeMs); }
   function bestText(b) {
     if (!b) return "";
-    return "Personal best: " + b.found + "/" + TOTAL + " in " + fmt(b.timeMs);
+    var day = fmtDate(b.date);
+    return "Personal best: " + bestScore(b) + (day ? ", set " + day : "");
+  }
+  // Menu rows read like a record board: the score, then when it was set.
+  function renderRecord(el, b) {
+    el.textContent = "";
+    var top = document.createElement("span");
+    var sub = document.createElement("span");
+    top.className = "record-score";
+    sub.className = "record-date";
+    if (b) {
+      top.textContent = bestScore(b);
+      var day = fmtDate(b.date);
+      sub.textContent = day ? "Personal best, " + day : "Personal best";
+    } else {
+      sub.textContent = "No personal best yet";
+    }
+    if (b) el.appendChild(top);
+    el.appendChild(sub);
   }
 
   // ---------- screens ----------
@@ -107,7 +133,7 @@
     els.menu.hidden = false;
     els.game.hidden = true;
     document.querySelectorAll("[data-best]").forEach(function (el) {
-      el.textContent = bestText(load("best:" + el.getAttribute("data-best"), null));
+      renderRecord(el, load("best:" + el.getAttribute("data-best"), null));
     });
     document.title = "Geographism";
     // A slowly turning globe beside the menu (it can be spun by hand too).
@@ -120,12 +146,20 @@
     menuGlobe.resize();
   }
 
-  // ---------- look (light "ink" / dark "night") ----------
-  var LOOKS = ["ink", "night", "paper", "slate"];
-  function setLook(look) {
-    if (LOOKS.indexOf(look) < 0) look = "ink";
+  // ---------- look: e-paper light ("paper") or dark ("slate") ----------
+  var LOOKS = ["paper", "slate"];
+  var OLD_LOOKS = { ink: "paper", night: "slate" }; // names used by an earlier preview
+  function defaultLook() {
+    var dark = root.matchMedia && root.matchMedia("(prefers-color-scheme: dark)").matches;
+    return dark ? "slate" : "paper";
+  }
+  // remember: only a pick from the toggle is saved, so until then the game
+  // follows the system's light or dark setting.
+  function setLook(look, remember) {
+    look = OLD_LOOKS[look] || look;
+    if (LOOKS.indexOf(look) < 0) look = defaultLook();
     document.documentElement.setAttribute("data-look", look);
-    save("look", look);
+    if (remember) save("look", look);
     els.lookSwitch.querySelectorAll("button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-look") === look));
     });
@@ -133,7 +167,7 @@
   }
   els.lookSwitch.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-look]");
-    if (b) setLook(b.getAttribute("data-look"));
+    if (b) setLook(b.getAttribute("data-look"), true);
   });
 
   function openMode(mode) {
@@ -457,7 +491,7 @@
     }, PREFIX_DELAY_MS);
   }
 
-  // Click & Name: highlight a country that hasn't been found yet. After the
+  // Location Mode: highlight a country that hasn't been found yet. After the
   // first (fully random) pick, the next one is a random country that borders
   // the last one. If none of its neighbours are left (islands, or all found),
   // it's one of the few nearest unfound countries instead.
@@ -577,6 +611,6 @@
   root.Geographism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
-  setLook(load("look", "ink"));
+  setLook(load("look", null));
   showMenu();
 })(window);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-look="ink">
+<html lang="en" data-look="paper">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,9 +17,9 @@
       </svg>
       <span class="wordmark">Geographism</span>
     </button>
-    <div class="look-switch" id="lookSwitch" role="group" aria-label="Look" hidden>
-      <button type="button" data-look="ink" aria-pressed="true">Light</button>
-      <button type="button" data-look="night" aria-pressed="false">Dark</button>
+    <div class="look-switch" id="lookSwitch" role="group" aria-label="Light or dark">
+      <button type="button" data-look="paper" aria-pressed="true">Light</button>
+      <button type="button" data-look="slate" aria-pressed="false">Dark</button>
     </div>
   </header>
 
@@ -29,23 +29,19 @@
       <div class="menu-layout">
         <div class="menu-text">
           <div class="hero">
-            <h1>Name every country on Earth.</h1>
-            <p>All 197 of them, against the clock.</p>
+            <h1>Name Every Country On Earth.</h1>
           </div>
           <div class="cards">
             <button class="card" type="button" data-mode="map">
-              <h2>World Map</h2>
-              <p>Type a country and it fills in on the globe.</p>
+              <h2>Default</h2>
               <div class="card-best" data-best="map"></div>
             </button>
             <button class="card" type="button" data-mode="list">
-              <h2>No Map</h2>
-              <p>Just you and 197 blank lines in alphabetical order.</p>
+              <h2>Blind Mode</h2>
               <div class="card-best" data-best="list"></div>
             </button>
             <button class="card" type="button" data-mode="click">
-              <h2>Click &amp; Name</h2>
-              <p>Name the highlighted country, then the one next door.</p>
+              <h2>Location Mode</h2>
               <div class="card-best" data-best="click"></div>
             </button>
           </div>
@@ -58,7 +54,7 @@
     <section id="game" class="screen" hidden>
       <div class="game-head">
         <button id="backToMenu" class="link-btn" type="button">&larr; Menu</button>
-        <h1 id="gameTitle">World Map</h1>
+        <h1 id="gameTitle">Default</h1>
         <p id="gameDesc"></p>
       </div>
 

@@ -86,8 +86,8 @@ async function looksLike(id, key) {
   const [got, want] = [await colorOf(id), await themeColor(key)];
   return { ok: nearColor(got, want), got, want };
 }
-// Missed countries are hatched: a small patch holds both line and fill colours.
-const hatched = (id) => page.evaluate((id) => {
+// Missed countries get a fine dot screen: a small patch holds both ink dots and paper.
+const dotted = (id) => page.evaluate((id) => {
   const v = window.Geographism.mapView;
   v.applyView();
   const p = v.proj(window.GEO_GLOBE.meta[id].l);
@@ -120,6 +120,16 @@ check((await page.$$(".card[data-mode]")).length === 3, "menu shows three modes"
 check(!(await page.content()).toLowerCase().includes("coming soon"), "no 'coming soon'");
 check((await page.content()).indexOf("Sporcle") === -1, "no Sporcle branding in the page");
 check(!(await page.evaluate(() => document.body.innerText)).includes("193 UN"), "no note under the menu cards");
+const menuText = await page.evaluate(() => ({
+  h1: document.querySelector(".hero h1").textContent,
+  sub: document.querySelectorAll(".hero p").length,
+  titles: [...document.querySelectorAll(".card h2")].map((h) => h.textContent),
+  desc: document.querySelectorAll(".card p").length,
+  record: document.querySelector('[data-best="map"]').textContent,
+}));
+check(menuText.h1 === "Name Every Country On Earth." && menuText.sub === 0, "menu heading is in title case with no line under it: " + JSON.stringify(menuText));
+check(menuText.titles.join("|") === "Default|Blind Mode|Location Mode" && menuText.desc === 0, "modes are Default, Blind Mode and Location Mode with no descriptions: " + JSON.stringify(menuText));
+check(menuText.record === "No personal best yet", "a mode with no record says so: " + JSON.stringify(menuText.record));
 await page.screenshot({ path: SHOTS + "01-menu.png" });
 
 // ---------------------------------------------------------------- map mode
@@ -145,31 +155,31 @@ const inputColors = await page.evaluate(() => {
   root.style.colorScheme = "";
   return out;
 });
-check(inputColors.text.every((c) => c === "rgb(0, 0, 0)") && inputColors.page === "rgb(255, 255, 255)", "typed text stays black on white when the host is in dark mode: " + JSON.stringify(inputColors));
-const nightColors = await page.evaluate(() => {
-  window.Geographism.setLook("night");
-  const out = { text: getComputedStyle(document.getElementById("answer")).color, page: getComputedStyle(document.body).backgroundColor, ocean: window.Geographism.mapView.colors.ocean };
-  window.Geographism.setLook("ink");
-  return out;
+check(inputColors.text.every((c) => c === "rgb(28, 28, 26)") && inputColors.page === "rgb(235, 233, 227)", "typed text stays dark on the light paper when the host is in dark mode: " + JSON.stringify(inputColors));
+const lookState = () => page.evaluate(async () => {
+  await document.fonts.ready;
+  const v = window.Geographism.mapView;
+  return {
+    look: document.documentElement.getAttribute("data-look"),
+    saved: localStorage.getItem("geographism:look"),
+    page: getComputedStyle(document.body).backgroundColor,
+    text: getComputedStyle(document.getElementById("answer")).color,
+    ocean: v.colors.ocean,
+    sea: !!v.colors.dots,
+    grain: getComputedStyle(document.body, "::after").backgroundImage.slice(0, 4),
+    pressed: [...document.querySelectorAll("#lookSwitch button")].map((b) => b.getAttribute("aria-pressed")).join(","),
+    font: getComputedStyle(document.body).fontFamily.startsWith('"Geographism Sans"') && [...document.fonts].some((f) => f.family.includes("Geographism Sans") && f.weight === "700" && f.status === "loaded"),
+  };
 });
-check(nightColors.text === "rgb(255, 255, 255)" && nightColors.page === "rgb(0, 0, 0)" && nightColors.ocean === "#101010", "the dark look turns the page and globe dark: " + JSON.stringify(nightColors));
-const paperLooks = await page.evaluate(async () => {
-  const G = window.Geographism, out = {};
-  for (const look of ["paper", "slate", "ink"]) {
-    G.setLook(look);
-    await document.fonts.ready;
-    out[look] = {
-      page: getComputedStyle(document.body).backgroundColor,
-      grain: getComputedStyle(document.body, "::after").backgroundImage.slice(0, 18),
-      dots: !!G.mapView.dots,
-      font: getComputedStyle(document.body).fontFamily.startsWith('"Geographism Sans"') && [...document.fonts].some((f) => f.family.includes("Geographism Sans") && f.weight === "700" && f.status === "loaded"),
-    };
-  }
-  return out;
-});
-check(paperLooks.paper.page === "rgb(235, 233, 227)" && paperLooks.paper.grain.startsWith("url(") && paperLooks.paper.dots && paperLooks.paper.font, "the paper look uses an off-white page, grain, a halftone sea and its own Helvetica-style font: " + JSON.stringify(paperLooks.paper));
-check(paperLooks.slate.page === "rgb(40, 40, 38)" && paperLooks.slate.dots, "the dark paper look is charcoal with a halftone sea: " + JSON.stringify(paperLooks.slate));
-check(paperLooks.ink.grain === "none" && !paperLooks.ink.dots, "switching back to the light look drops the grain and halftone: " + JSON.stringify(paperLooks.ink));
+const light0 = await lookState();
+check(light0.look === "paper" && light0.saved === null && light0.pressed === "true,false", "starts in the light paper look, following the system, with nothing saved: " + JSON.stringify(light0));
+check(light0.grain === "url(" && light0.sea && light0.font, "the paper has grain, a dotted sea and the bundled Helvetica-style font: " + JSON.stringify(light0));
+await page.click('#lookSwitch button[data-look="slate"]');
+const dark1 = await lookState();
+check(dark1.look === "slate" && dark1.saved === '"slate"' && dark1.page === "rgb(40, 40, 38)" && dark1.text === "rgb(232, 230, 223)" && dark1.ocean === "#282826" && dark1.pressed === "false,true", "the Dark toggle turns the page and globe charcoal and is remembered: " + JSON.stringify(dark1));
+await page.click('#lookSwitch button[data-look="paper"]');
+const light2 = await lookState();
+check(light2.look === "paper" && light2.saved === '"paper"' && light2.ocean === "#ebe9e3", "the Light toggle brings the paper back: " + JSON.stringify(light2));
 check((await text("#score")) === "0/197", "score starts at 0/197");
 
 await typeSlow("france");
@@ -376,7 +386,7 @@ check(!(await visible("#answer")), "answer box disappears at the end");
 check((await text("#endPct")) === `You got ${Math.floor((nFound / 197) * 100)}%`, "end screen shows the percentage");
 check((await page.evaluate(() => Object.values(window.Geographism.mapView.state).filter((x) => x === "missed").length)) === 197 - nFound, "every missed country is marked missed");
 await look("DZA", 1);
-check(await hatched("DZA"), "missed Algeria is hatched");
+check(await dotted("DZA"), "missed Algeria gets the dot screen");
 check((await text("#endBest")).includes("added minutes"), "run with +1:00 doesn't count as a best");
 await page.screenshot({ path: SHOTS + "06-map-end.png" });
 
@@ -618,7 +628,9 @@ check((await text("#endPct")) === "You got 100%", "100% at the end");
 check((await text("#endBest")) === "New personal best!", "personal best saved");
 await page.screenshot({ path: SHOTS + "10-perfect.png" });
 await page.click("#endMenuBtn");
-check((await text('[data-best="map"]')).startsWith("Personal best: 197/197"), "menu shows the personal best");
+const record = await page.evaluate(() => [document.querySelector('[data-best="map"] .record-score').textContent, document.querySelector('[data-best="map"] .record-date').textContent]);
+const today = await page.evaluate(() => new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }));
+check(record[0].startsWith("197/197 in ") && record[1] === "Personal best, " + today, "menu shows the personal best with the date it was set: " + JSON.stringify(record));
 
 check(errors.length === 0, "no JavaScript errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 await browser.close();

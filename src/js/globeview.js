@@ -1,6 +1,6 @@
 /*
- * Geographism globe: a rotatable, zoomable 3D globe, shared by the World Map
- * and Click & Name modes. Countries are drawn on a canvas (orthographic
+ * Geographism globe: a rotatable, zoomable 3D globe, shared by the Default
+ * and Location modes. Countries are drawn on a canvas (orthographic
  * projection via d3-geo); markers, rings and labels sit in an SVG layer on
  * top so they stay crisp and clickable.
  */
@@ -10,6 +10,7 @@
   var d3 = root.d3;
   var topojson = root.topojson;
   var NS = "http://www.w3.org/2000/svg";
+  var patternCount = 0;
   var RAD = Math.PI / 180;
   var MAX_ZOOM = 400;
   var FULL_NAME_ZOOM = 1.6; // full names are allowed from this zoom level up
@@ -30,8 +31,8 @@
     foundBorder: "#8f9aa8",
     found: "#8fd18a",
     missed: "#f3a3a3",
-    hatch: "",
     dots: "",
+    missedDots: "",
     hover: "#fff3c4",
     hoverFound: "#a6dca1",
     selected: "#ffe68a",
@@ -189,7 +190,7 @@
     this.selectable = false;
     this.selected = null;
     this.hovered = null;
-    this.onSelect = null; // function(id) in Click & Name mode
+    this.onSelect = null; // function(id) in Location Mode
     this.onInteract = null; // called after any pointer interaction
     this.lon = START[0];
     this.lat = START[1];
@@ -217,41 +218,49 @@
       if (v === "none") c[k] = "";
     }
     this.colors = c;
-    this.hatch = null;
-    if (c.hatch) {
-      // diagonal hatching for countries that were missed
-      var tile = document.createElement("canvas");
-      tile.width = tile.height = 6;
-      var t = tile.getContext("2d");
-      t.fillStyle = c.missed;
-      t.fillRect(0, 0, 6, 6);
-      t.strokeStyle = c.hatch;
-      t.lineWidth = 1.1;
-      t.beginPath();
-      t.moveTo(-1, 7);
-      t.lineTo(7, -1);
-      t.moveTo(-1, 1);
-      t.lineTo(1, -1);
-      t.moveTo(5, 7);
-      t.lineTo(7, 5);
-      t.stroke();
-      this.hatch = tile;
-    }
-    this.dots = null;
-    if (c.dots) {
-      // a fine halftone over the sea, like a printed map
-      var dt = document.createElement("canvas");
-      dt.width = dt.height = 4;
-      var d = dt.getContext("2d");
-      d.fillStyle = c.dots;
-      d.beginPath();
-      d.arc(1, 1, 0.62, 0, 2 * Math.PI);
-      d.arc(3, 3, 0.62, 0, 2 * Math.PI);
-      d.fill();
-      this.dots = dt;
-    }
+    this.tiles = {};
     this.baseKey = null;
     this.schedule();
+  };
+
+  // A repeating dot screen, drawn at the canvas's real pixel density so the
+  // dots stay crisp: the sea's light halftone, or the denser screen that
+  // marks missed countries. Cached until the colours or density change.
+  GlobeView.prototype.dotPattern = function (ctx, key) {
+    var col = this.colors, dpr = this.dpr || 1;
+    var spec = key === "sea"
+      ? { ink: col.dots, bg: "", step: 4, r: 0.62, two: true }
+      : { ink: col.missedDots, bg: col.missed, step: 3, r: 0.8, two: false };
+    if (!spec.ink) return null;
+    var id = key + dpr;
+    var tile = this.tiles[id];
+    if (!tile) {
+      var n = Math.round(spec.step * dpr);
+      tile = document.createElement("canvas");
+      tile.width = tile.height = n;
+      var t = tile.getContext("2d");
+      t.scale(n / spec.step, n / spec.step);
+      if (spec.bg) {
+        t.fillStyle = spec.bg;
+        t.fillRect(0, 0, spec.step, spec.step);
+      }
+      t.fillStyle = spec.ink;
+      t.beginPath();
+      var q = spec.step / 4;
+      if (spec.two) {
+        t.arc(q, q, spec.r, 0, 2 * Math.PI);
+        t.moveTo(3 * q + spec.r, 3 * q);
+        t.arc(3 * q, 3 * q, spec.r, 0, 2 * Math.PI);
+      } else {
+        t.arc(2 * q, 2 * q, spec.r, 0, 2 * Math.PI);
+      }
+      t.fill();
+      this.tiles[id] = tile;
+    }
+    var pat = ctx.createPattern(tile, "repeat");
+    // the context is scaled by dpr, so shrink the tile back to one tile pixel per screen pixel
+    if (pat && pat.setTransform && root.DOMMatrix) pat.setTransform(new root.DOMMatrix().scale(spec.step / tile.width));
+    return pat;
   };
 
   GlobeView.prototype.build = function () {
@@ -275,6 +284,11 @@
 
     var svg = svgEl("svg", { class: "globe-overlay" }, stage);
     this.svg = svg;
+    // the missed-country dot screen, for the small circles drawn over tiny countries
+    this.dotsId = "geo-missed-dots-" + (++patternCount);
+    var pat = svgEl("pattern", { id: this.dotsId, patternUnits: "userSpaceOnUse", width: 3, height: 3 }, svgEl("defs", {}, svg));
+    svgEl("rect", { class: "dots-bg", width: 3, height: 3 }, pat);
+    svgEl("circle", { class: "dots-ink", cx: 1.5, cy: 1.5, r: 0.8 }, pat);
     var ov = svgEl("g", { class: "overlay" }, svg);
     this.ringLayer = svgEl("g", { class: "rings" }, ov);
     this.markerLayer = svgEl("g", { class: "markers" }, ov);
@@ -653,7 +667,7 @@
     return true;
   };
 
-  // World Map: after a correct answer, turn the globe so that country is in
+  // Default mode: after a correct answer, turn the globe so that country is in
   // the middle, keeping the zoom the player chose.
   GlobeView.prototype.focus = function (id) {
     if (this.pointersDown) return;
@@ -786,8 +800,9 @@
     if (R < hd) ctx.arc(cx, cy, R, 0, 2 * Math.PI);
     else ctx.rect(0, 0, w, h);
     ctx.fill();
-    if (this.dots) {
-      ctx.fillStyle = ctx.createPattern(this.dots, "repeat");
+    var sea = this.dotPattern(ctx, "sea");
+    if (sea) {
+      ctx.fillStyle = sea;
       ctx.fill();
     }
 
@@ -809,8 +824,9 @@
     }
     ctx.lineWidth = 0.6;
     ctx.lineJoin = "round";
+    var missedFill = this.dotPattern(ctx, "missed");
     for (var g in groups) {
-      ctx.fillStyle = g === "missed" && this.hatch ? ctx.createPattern(this.hatch, "repeat") : col[g];
+      ctx.fillStyle = g === "missed" && missedFill ? missedFill : col[g];
       ctx.fill(groups[g]);
     }
     for (var b in groups) {
@@ -938,6 +954,7 @@
           ring.setAttribute("cy", sy.toFixed(1));
           ring.setAttribute("class", "ring" + (st ? " " + st : "") + (this.selected === id ? " selected" : "") +
             (this.flashId === id ? " flash" : ""));
+          ring.style.fill = st === "missed" && this.selected !== id ? "url(#" + this.dotsId + ")" : "";
           ring.style.display = "";
         } else ring.style.display = "none";
       }
@@ -1119,7 +1136,7 @@
   };
 
   // A newly found country flashes yellow, then settles to green, so each
-  // answer gets a moment of feedback (like the No Map slots).
+  // answer gets a moment of feedback (like the Blind Mode slots).
   GlobeView.prototype.reveal = function (id) {
     if (!reduceMotion) this.flashes[id] = performance.now();
     this.flashId = id;
