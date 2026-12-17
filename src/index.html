@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Geographism</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230f7c80'/%3E%3Cpath d='M2 16h28M16 2c-5 4-5 24 0 28M16 2c5 4 5 24 0 28' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="brandHome" type="button" aria-label="Geographism, back to menu">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="17" fill="#0f7c80"/>
+        <ellipse cx="20" cy="20" rx="7.5" ry="17" fill="none" stroke="#fff" stroke-width="2.2"/>
+        <path d="M3 20h34M6 11h28M6 29h28" stroke="#fff" stroke-width="2.2" fill="none"/>
+        <circle cx="29" cy="11" r="5" fill="#f2b134" stroke="#fff" stroke-width="2"/>
+      </svg>
+      <span class="wordmark">Geographism</span>
+    </button>
+  </header>
+
+  <main>
+    <!-- Menu -->
+    <section id="menu" class="screen">
+      <div class="hero">
+        <h1>Can you name every country on Earth?</h1>
+        <p>All 197 of them. Pick a way to play.</p>
+      </div>
+      <div class="cards">
+        <button class="card" type="button" data-mode="map">
+          <svg class="card-art" viewBox="0 0 120 64" aria-hidden="true">
+            <rect width="120" height="64" rx="8" fill="#bfe0f4"/>
+            <path d="M14 18c8-6 20-6 26 0s6 14-2 18-14 10-20 4-12-16-4-22z" fill="#f7f4ea" stroke="#8b96a3"/>
+            <path d="M52 14c10-4 26-2 34 4s12 14 4 20-26 10-34 4-14-24-4-28z" fill="#8fd18a" stroke="#5e9a59"/>
+            <path d="M92 40c6-4 14-2 16 4s-6 10-12 8-10-8-4-12z" fill="#f7f4ea" stroke="#8b96a3"/>
+            <circle cx="100" cy="46" r="3.2" fill="#e03b3b" stroke="#fff" stroke-width="1.2"/>
+            <circle cx="26" cy="27" r="3.2" fill="#e03b3b" stroke="#fff" stroke-width="1.2"/>
+          </svg>
+          <h2>World Map</h2>
+          <p>Type a country and it lights up green on the map.</p>
+          <div class="card-meta">197 countries</div>
+          <div class="card-best" data-best="map"></div>
+        </button>
+        <button class="card" type="button" data-mode="list">
+          <svg class="card-art" viewBox="0 0 120 64" aria-hidden="true">
+            <rect width="120" height="64" rx="8" fill="#1b2638"/>
+            <g fill="#2a3850"><rect x="8" y="8" width="32" height="7" rx="1"/><rect x="44" y="8" width="32" height="7" rx="1"/><rect x="80" y="8" width="32" height="7" rx="1"/>
+            <rect x="8" y="19" width="32" height="7" rx="1"/><rect x="80" y="19" width="32" height="7" rx="1"/>
+            <rect x="8" y="30" width="32" height="7" rx="1"/><rect x="44" y="30" width="32" height="7" rx="1"/><rect x="80" y="30" width="32" height="7" rx="1"/>
+            <rect x="44" y="41" width="32" height="7" rx="1"/><rect x="80" y="41" width="32" height="7" rx="1"/></g>
+            <rect x="44" y="19" width="32" height="7" rx="1" fill="#f6e05e"/>
+            <rect x="8" y="41" width="32" height="7" rx="1" fill="#e7edf5"/>
+          </svg>
+          <h2>No Map</h2>
+          <p>Just you and an alphabetical list of blank slots.</p>
+          <div class="card-meta">197 countries</div>
+          <div class="card-best" data-best="list"></div>
+        </button>
+        <button class="card" type="button" data-mode="click">
+          <svg class="card-art" viewBox="0 0 120 64" aria-hidden="true">
+            <rect width="120" height="64" rx="8" fill="#bfe0f4"/>
+            <path d="M20 14c12-6 30-4 36 6s0 22-14 24-30-4-30-14 2-12 8-16z" fill="#f7f4ea" stroke="#8b96a3"/>
+            <path d="M62 22c10-6 26-6 34 2s6 22-8 24-24-2-28-10-4-12 2-16z" fill="#f7f4ea" stroke="#0f7c80" stroke-width="3"/>
+            <path d="M84 34l10 14 2-6 6-2z" fill="#14213d" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+          <h2>Click &amp; Name</h2>
+          <p>Click any country on the map, then type its name.</p>
+          <div class="card-meta">197 countries</div>
+          <div class="card-best" data-best="click"></div>
+        </button>
+      </div>
+      <p class="footnote">The 197 are the 193 UN member states plus Vatican City, Palestine, Kosovo and Taiwan.</p>
+    </section>
+
+    <!-- Game -->
+    <section id="game" class="screen" hidden>
+      <div class="game-head">
+        <button id="backToMenu" class="link-btn" type="button">&larr; Menu</button>
+        <h1 id="gameTitle">World Map</h1>
+        <p id="gameDesc"></p>
+      </div>
+
+      <div class="controls">
+        <div class="answer-area">
+          <div id="startPanel" class="start-panel">
+            <button id="playBtn" class="play-btn" type="button">Play</button>
+            <fieldset class="timer-setup">
+              <legend>Timer</legend>
+              <label class="opt"><input type="radio" name="timerType" value="countdown" checked> Countdown</label>
+              <span class="limit" id="limitFields">
+                <input id="limitMin" type="number" inputmode="numeric" min="0" max="999" value="15" aria-label="Minutes">
+                <span>:</span>
+                <input id="limitSec" type="number" inputmode="numeric" min="0" max="59" value="00" aria-label="Seconds">
+              </span>
+              <label class="opt"><input type="radio" name="timerType" value="stopwatch"> Stopwatch (count up)</label>
+            </fieldset>
+            <div id="startBest" class="start-best"></div>
+          </div>
+
+          <div id="answerPanel" class="answer-panel" hidden>
+            <label for="answer">Answer:</label>
+            <input id="answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+            <div id="hint" class="hint" aria-live="polite"></div>
+          </div>
+
+          <div id="endPanel" class="end-panel" hidden>
+            <div class="end-pct" id="endPct">You got 0%</div>
+            <div class="end-msg" id="endMsg"></div>
+            <div class="end-detail" id="endDetail"></div>
+            <div class="end-best" id="endBest"></div>
+            <div class="end-actions">
+              <button id="replayBtn" class="play-btn small" type="button">Play again</button>
+              <button id="endMenuBtn" class="ghost-btn" type="button">Menu</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat">
+            <button id="scoreToggle" class="stat-label" type="button" title="Switch between count and percentage">Score &#9662;</button>
+            <div id="score" class="stat-value">0/197</div>
+          </div>
+          <button id="pauseBtn" class="pause-btn" type="button" aria-label="Pause" title="Pause" hidden>
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="4" width="3.2" height="12" rx="1"/><rect x="11.8" y="4" width="3.2" height="12" rx="1"/></svg>
+          </button>
+          <div class="stat">
+            <div id="timerLabel" class="stat-label">Timer</div>
+            <div id="timer" class="stat-value">15:00</div>
+            <div class="timer-actions">
+              <button id="addMinute" class="link-btn" type="button" hidden>+1:00</button>
+              <button id="giveUp" class="link-btn" type="button" hidden>Give Up</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="board" class="board">
+        <div id="mapBoard" class="map-board" hidden></div>
+        <div id="listBoard" class="list-board" hidden></div>
+        <div id="pauseOverlay" class="pause-overlay" hidden>
+          <div>
+            <p>Paused</p>
+            <button id="resumeBtn" class="play-btn small" type="button">Resume</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mapToggles" class="map-toggles" hidden>
+        <label class="switch"><input type="checkbox" id="toggleLabels" checked><span class="track"></span> Answer labels</label>
+        <label class="switch"><input type="checkbox" id="toggleLocations" checked><span class="track"></span> Answer locations</label>
+        <span class="map-help">Scroll or pinch to zoom, drag to move.</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="data/countries.js"></script>
+  <script src="data/map.js"></script>
+  <script src="js/answers.js"></script>
+  <script src="js/mapview.js"></script>
+  <script src="js/listview.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

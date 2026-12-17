@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { geoNaturalEarth1, geoPath } from "d3-geo";
+import { geoArea, geoNaturalEarth1, geoPath } from "d3-geo";
 import { feature } from "topojson-client";
 import polylabel from "polylabel";
 
@@ -48,6 +48,22 @@ for (const f of fc.features) {
   }
 }
 
+// Simplification can flip the winding of a small ring, which makes d3 read
+// it as "the whole globe except this shape". Turn any such polygon back.
+let flipped = [];
+for (const f of fc.features) {
+  const g = f.geometry;
+  if (!g) continue;
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+  for (const poly of polys) {
+    if (geoArea({ type: "Polygon", coordinates: poly }) > 2 * Math.PI) {
+      for (const ring of poly) ring.reverse();
+      flipped.push(f.properties.name);
+    }
+  }
+}
+if (flipped.length) console.log("Fixed winding for:", [...new Set(flipped)].join(", "));
+
 // Drop Antarctica: none of the 197 are there and it wastes half the map.
 fc.features = fc.features.filter((f) => f.properties.name !== "Antarctica");
 
@@ -62,6 +78,8 @@ for (const c of COUNTRIES) {
 const projection = geoNaturalEarth1().rotate([-10.7, 0]).precision(0.05);
 projection.fitWidth(WIDTH, fc);
 const path = geoPath(projection).digits(DIGITS);
+// Extra precision for the smallest countries so they keep their shape at full zoom.
+const finePath = geoPath(projection).digits(DIGITS + 1);
 const bounds = path.bounds(fc);
 const top = Math.floor(bounds[0][1]) - 10;
 const height = Math.ceil(bounds[1][1] - top) + 10;
@@ -116,7 +134,11 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const countries = {};
 for (const c of COUNTRIES) {
   const feats = groups.get(c.id);
-  const d = feats.map((f) => path(f)).filter(Boolean).join("");
+  let d = feats.map((f) => path(f)).filter(Boolean).join("");
+  const roughBox = path.bounds({ type: "FeatureCollection", features: feats });
+  if (Math.max(roughBox[1][0] - roughBox[0][0], roughBox[1][1] - roughBox[0][1]) < 2) {
+    d = feats.map((f) => finePath(f)).filter(Boolean).join("");
+  }
   const rs = rings(d);
   let best = rs[0];
   let total = 0;
