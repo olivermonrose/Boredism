@@ -6,7 +6,7 @@
   "scripts": {
     "build:map": "node tools/build-map.mjs",
     "build": "node tools/build-single.mjs",
-    "test": "node --test tests/"
+    "test": "node --test tests/*.test.js"
   },
   "devDependencies": {
     "d3-geo": "^3.1.2",
