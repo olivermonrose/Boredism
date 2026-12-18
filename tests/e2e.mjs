@@ -1,4 +1,4 @@
-// End-to-end checks of the built game (dist/geographism.html) in headless
+// End-to-end checks of the built game (dist/boredism.html) in headless
 // Chrome, following the requirements checklist.
 //
 //   npm run build && npm run test:e2e
@@ -8,7 +8,7 @@ import puppeteer from "puppeteer";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const FILE = fileURLToPath(new URL("../dist/geographism.html", import.meta.url));
+const FILE = fileURLToPath(new URL("../dist/boredism.html", import.meta.url));
 const SHOTS = fileURLToPath(new URL("../scratch/shots/", import.meta.url));
 mkdirSync(SHOTS, { recursive: true });
 
@@ -35,7 +35,7 @@ async function fresh() {
 const val = (sel) => page.$eval(sel, (e) => e.value);
 const text = (sel) => page.$eval(sel, (e) => e.textContent.trim());
 const visible = (sel) => page.$eval(sel, (e) => !e.closest("[hidden]") && e.offsetParent !== null);
-const found = () => page.evaluate(() => Array.from(window.Geographism.game.found));
+const found = () => page.evaluate(() => Array.from(window.Boredism.game.found));
 async function typeSlow(s, delay = 35) {
   await page.type("#answer", s, { delay });
 }
@@ -50,7 +50,7 @@ const frames = (n = 2) => page.evaluate((n) => new Promise((r) => {
 // Turn the globe (no animation) so a country's label point is in the middle.
 async function look(id, k) {
   await page.evaluate((id, k) => {
-    const v = window.Geographism.mapView;
+    const v = window.Boredism.mapView;
     const l = window.GEO_GLOBE.meta[id].l;
     v.flyTo(l[0], l[1], k || v.k, 0);
     v.lastMove = 0;
@@ -59,7 +59,7 @@ async function look(id, k) {
 }
 // Page coordinates of a country's label point on the globe.
 const pointOf = (id) => page.evaluate((id) => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   v.applyView();
   const r = v.stage.getBoundingClientRect();
   const p = v.proj(window.GEO_GLOBE.meta[id].l);
@@ -68,7 +68,7 @@ const pointOf = (id) => page.evaluate((id) => {
 // Colour of the globe drawing at a country's label point (markers and labels
 // are a separate layer, so they don't get in the way).
 const colorOf = (id) => page.evaluate((id) => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   v.applyView();
   const p = v.proj(window.GEO_GLOBE.meta[id].l);
   const d = v.ctx.getImageData(Math.round(p[0] * v.dpr), Math.round(p[1] * v.dpr), 1, 1).data;
@@ -77,7 +77,7 @@ const colorOf = (id) => page.evaluate((id) => {
 // Compare a sampled colour with one of the globe's theme colours (the rim
 // shading darkens things slightly, hence the tolerance).
 const themeColor = (key) => page.evaluate((key) => {
-  const h = window.Geographism.mapView.colors[key];
+  const h = window.Boredism.mapView.colors[key];
   const n = parseInt(h.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }, key);
@@ -88,7 +88,7 @@ async function looksLike(id, key) {
 }
 // Missed countries get a fine dot screen: a small patch holds both ink dots and paper.
 const dotted = (id) => page.evaluate((id) => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   v.applyView();
   const p = v.proj(window.GEO_GLOBE.meta[id].l);
   const d = v.ctx.getImageData(Math.round(p[0] * v.dpr) - 6, Math.round(p[1] * v.dpr) - 6, 12, 12).data;
@@ -118,6 +118,7 @@ console.log("Menu");
 await fresh();
 check((await page.$$(".card[data-mode]")).length === 3, "menu shows three modes");
 check(!(await page.content()).toLowerCase().includes("coming soon"), "no 'coming soon'");
+check((await page.title()) === "Boredism" && (await text(".wordmark")) === "Boredism", "the game is called Boredism");
 check((await page.content()).indexOf("Sporcle") === -1, "no Sporcle branding in the page");
 check(!(await page.evaluate(() => document.body.innerText)).includes("193 UN"), "no note under the menu cards");
 const menuText = await page.evaluate(() => ({
@@ -130,6 +131,12 @@ const menuText = await page.evaluate(() => ({
 check(menuText.h1 === "Name Every Country On Earth." && menuText.sub === 0, "menu heading is in title case with no line under it: " + JSON.stringify(menuText));
 check(menuText.titles.join("|") === "Default Mode|Blind Mode|Location Mode" && menuText.desc === 0, "modes are Default Mode, Blind Mode and Location Mode with no descriptions: " + JSON.stringify(menuText));
 check(menuText.record === "No personal best yet", "a mode with no record says so: " + JSON.stringify(menuText.record));
+// bests saved while the game was called Geographism carry over
+await page.evaluate(() => localStorage.setItem("geographism:best:list", JSON.stringify({ found: 150, timeMs: 700000, date: "2026-12-01T18:00:00.000Z" })));
+await page.goto("file://" + FILE);
+const carried = await page.evaluate(() => [document.querySelector('[data-best="list"] .record-score')?.textContent, localStorage.getItem("boredism:best:list") !== null]);
+check(carried[0] === "150/197 in 11:40" && carried[1], "a personal best saved under the old name Geographism still shows " + JSON.stringify(carried));
+await fresh();
 await page.screenshot({ path: SHOTS + "01-menu.png" });
 
 // ---------------------------------------------------------------- map mode
@@ -158,17 +165,17 @@ const inputColors = await page.evaluate(() => {
 check(inputColors.text.every((c) => c === "rgb(28, 28, 26)") && inputColors.page === "rgb(235, 233, 227)", "typed text stays dark on the light paper when the host is in dark mode: " + JSON.stringify(inputColors));
 const lookState = () => page.evaluate(async () => {
   await document.fonts.ready;
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   return {
     look: document.documentElement.getAttribute("data-look"),
-    saved: localStorage.getItem("geographism:look"),
+    saved: localStorage.getItem("boredism:look"),
     page: getComputedStyle(document.body).backgroundColor,
     text: getComputedStyle(document.getElementById("answer")).color,
     ocean: v.colors.ocean,
     sea: !!v.colors.dots,
     grain: getComputedStyle(document.body, "::after").backgroundImage.slice(0, 4),
     pressed: [...document.querySelectorAll("#lookSwitch button")].map((b) => b.getAttribute("aria-pressed")).join(","),
-    font: getComputedStyle(document.body).fontFamily.startsWith('"Geographism Sans"') && [...document.fonts].some((f) => f.family.includes("Geographism Sans") && f.weight === "700" && f.status === "loaded"),
+    font: getComputedStyle(document.body).fontFamily.startsWith('"Boredism Sans"') && [...document.fonts].some((f) => f.family.includes("Boredism Sans") && f.weight === "700" && f.status === "loaded"),
   };
 });
 const light0 = await lookState();
@@ -185,7 +192,7 @@ check((await text("#score")) === "0/197", "score starts at 0/197");
 await typeSlow("france");
 check((await val("#answer")) === "", "box clears on a correct answer");
 check((await text("#score")) === "1/197", "score goes to 1/197");
-check(await page.evaluate(() => window.Geographism.mapView.state.FRA === "found"), "France is marked found");
+check(await page.evaluate(() => window.Boredism.mapView.state.FRA === "found"), "France is marked found");
 await frames(1);
 const franceNow = await looksLike("FRA", "flash");
 check(franceNow.ok, "France flashes grey first " + JSON.stringify(franceNow));
@@ -246,9 +253,9 @@ await sleep(1500);
 check((await text("#timer")) === t1, "clock stops while paused");
 await page.click("#resumeBtn");
 check(!(await visible("#pauseOverlay")), "resume shows the board again");
-const before = await page.evaluate(() => window.Geographism.game.addedMin);
+const before = await page.evaluate(() => window.Boredism.game.addedMin);
 await page.click("#addMinute");
-check((await page.evaluate(() => window.Geographism.game.addedMin)) === before + 1, "+1:00 adds a minute");
+check((await page.evaluate(() => window.Boredism.game.addedMin)) === before + 1, "+1:00 adds a minute");
 const tsec = (s) => { const [m, x] = s.split(":").map(Number); return m * 60 + x; };
 check(tsec(await text("#timer")) > 15 * 60, "timer shows more than 15:00 after +1:00");
 
@@ -262,7 +269,7 @@ check((await page.evaluate(() => Array.from(document.querySelectorAll(".label te
 await page.screenshot({ path: SHOTS + "03-map-playing.png" });
 // zoom far in on the Central African Republic
 await page.evaluate(() => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   v.applyView();
   const p = v.proj(window.GEO_GLOBE.meta.CAF.l);
   v.zoomAt(p[0], p[1], 6);
@@ -278,7 +285,7 @@ const box = await page.$eval("#mapBoard", (e) => { const r = e.getBoundingClient
 // whole pixels, as mouse events report them
 const mx = Math.round(box.x + box.w * 0.56), my = Math.round(box.y + box.h * 0.4);
 const under = () => page.evaluate((x, y) => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   v.applyView();
   const r = v.stage.getBoundingClientRect();
   return v.proj.invert([x - r.left, y - r.top]);
@@ -287,25 +294,25 @@ const spot0 = await under();
 await page.mouse.move(mx, my);
 for (let i = 0; i < 8; i++) await page.mouse.wheel({ deltaY: -200 });
 await sleep(150);
-check((await page.evaluate(() => window.Geographism.mapView.k)) > 3, "mouse wheel zooms in");
+check((await page.evaluate(() => window.Boredism.mapView.k)) > 3, "mouse wheel zooms in");
 const spot1 = await under();
 const drift = Math.hypot(spot1[0] - spot0[0], spot1[1] - spot0[1]);
 check(drift < 0.01, `the spot under the pointer stays put while zooming (moved ${drift.toFixed(4)} degrees)`);
-const lon0 = await page.evaluate(() => window.Geographism.mapView.lon);
+const lon0 = await page.evaluate(() => window.Boredism.mapView.lon);
 await page.mouse.down();
 await page.mouse.move(mx + 120, my + 40, { steps: 6 });
 await page.mouse.up();
-check((await page.evaluate(() => window.Geographism.mapView.lon)) < lon0, "dragging right spins the globe to the west");
+check((await page.evaluate(() => window.Boredism.mapView.lon)) < lon0, "dragging right spins the globe to the west");
 check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box keeps focus after dragging");
 await sleep(600);
-check(await page.evaluate(() => window.Geographism.mapView.detailed === true), "full-detail outlines come back once the globe stops");
+check(await page.evaluate(() => window.Boredism.mapView.detailed === true), "full-detail outlines come back once the globe stops");
 
 // round globe, far side hidden
 await page.click('#mapBoard .zoom-controls [data-z="reset"]');
 await sleep(500);
 await look("FRA", 1);
 const globeShape = await page.evaluate(() => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   const px = (x, y) => Array.from(v.ctx.getImageData(Math.round(x * v.dpr), Math.round(y * v.dpr), 1, 1).data);
   return { corner: px(4, 4), centre: px(v.cw / 2, v.ch / 2), nzl: v.markers.NZL.style.display, fra: v.markers.FRA.style.display, k: v.k };
 });
@@ -315,7 +322,7 @@ check(globeShape.nzl === "none", "New Zealand's marker is hidden on the far side
 
 // speed
 const perf = await page.evaluate(() => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   const time = (fn, n) => { const t = performance.now(); for (let i = 0; i < n; i++) fn(i); return (performance.now() - t) / n; };
   const spin = time((i) => { v.rotateBy(6, i % 2 ? 2 : -2); v.frame(performance.now()); }, 30);
   const zoom = time((i) => { v.zoomAt(v.cw / 2, v.ch / 2, i < 15 ? 1.2 : 1 / 1.2); v.frame(performance.now()); }, 30);
@@ -328,7 +335,7 @@ check(perf.spin < 40 && perf.zoom < 40, "spinning and zooming stay quick");
 
 // projection used for drawing matches d3's
 const projErr = await page.evaluate(() => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   v.lon = -47; v.lat = -12; v.k = 2.3; v.applyView();
   let err = 0;
   for (const p of v.hi.byId.BRA) {
@@ -345,10 +352,10 @@ check(projErr < 1e-6, "the fast globe drawing lines up exactly with the d3 proje
 // Microstates at full zoom: San Marino is big enough to see and click,
 // Vatican City has a ring when zoomed out and a real outline at full zoom.
 await look("VAT", 1);
-const vatRingOut = await page.evaluate(() => { const r = window.Geographism.mapView.rings.VAT; return { shown: r.style.display !== "none", fill: getComputedStyle(r).fill, stroke: getComputedStyle(r).stroke }; });
+const vatRingOut = await page.evaluate(() => { const r = window.Boredism.mapView.rings.VAT; return { shown: r.style.display !== "none", fill: getComputedStyle(r).fill, stroke: getComputedStyle(r).stroke }; });
 check(vatRingOut.shown && vatRingOut.fill === "rgba(0, 0, 0, 0)" && vatRingOut.stroke === "none", "Vatican City has an invisible click target when zoomed out, not a drawn circle " + JSON.stringify(vatRingOut));
 const micro = await page.evaluate(() => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   v.zoomAt(v.cw / 2, v.ch / 2, 100000);
   v.applyView();
   const size = (id) => {
@@ -384,7 +391,7 @@ await page.click("#giveUp");
 check(await visible("#endPanel"), "end screen appears");
 check(!(await visible("#answer")), "answer box disappears at the end");
 check((await text("#endPct")) === `You got ${Math.floor((nFound / 197) * 100)}%`, "end screen shows the percentage");
-check((await page.evaluate(() => Object.values(window.Geographism.mapView.state).filter((x) => x === "missed").length)) === 197 - nFound, "every missed country is marked missed");
+check((await page.evaluate(() => Object.values(window.Boredism.mapView.state).filter((x) => x === "missed").length)) === 197 - nFound, "every missed country is marked missed");
 await look("DZA", 1);
 check(await dotted("DZA"), "missed Algeria gets the dot screen");
 check((await text("#endBest")).includes("added minutes"), "run with +1:00 doesn't count as a best");
@@ -392,7 +399,7 @@ await page.screenshot({ path: SHOTS + "06-map-end.png" });
 
 console.log("Timer options");
 await page.click("#replayBtn");
-check((await text("#score")) === "0/197" && (await page.evaluate(() => Object.keys(window.Geographism.mapView.state).length)) === 0, "Play again resets the board");
+check((await text("#score")) === "0/197" && (await page.evaluate(() => Object.keys(window.Boredism.mapView.state).length)) === 0, "Play again resets the board");
 await page.click("#backToMenu");
 await play("map", { min: 0, sec: 3 });
 check((await text("#timer")) === "0:03", "custom time limit 0:03");
@@ -415,11 +422,11 @@ await page.click("#backToMenu");
 // ---------------------------------------------------------------- turning
 console.log("World Map: the globe turns to each answer");
 await play("map");
-await page.evaluate(() => { const v = window.Geographism.mapView; v.flyTo(v.lon, v.lat, 2, 0); });
+await page.evaluate(() => { const v = window.Boredism.mapView; v.flyTo(v.lon, v.lat, 2, 0); });
 await frames(2);
 const answer = (n) => page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, n);
 const offCentre = (id) => page.evaluate((id) => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   const l = window.GEO_GLOBE.meta[id].l;
   return { d: Math.hypot(((v.lon - l[0] + 540) % 360) - 180, v.lat - l[1]), k: v.k };
 }, id);
@@ -433,7 +440,7 @@ oc = await offCentre("JPN");
 check(oc.d < 0.01 && oc.k === 2, "after 'japan' it moves over to Japan " + JSON.stringify(oc));
 // record every frame of a long turn to check it is smooth
 await page.evaluate(() => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   window.__turn = [];
   const rec = () => { window.__turn.push([v.lon, v.lat, v.k]); if (window.__turn.length < 180) requestAnimationFrame(rec); };
   requestAnimationFrame(rec);
@@ -493,14 +500,20 @@ const filterInfo = () => page.evaluate(() => ({
   hiMissed: document.querySelectorAll(".slot.cont-hi.missed").length,
 }));
 let fi = await filterInfo();
-check(fi.shown && fi.buttons.join("|") === "Africa1/54|Asia1/48|Europe0/46|North America0/23|Oceania0/14|South America0/12", "after the game, six continent buttons show how many of each you named: " + JSON.stringify(fi.buttons));
+check(fi.shown && fi.buttons.join("|") === "Africa1/53|Asia1/48|Europe0/47|North America0/23|Oceania0/14|South America0/12", "after the game, six continent buttons show how many of each you named: " + JSON.stringify(fi.buttons));
 await page.click('.continent-filter button[data-cont="Africa"]');
 fi = await filterInfo();
-check(fi.hi.length === 54 && fi.conts.join() === "Africa" && fi.pressed.join() === "Africa", "Africa greys out exactly its 54 countries: " + JSON.stringify({ n: fi.hi.length, conts: fi.conts }));
-check(fi.hiFound.join() === "GMB" && fi.hiMissed === 53, "found and missed answers keep their own look inside the grey");
+check(fi.hi.length === 53 && fi.conts.join() === "Africa" && fi.pressed.join() === "Africa", "Africa greys out exactly its 53 countries: " + JSON.stringify({ n: fi.hi.length, conts: fi.conts }));
+const boxes = await page.evaluate(() => ({
+  gmb: getComputedStyle(document.querySelector('.slot[data-id="GMB"]')).boxShadow,
+  prk: getComputedStyle(document.querySelector('.slot[data-id="PRK"]')).boxShadow,
+  prkLine: getComputedStyle(document.querySelector('.slot[data-id="PRK"]')).borderBottomColor,
+}));
+check(fi.hiFound.join() === "GMB" && fi.hiMissed === 52, "found and missed answers stay distinct inside the grey");
+check(boxes.gmb.includes("inset") && boxes.prk === "none" && boxes.prkLine === "rgb(28, 28, 26)", "an answer you got is boxed in ink when its continent is picked, and only underlined otherwise " + JSON.stringify(boxes));
 await page.click('.continent-filter button[data-cont="Europe"]');
 fi = await filterInfo();
-check(fi.hi.length === 46 && fi.conts.join() === "Europe" && fi.pressed.join() === "Europe", "picking Europe moves the grey to its 46 countries");
+check(fi.hi.length === 47 && fi.conts.join() === "Europe" && fi.pressed.join() === "Europe", "picking Europe moves the grey to its 47 countries");
 await page.screenshot({ path: SHOTS + "08-list-end.png" });
 await page.click('.continent-filter button[data-cont="Europe"]');
 fi = await filterInfo();
@@ -518,11 +531,11 @@ await page.waitForSelector("#playBtn", { visible: true });
 check((await val("#limitMin")) === "20" && (await text("#timer")) === "20:00", "Click & Name defaults to 20:00");
 await page.click("#playBtn");
 await page.waitForSelector("#answer", { visible: true });
-const sel = () => page.evaluate(() => window.Geographism.mapView.selected);
+const sel = () => page.evaluate(() => window.Boredism.mapView.selected);
 const first = await sel();
 check(!!first, "a random country is selected at the start");
 await sleep(1000);
-check(await page.evaluate(() => { const v = window.Geographism.mapView; v.applyView(); return !!v.countryPath(v.selected); }), "the globe turns to show the selected country");
+check(await page.evaluate(() => { const v = window.Boredism.mapView; v.applyView(); return !!v.countryPath(v.selected); }), "the globe turns to show the selected country");
 check(await page.$eval("#mapBoard .pulse", (e) => e.style.display !== "none"), "a pulsing ring marks the selected country");
 check(await page.evaluate(() => document.activeElement.id === "answer"), "answer box focused at start");
 const nameOf = (id) => page.evaluate((id) => window.GEO_COUNTRIES.find((c) => c.id === id).name, id);
@@ -535,7 +548,7 @@ await sleep(50);
 check((await found()).includes(first), "the highlighted country's name counts");
 const second = await sel();
 check(!!second && second !== first && !(await found()).includes(second), "a new random country is highlighted after a correct answer");
-const near = (anchor, exclude) => page.evaluate((a, x) => window.Geographism.unfoundNear(a, x), anchor, exclude);
+const near = (anchor, exclude) => page.evaluate((a, x) => window.Boredism.unfoundNear(a, x), anchor, exclude);
 check((await near(first)).includes(second), "the next country borders the last one (or is one of the nearest if no neighbour is left)");
 await page.keyboard.press("Escape");
 const third = await sel();
@@ -543,7 +556,7 @@ check(!!third && third !== second, "Esc skips to a different random country");
 check((await near(second, second)).includes(third), "Esc also skips to a nearby country");
 // A run of answers should move around the globe in small steps.
 const steps = await page.evaluate(async () => {
-  const G = window.Geographism;
+  const G = window.Boredism;
   const M = window.GEO_GLOBE.meta;
   const N = (id) => window.GEO_COUNTRIES.find((c) => c.id === id).name;
   const box = document.getElementById("answer");
@@ -586,7 +599,7 @@ check(await visible(".map-toast"), "clicking a found country shows its name");
 check((await sel()) === after, "clicking a found country keeps the current selection");
 // enclaves and microstates pick the small country, not the one around it
 const picks = await page.evaluate(() => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   const at = (id, k) => {
     const l = window.GEO_GLOBE.meta[id].l;
     v.flyTo(l[0], l[1], k, 0);
@@ -614,10 +627,10 @@ if (!(await found()).includes("TUV")) {
 }
 // auto-selection turns the globe to a country that is out of sight
 const panned = await page.evaluate(async () => {
-  const v = window.Geographism.mapView;
+  const v = window.Boredism.mapView;
   v.select("NZL");
   v.flyTo(10, 50, 3, 0);
-  window.Geographism.selectRandom();
+  window.Boredism.selectRandom();
   await new Promise((r) => setTimeout(r, 2000));
   v.applyView();
   const l = window.GEO_GLOBE.meta[v.selected].l;
@@ -647,7 +660,7 @@ await play("map");
 const names = await page.evaluate(() => window.GEO_COUNTRIES.map((c) => c.name));
 for (const n of names) {
   await page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, n);
-  if (await page.evaluate(() => !!window.Geographism.game.pending)) await sleep(380);
+  if (await page.evaluate(() => !!window.Boredism.game.pending)) await sleep(380);
 }
 await sleep(500);
 check(await visible("#endPanel"), "naming all 197 ends the game");

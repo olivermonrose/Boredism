@@ -1,5 +1,5 @@
 /*
- * Geographism country list: the 197 countries used by every mode.
+ * Boredism country list: the 197 countries used by every mode.
  * 193 UN member states + Vatican City, Palestine, Kosovo and Taiwan.
  *
  * Fields
@@ -170,7 +170,7 @@
     { id: "SAU", name: "Saudi Arabia", cont: "Asia" },
     { id: "SEN", name: "Senegal", cont: "Africa" },
     { id: "SRB", name: "Serbia", cont: "Europe" },
-    { id: "SYC", name: "Seychelles", cont: "Africa" },
+    { id: "SYC", name: "Seychelles", cont: "Asia" },
     { id: "SLE", name: "Sierra Leone", cont: "Africa" },
     { id: "SGP", name: "Singapore", cont: "Asia" },
     { id: "SVK", name: "Slovakia", cont: "Europe" },
@@ -196,7 +196,7 @@
     { id: "TON", name: "Tonga", cont: "Oceania" },
     { id: "TTO", name: "Trinidad and Tobago", short: "Trinidad & Tobago", cont: "North America" },
     { id: "TUN", name: "Tunisia", cont: "Africa" },
-    { id: "TUR", name: "Türkiye", cont: "Asia", alt: ["turkey"], ne: ["Turkey"] },
+    { id: "TUR", name: "Türkiye", cont: "Europe", alt: ["turkey"], ne: ["Turkey"] },
     { id: "TKM", name: "Turkmenistan", cont: "Asia" },
     { id: "TUV", name: "Tuvalu", cont: "Oceania" },
     { id: "UGA", name: "Uganda", cont: "Africa" },

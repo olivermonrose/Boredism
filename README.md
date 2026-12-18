@@ -1,4 +1,4 @@
-# Geographism
+# Boredism
 
 Name all 197 countries of the world. Three ways to play:
 
@@ -8,7 +8,7 @@ Name all 197 countries of the world. Three ways to play:
 
 ## Play
 
-Open `dist/geographism.html` in any browser. It is one self-contained file and works offline.
+Open `dist/boredism.html` in any browser. It is one self-contained file and works offline.
 
 ## How answers work
 
@@ -34,7 +34,7 @@ The 197 are the 193 UN member states plus Vatican City, Palestine, Kosovo and Ta
 ```sh
 npm install
 npm run build:map   # rebuild src/data/globe.js from Natural Earth (optional)
-npm run build       # bundle src/ into dist/geographism.html
+npm run build       # bundle src/ into dist/boredism.html
 npm test            # answer-matching and data tests
 npm run test:e2e    # browser tests of the built game (headless Chrome)
 ```
@@ -43,4 +43,4 @@ npm run test:e2e    # browser tests of the built game (headless Chrome)
 
 Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas). The globe uses [d3-geo](https://github.com/d3/d3-geo), [d3-array](https://github.com/d3/d3-array) and [topojson-client](https://github.com/topojson/topojson-client) (ISC licence), copied into `src/js/vendor/`.
 
-Font: Latin subsets of [TeX Gyre Heros](https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros) by the GUST e-foundry, renamed "Geographism Sans" as its licence requests for changed copies (GUST Font License, in `src/fonts/`).
+Font: Latin subsets of [TeX Gyre Heros](https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros) by the GUST e-foundry, renamed "Boredism Sans" as its licence requests for changed copies (GUST Font License, in `src/fonts/`).

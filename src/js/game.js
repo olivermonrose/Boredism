@@ -1,5 +1,5 @@
 /*
- * Geographism game controller: menu, start screen, timer, score,
+ * Boredism game controller: menu, start screen, timer, score,
  * answer checking and the end screen for all three modes.
  */
 (function (root) {
@@ -10,7 +10,7 @@
   var TOTAL = COUNTRIES.length;
   var PREFIX_DELAY_MS = 300;
   var CLICK_HINT = "Name the highlighted country, or click a different one. Esc skips to a random one.";
-  var STORE = "geographism:";
+  var STORE = "boredism:";
 
   var MODES = {
     map: {
@@ -80,6 +80,19 @@
   function save(key, value) {
     try { localStorage.setItem(STORE + key, JSON.stringify(value)); } catch (e) { /* private mode */ }
   }
+  // The game used to be called Geographism: carry over bests and settings
+  // saved under that name (the old copies are left as they were).
+  (function carryOver(old) {
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      keys.forEach(function (k) {
+        if (k && k.indexOf(old) === 0 && localStorage.getItem(STORE + k.slice(old.length)) === null) {
+          localStorage.setItem(STORE + k.slice(old.length), localStorage.getItem(k));
+        }
+      });
+    } catch (e) { /* storage unavailable */ }
+  })("geographism:");
 
   // ---------- formatting ----------
   function fmt(ms) {
@@ -135,7 +148,7 @@
     document.querySelectorAll("[data-best]").forEach(function (el) {
       renderRecord(el, load("best:" + el.getAttribute("data-best"), null));
     });
-    document.title = "Geographism";
+    document.title = "Boredism";
     // A slowly turning globe beside the menu (it can be spun by hand too).
     if (!menuGlobe) {
       menuGlobe = new root.GeoGlobeView(els.menuGlobe, GLOBE, COUNTRIES, { lite: true });
@@ -179,7 +192,7 @@
     if (menuGlobe) menuGlobe.autoSpin = 0;
     els.gameTitle.textContent = cfg.title;
     els.gameDesc.textContent = cfg.desc;
-    document.title = cfg.title + " | Geographism";
+    document.title = cfg.title + " | Boredism";
 
     var isMap = cfg.board === "map";
     els.mapBoard.hidden = !isMap;
@@ -609,7 +622,7 @@
   });
 
   // Exposed for automated tests.
-  root.Geographism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
+  root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   setLook(load("look", null));

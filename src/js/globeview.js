@@ -1,5 +1,5 @@
 /*
- * Geographism globe: a rotatable, zoomable 3D globe, shared by the Default
+ * Boredism globe: a rotatable, zoomable 3D globe, shared by the Default
  * and Location modes. Countries are drawn on a canvas (orthographic
  * projection via d3-geo); markers, click targets and labels sit in an SVG layer on
  * top so they stay crisp and clickable.

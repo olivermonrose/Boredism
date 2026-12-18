@@ -1,8 +1,8 @@
 {
-  "name": "geographism",
+  "name": "boredism",
   "version": "0.1.0",
   "private": true,
-  "description": "Geographism: name all 197 countries of the world.",
+  "description": "Boredism: name all 197 countries of the world.",
   "scripts": {
     "build:map": "node tools/build-map.mjs",
     "build": "node tools/build-single.mjs",

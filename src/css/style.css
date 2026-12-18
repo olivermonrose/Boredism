@@ -1,18 +1,18 @@
-/* Geographism: an e-paper look. Bold Helvetica (a bundled clone), soft ink on
+/* Boredism: an e-paper look. Bold Helvetica (a bundled clone), soft ink on
    off-white paper with a fine grain, and grey printed as dots. Two versions,
    set on <html data-look>: "paper" (light) and "slate" (dark, like an
    e-reader's dark mode). */
 
-/* Latin subsets of TeX Gyre Heros, a Helvetica design (see fonts/geosans-README.txt). */
+/* Latin subsets of TeX Gyre Heros, a Helvetica design (see fonts/boredism-sans-README.txt). */
 @font-face {
-  font-family: "Geographism Sans";
-  src: url("../fonts/geosans-regular.woff2") format("woff2");
+  font-family: "Boredism Sans";
+  src: url("../fonts/boredism-sans-regular.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: "Geographism Sans";
-  src: url("../fonts/geosans-bold.woff2") format("woff2");
+  font-family: "Boredism Sans";
+  src: url("../fonts/boredism-sans-bold.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -107,7 +107,7 @@
 }
 
 :root {
-  --font: "Geographism Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font: "Boredism Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 
@@ -143,8 +143,8 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
   padding: 0;
   cursor: pointer;
 }
-.logo { width: 22px; height: 22px; }
-.logo circle, .logo path { stroke: var(--fg); }
+.logo { width: 26px; height: 26px; flex: none; }
+.logo * { stroke: var(--fg); }
 .wordmark { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
 .look-switch {
   display: inline-flex;
@@ -509,7 +509,7 @@ button.stat-label:hover { color: var(--fg); }
   font-size: 13px;
   display: flex;
   align-items: flex-end;
-  padding: 0 2px 3px;
+  padding: 0 6px 3px;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -522,9 +522,11 @@ button.stat-label:hover { color: var(--fg); }
   100% { background: transparent; }
 }
 .slot.missed { color: var(--faint); }
-/* Review: the chosen continent's slots turn grey; found and missed keep their look. */
+/* Review: the chosen continent's slots turn grey. */
 .slot.cont-hi { background: var(--hi); }
 .slot.cont-hi.missed { color: var(--muted); }
+/* answers you got in the chosen continent are boxed in ink, not just underlined */
+.slot.cont-hi.found { border-bottom-color: transparent; box-shadow: inset 0 0 0 1.5px var(--fg); }
 .continent-filter {
   position: sticky;
   bottom: 0;

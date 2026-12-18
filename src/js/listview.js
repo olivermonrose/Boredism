@@ -1,5 +1,5 @@
 /*
- * Geographism list view: Blind Mode. Six alphabetical columns of blank
+ * Boredism list view: Blind Mode. Six alphabetical columns of blank
  * slots; each found country appears in its own slot. After a game, a row of
  * continent buttons greys out one continent's slots for review.
  */

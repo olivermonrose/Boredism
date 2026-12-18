@@ -1,5 +1,5 @@
 /*
- * Geographism answer engine.
+ * Boredism answer engine.
  *
  * Turns typed text into a country id. Matching rules (from testing the
  * classic map quiz):

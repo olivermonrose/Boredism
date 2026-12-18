@@ -1,4 +1,4 @@
-// Bundles src/ into one self-contained file: dist/geographism.html.
+// Bundles src/ into one self-contained file: dist/boredism.html.
 // Open it in any browser, online or offline.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
@@ -17,5 +17,5 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, file) =>
 );
 
 mkdirSync(new URL("../dist/", import.meta.url), { recursive: true });
-writeFileSync(new URL("../dist/geographism.html", import.meta.url), html);
-console.log("Wrote dist/geographism.html (" + Math.round(html.length / 1024) + " KB)");
+writeFileSync(new URL("../dist/boredism.html", import.meta.url), html);
+console.log("Wrote dist/boredism.html (" + Math.round(html.length / 1024) + " KB)");
