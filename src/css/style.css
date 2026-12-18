@@ -419,7 +419,7 @@ button.stat-label:hover { color: var(--fg); }
 
 /* ---------- board ---------- */
 .board { position: relative; }
-/* Flagism.: the flag on the left, the globe on the right (stacked, globe
+/* Flag Mode: the flag on the left, the globe on the right (stacked, globe
    first, on narrow screens) */
 .board[data-flags] { display: grid; grid-template-columns: minmax(280px, 5fr) 6fr; gap: 28px; align-items: start; }
 .flag-filters { position: absolute; }

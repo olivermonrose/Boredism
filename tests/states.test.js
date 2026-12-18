@@ -53,8 +53,11 @@ test("state names are answers; postal codes are not", () => {
 test("every country and state has a flag with its own proportions", () => {
   const FLAGS = require("../src/data/flags.js");
   const COUNTRIES = require("../src/data/countries.js");
-  for (const c of COUNTRIES) assert.match(FLAGS.countries[c.id] || "", /^<svg[^>]*viewBox="/, c.id);
-  for (const s of STATES) assert.match(FLAGS.states[s.id] || "", /^<svg[^>]*viewBox="/, s.id);
+  for (const c of COUNTRIES) assert.match(FLAGS.countries[c.id] || "", /<svg\b[^>]*viewBox="/, c.id);
+  for (const s of STATES) assert.match(FLAGS.states[s.id] || "", /<svg\b[^>]*viewBox="/, s.id);
+  // the published file byte for byte (Slovakia keeps its full-precision arms)
+  const raw = require("node:fs").readFileSync(require.resolve("svg-country-flags/svg/sk.svg"), "utf8");
+  assert.equal(FLAGS.countries.SVK, raw, "Slovakia: the file as published");
   // flags are the published files, not redrawn: Honduras keeps its blue
   assert.match(FLAGS.countries.HND, /#0073cf/i, "Honduras: as published");
 });

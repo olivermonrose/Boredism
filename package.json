@@ -19,7 +19,6 @@
     "puppeteer": "^26.3.0",
     "region-flags": "^1.1.0",
     "svg-country-flags": "^1.2.10",
-    "svgo": "^4.1.0",
     "topojson-client": "^3.1.0",
     "topojson-server": "^3.0.1",
     "us-atlas": "^3.0.1",

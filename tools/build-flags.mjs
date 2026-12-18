@@ -4,14 +4,15 @@
 // Sources (flags are public domain):
 //   countries: svg-country-flags (accurate renders from Wikimedia Commons)
 //   states:    region-flags (Wikipedia's SVGs)
-// Every flag is the file as published, cleaned up with SVGO (which only
-// tidies the markup). Nothing is redrawn or recoloured.
+// Every flag is the file exactly as published: no optimizer, nothing
+// redrawn, recoloured or rounded. The one exception is sizing: a few state
+// files give only width/height, so a matching viewBox is added to let the
+// flag scale to the frame (the artwork itself is untouched).
 //
 //   node tools/build-flags.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { iso31661 } from "iso-3166";
-import { optimize } from "svgo";
 
 const require = createRequire(import.meta.url);
 const COUNTRIES = require("../src/data/countries.js");
@@ -20,16 +21,12 @@ const alpha2 = new Map(iso31661.map((c) => [c.alpha3, c.alpha2]));
 alpha2.set("XKX", "XK"); // Kosovo: not in ISO 3166, uses XK
 
 function clean(svg, id) {
-  const out = optimize(svg, {
-    multipass: true,
-    floatPrecision: 1,
-    plugins: [
-      "preset-default", // keeps the viewBox in SVGO 4
-      "removeDimensions", // size comes from the page; the viewBox keeps the shape
-    ],
-  }).data;
-  if (!/viewBox=/.test(out)) throw new Error(`${id}: no viewBox`);
-  return out;
+  const tag = svg.match(/<svg\b[^>]*>/);
+  if (!tag) throw new Error(`${id}: no <svg> tag`);
+  if (/viewBox=/.test(tag[0])) return svg;
+  const w = tag[0].match(/\swidth="([\d.]+)(px)?"/), h = tag[0].match(/\sheight="([\d.]+)(px)?"/);
+  if (!w || !h) throw new Error(`${id}: no viewBox and no width/height`);
+  return svg.replace(tag[0], tag[0].replace(/^<svg\b/, `<svg viewBox="0 0 ${w[1]} ${h[1]}"`));
 }
 
 const countries = {};

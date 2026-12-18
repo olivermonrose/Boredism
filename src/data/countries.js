@@ -157,7 +157,7 @@
     { id: "POL", name: "Poland", cont: "Europe" },
     { id: "PRT", name: "Portugal", cont: "Europe" },
     { id: "QAT", name: "Qatar", cont: "Asia" },
-    { id: "COG", name: "Republic of the Congo", short: "Rep. of the Congo", cont: "Africa", alt: ["republic of congo"], ne: ["Congo"] },
+    { id: "COG", name: "Republic of the Congo", short: "Rep. of the Congo", cont: "Africa", alt: ["republic of congo", "rep of congo", "rep of the congo"], ne: ["Congo"] },
     { id: "ROU", name: "Romania", cont: "Europe" },
     { id: "RUS", name: "Russia", cont: "Europe" },
     { id: "RWA", name: "Rwanda", cont: "Africa" },

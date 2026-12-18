@@ -30,7 +30,7 @@
       one: "country",
       many: "countries",
       keys: "", // "best:map": the keys from before there was a second quiz
-      minutes: { map: 15, list: 15, click: 20, flag: 15 },
+      minutes: { map: 15, list: 15, click: 30, flag: 15 },
       flags: "countries", // Flagism.'s set in src/data/flags.js
       groups: null,
       groupsLabel: "Highlight a continent",
@@ -96,9 +96,9 @@
       board: "map",
       selectable: true,
     },
-    // Flagism.: every flag in a random order that stays put for the game.
+    // Flag Mode: every flag in a random order that stays put for the game.
     flag: {
-      title: "Flagism",
+      title: "Flag Mode",
       desc: "Name each {one}'s flag. Skip any you don't know; every flag keeps its number, so you can go back to it.",
       board: "map",
       flags: true,
@@ -774,7 +774,7 @@
     els.mapBoard.hidden = !isMap;
     els.listBoard.hidden = isMap;
     els.mapToggles.hidden = !isMap;
-    // Flagism.: the flag beside the globe
+    // Flag Mode: the flag beside the globe
     els.flagPanel.hidden = !cfg.flags;
     els.board.toggleAttribute("data-flags", !!cfg.flags);
     if (isMap) {
@@ -1119,8 +1119,11 @@
   // it's one of the few nearest unfound countries instead.
   var NEAREST_FALLBACK = 3;
 
+  // Only neighbours on the same continent (or, for states, the same region)
+  // count, so France never jumps to Brazil through French Guiana.
   function unfoundNear(anchor, exclude) {
-    function ok(id) { return id !== anchor && id !== exclude && !game.found.has(id); }
+    var cont = byId[anchor].cont;
+    function ok(id) { return id !== anchor && id !== exclude && !game.found.has(id) && byId[id].cont === cont; }
     var pool = META[anchor].n.filter(ok);
     if (pool.length) return pool;
     var from = META[anchor].l;
@@ -1170,7 +1173,7 @@
     checkInput();
   }
 
-  // ---------- Flagism. ----------
+  // ---------- Flag Mode ----------
   // The flags come up in a random order, fixed when the game starts. Naming
   // the one showing moves on to the next unnamed flag; Next and Previous skip
   // through the unnamed ones, and the numbered squares jump to any flag.

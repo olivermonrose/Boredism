@@ -24,7 +24,7 @@ const ACCEPTED = {
   "north macedonia": "MKD", "macedonia": "MKD", "fyrom": "MKD",
   "drc": "COD", "democratic republic of the congo": "COD", "democratic republic of congo": "COD",
   "dem rep congo": "COD", "the democratic republic of the congo": "COD",
-  "republic of the congo": "COG", "republic of congo": "COG", "the republic of the congo": "COG",
+  "republic of the congo": "COG", "republic of congo": "COG", "rep of congo": "COG", "rep of the congo": "COG", "the republic of the congo": "COG",
   "the gambia": "GMB", "gambia": "GMB",
   "vatican": "VAT", "vatican city": "VAT", "holy see": "VAT", "the vatican": "VAT",
   "east timor": "TLS", "timor leste": "TLS", "timor-leste": "TLS",
