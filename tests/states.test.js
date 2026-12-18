@@ -49,3 +49,12 @@ test("state names are answers; postal codes are not", () => {
   // no state's name is the start of another's, so none has to wait
   for (const s of STATES) assert.strictEqual(m.match(s.name, new Set()).delay, false, s.name);
 });
+
+test("every country and state has a flag with its own proportions", () => {
+  const FLAGS = require("../src/data/flags.js");
+  const COUNTRIES = require("../src/data/countries.js");
+  for (const c of COUNTRIES) assert.match(FLAGS.countries[c.id] || "", /^<svg[^>]*viewBox="/, c.id);
+  for (const s of STATES) assert.match(FLAGS.states[s.id] || "", /^<svg[^>]*viewBox="/, s.id);
+  assert.match(FLAGS.countries.SYR, /#ce1126/, "Syria: the 2025 flag with red stars");
+  assert.ok(!/#0073cf/i.test(FLAGS.countries.HND), "Honduras: navy");
+});

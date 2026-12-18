@@ -6,15 +6,20 @@
   "scripts": {
     "build:map": "node tools/build-map.mjs",
     "build:states": "node tools/build-states.mjs",
+    "build:flags": "node tools/build-flags.mjs",
     "build": "node tools/build-single.mjs",
     "test": "node --test tests/*.test.js",
     "test:e2e": "node tests/e2e.mjs"
   },
   "devDependencies": {
     "d3-geo": "^3.1.2",
+    "iso-3166": "^4.4.0",
     "mapshaper": "^0.8.23",
     "polylabel": "^2.1.0",
     "puppeteer": "^26.3.0",
+    "region-flags": "^1.1.0",
+    "svg-country-flags": "^1.2.10",
+    "svgo": "^4.1.0",
     "topojson-client": "^3.1.0",
     "topojson-server": "^3.0.1",
     "us-atlas": "^3.0.1",

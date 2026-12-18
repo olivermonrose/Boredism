@@ -22,6 +22,10 @@ Three ways to play:
 
 The same three modes for the 50 states, on the same globe with the same zoom and turning. Every other country is solid ink (light in the dark look), the Great Lakes stay water, and each state you name fills in. A fine line of paper runs around the U.S. so the named states never merge into the dark land next to them. Blind Mode has five columns of ten and the review buttons are four regions: the South is the 11 states that seceded, and the rest follow the Census regions (Delaware and Maryland in the Northeast, Kentucky and West Virginia in the Midwest, Oklahoma in the West). Default times are 10:00, 10:00 and 12:00. Full names are the answers (plus "hawai'i" and "washington state"); postal codes aren't, since many are the start of other names. Records are kept apart from Globeism.'s.
 
+## Flagism.
+
+A fourth row on both menus. Every flag (197 countries, or the 50 states) comes up in a random order that stays fixed for the game. Type the name of the one showing to move on to the next; Next or Esc skips, Previous goes back, and the numbered squares jump to any flag. The globe sits beside the flag and turns to each one you name, filling it in as in Default Mode. Flags are printed onto the page: white becomes the paper, black the ink, colours toned down (SVG filters `#flagPaper` and `#flagSlate` in `src/index.html`). Default times: 15:00 for countries, 8:00 for states.
+
 ## Play
 
 Open `dist/boredism.html` in any browser. It is one self-contained file and works offline.
@@ -51,6 +55,7 @@ The 197 are the 193 UN member states plus Vatican City, Palestine, Kosovo and Ta
 npm install
 npm run build:map     # rebuild src/data/globe.js from Natural Earth (optional)
 npm run build:states  # rebuild src/data/usgeo.js from the Census outlines (optional)
+npm run build:flags   # rebuild src/data/flags.js (optional)
 npm run build       # bundle src/ into dist/boredism.html
 npm test            # answer-matching and data tests
 npm run test:e2e    # browser tests of the built game (headless Chrome)
@@ -58,6 +63,6 @@ npm run test:e2e    # browser tests of the built game (headless Chrome)
 
 `src/index.html` also runs directly from the `src` folder without building.
 
-Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas). State outlines: U.S. Census Bureau cartographic boundaries, 2017 (public domain), via [us-atlas](https://github.com/topojson/us-atlas); the Great Lakes from Natural Earth 1:10m lakes. The globe uses [d3-geo](https://github.com/d3/d3-geo), [d3-array](https://github.com/d3/d3-array) and [topojson-client](https://github.com/topojson/topojson-client) (ISC licence), copied into `src/js/vendor/`.
+Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas). State outlines: U.S. Census Bureau cartographic boundaries, 2017 (public domain), via [us-atlas](https://github.com/topojson/us-atlas); the Great Lakes from Natural Earth 1:10m lakes. Flags (public domain): countries from [svg-country-flags](https://github.com/hampusborgos/country-flags), states from [region-flags](https://github.com/behdad/region-flags), with newer flags in `tools/flags/` (see its SOURCES.md). The globe uses [d3-geo](https://github.com/d3/d3-geo), [d3-array](https://github.com/d3/d3-array) and [topojson-client](https://github.com/topojson/topojson-client) (ISC licence), copied into `src/js/vendor/`.
 
 Font: Latin subsets of [TeX Gyre Heros](https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros) by the GUST e-foundry, renamed "Boredism Sans" as its licence requests for changed copies (GUST Font License, in `src/fonts/`).

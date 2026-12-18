@@ -83,6 +83,10 @@
               <h2>Location Mode</h2>
               <div class="card-best" data-best="click"></div>
             </button>
+            <button class="card" type="button" data-mode="flag">
+              <h2>Flagism.</h2>
+              <div class="card-best" data-best="flag"></div>
+            </button>
           </div>
         </div>
         <div id="menuGlobe" class="menu-globe" aria-hidden="true"></div>
@@ -152,6 +156,19 @@
       </div>
 
       <div id="board" class="board">
+        <!-- Flagism.: the flag to name, beside the globe -->
+        <div id="flagPanel" class="flag-panel" hidden>
+          <div class="flag-head">
+            <div id="flagCount" class="flag-count"></div>
+            <div class="flag-nav">
+              <button id="flagPrev" class="ghost-btn" type="button">Previous</button>
+              <button id="flagNext" class="ghost-btn" type="button">Next</button>
+            </div>
+          </div>
+          <div class="flag-frame"><img id="flagImg" alt="" hidden></div>
+          <div id="flagName" class="flag-name" aria-live="polite"></div>
+          <div id="flagStrip" class="flag-strip" role="group" aria-label="Jump to a flag" hidden></div>
+        </div>
         <div id="mapBoard" class="map-board" hidden></div>
         <div id="listBoard" class="list-board" hidden></div>
         <div id="pauseOverlay" class="pause-overlay" hidden>
@@ -171,12 +188,20 @@
   </main>
 
   <!-- the flat map bends into the globe on this layer, above the page -->
+  <!-- Flagism.'s flags are printed onto the page: white becomes the paper,
+       black the ink, and the colours are toned down (a light and a dark set) -->
+  <svg class="flag-filters" width="0" height="0" aria-hidden="true">
+    <filter id="flagPaper" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".68"/><feComponentTransfer><feFuncR type="linear" slope=".81" intercept=".11"/><feFuncG type="linear" slope=".804" intercept=".11"/><feFuncB type="linear" slope=".789" intercept=".102"/></feComponentTransfer></filter>
+    <filter id="flagSlate" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".68"/><feComponentTransfer><feFuncR type="linear" slope=".76" intercept=".09"/><feFuncG type="linear" slope=".752" intercept=".09"/><feFuncB type="linear" slope=".735" intercept=".085"/></feComponentTransfer></filter>
+  </svg>
+
   <canvas id="morphLayer" class="morph-layer" aria-hidden="true" hidden></canvas>
 
   <script src="data/countries.js"></script>
   <script src="data/globe.js"></script>
   <script src="data/states.js"></script>
   <script src="data/usgeo.js"></script>
+  <script src="data/flags.js"></script>
   <script src="js/vendor/d3-array.min.js"></script>
   <script src="js/vendor/d3-geo.min.js"></script>
   <script src="js/vendor/topojson-client.min.js"></script>

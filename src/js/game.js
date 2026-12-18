@@ -30,7 +30,8 @@
       one: "country",
       many: "countries",
       keys: "", // "best:map": the keys from before there was a second quiz
-      minutes: { map: 15, list: 15, click: 20 },
+      minutes: { map: 15, list: 15, click: 20, flag: 15 },
+      flags: "countries", // Flagism.'s set in src/data/flags.js
       groups: null,
       groupsLabel: "Highlight a continent",
       columns: 6,
@@ -55,7 +56,8 @@
       one: "state",
       many: "states",
       keys: "americanism:",
-      minutes: { map: 10, list: 10, click: 12 },
+      minutes: { map: 10, list: 10, click: 12, flag: 8 },
+      flags: "states",
       groups: ["Northeast", "Midwest", "South", "West"],
       groupsLabel: "Highlight a region",
       columns: 5,
@@ -94,6 +96,14 @@
       board: "map",
       selectable: true,
     },
+    // Flagism.: every flag in a random order that stays put for the game.
+    flag: {
+      title: "Flagism.",
+      desc: "Name each {one}'s flag. Skip any you don't know; every flag keeps its number, so you can go back to it.",
+      board: "map",
+      flags: true,
+      selectable: false,
+    },
   };
   function words(text) {
     return text.replace(/\{one\}/g, quiz.one).replace(/\{many\}/g, quiz.many);
@@ -110,6 +120,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
+    "flagPanel", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
   // The quiz being played, and its answers, globes and list. Each quiz keeps
@@ -762,6 +773,9 @@
     els.mapBoard.hidden = !isMap;
     els.listBoard.hidden = isMap;
     els.mapToggles.hidden = !isMap;
+    // Flagism.: the flag beside the globe
+    els.flagPanel.hidden = !cfg.flags;
+    els.board.toggleAttribute("data-flags", !!cfg.flags);
     if (isMap) {
       if (!mapView) {
         mapView = new root.GeoGlobeView(boxIn(els.mapBoard), globeData(false), ITEMS, { home: quiz.home });
@@ -860,6 +874,7 @@
     clearAnswer();
     setHint("");
     els.startBest.textContent = bestText(load(qkey("best", game.mode), null));
+    if (MODES[game.mode].flags) resetFlags();
     updateScore();
     syncTimerFields();
     els.playBtn.focus({ preventScroll: true });
@@ -879,6 +894,10 @@
     if (game.mode === "click") {
       selectRandom();
       setHint(clickHint());
+    }
+    if (game.mode === "flag") {
+      startFlags();
+      setHint(words(FLAG_HINT));
     }
     game.elapsedMs = 0;
     game.lastTick = performance.now();
@@ -968,13 +987,14 @@
     var missed = ITEMS.filter(function (c) { return !game.found.has(c.id); }).map(function (c) { return c.id; });
     v.revealMissed(missed);
     if (v.showFilter) v.showFilter(game.found);
+    if (MODES[game.mode].flags) endFlags();
 
     var n = game.found.size;
     var p = pct(n);
     els.endPct.textContent = "You got " + p + "%";
     var lead = reason === "time" ? "Time's up! " : reason === "complete" ? "" : "";
     els.endMsg.textContent = lead + message(n);
-    var detail = n + " of " + TOTAL + " " + quiz.many + " in " + fmt(game.elapsedMs);
+    var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {
       var left = Math.max(0, game.limitMs + game.addedMin * 60000 - game.elapsedMs);
       detail += ", with " + fmt(left) + " left";
@@ -1047,6 +1067,11 @@
       setHint(byId[id].name + "! Here's another one.", "good");
     } else if (game.mode === "map") {
       mapView.focus(id);
+    } else if (game.mode === "flag") {
+      mapView.focus(id); // the globe turns to it, as in Default Mode
+      markFlag(id);
+      setHint(byId[id].name + "!", "good");
+      stepFlag(1);
     }
   }
 
@@ -1054,6 +1079,12 @@
     if (game.status !== "playing") return;
     clearPending();
     var text = els.answer.value;
+
+    if (game.mode === "flag") {
+      var cur = game.order[game.cursor];
+      if (cur && !game.found.has(cur) && matcher.matchesCountry(text, cur)) accept(cur);
+      return;
+    }
 
     if (game.mode === "click") {
       var sel = mapView.selected;
@@ -1138,6 +1169,93 @@
     checkInput();
   }
 
+  // ---------- Flagism. ----------
+  // The flags come up in a random order, fixed when the game starts. Naming
+  // the one showing moves on to the next unnamed flag; Next and Previous skip
+  // through the unnamed ones, and the numbered squares jump to any flag.
+  var FLAG_HINT = "Name this {one}'s flag. Esc or Next skips it.";
+  var flagUrls = {};
+  function flagUrl(id) {
+    if (!flagUrls[id]) {
+      var svg = root.GEO_FLAGS[quiz.flags][id];
+      flagUrls[id] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+    return flagUrls[id];
+  }
+  function shuffled(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function resetFlags() {
+    game.order = [];
+    game.cursor = 0;
+    els.flagStrip.textContent = "";
+    els.flagStrip.hidden = true;
+    els.flagImg.removeAttribute("src");
+    els.flagImg.alt = "";
+    els.flagImg.hidden = true;
+    els.flagName.textContent = "";
+    els.flagCount.textContent = TOTAL + " flags, in a new order every game";
+    els.flagPrev.disabled = els.flagNext.disabled = true;
+  }
+  function startFlags() {
+    game.order = shuffled(ITEMS.map(function (c) { return c.id; }));
+    els.flagStrip.textContent = "";
+    game.order.forEach(function (id, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "flag-cell";
+      b.setAttribute("data-i", i);
+      b.setAttribute("aria-label", "Flag " + (i + 1));
+      b.title = String(i + 1);
+      els.flagStrip.appendChild(b);
+    });
+    els.flagStrip.hidden = false;
+    els.flagImg.hidden = false;
+    els.flagPrev.disabled = els.flagNext.disabled = false;
+    showFlag(0);
+  }
+  function showFlag(i) {
+    var n = game.order.length;
+    if (!n) return;
+    game.cursor = ((i % n) + n) % n;
+    var id = game.order[game.cursor];
+    var named = game.found.has(id);
+    var over = game.status === "ended";
+    els.flagImg.src = flagUrl(id);
+    // the name would give it away, so it's only there once it's been named
+    els.flagImg.alt = named || over ? "Flag of " + byId[id].name : "Flag " + (game.cursor + 1);
+    els.flagCount.textContent = "Flag " + (game.cursor + 1) + " of " + n;
+    els.flagName.textContent = named ? byId[id].name : over ? byId[id].name + " (missed)" : "";
+    els.flagName.className = "flag-name" + (over && !named ? " missed" : "");
+    var cells = els.flagStrip.children;
+    for (var k = 0; k < cells.length; k++) cells[k].classList.toggle("current", k === game.cursor);
+  }
+  // To the next (dir 1) or previous (-1) flag not named yet.
+  function stepFlag(dir) {
+    var n = game.order.length;
+    for (var k = 1; k <= n; k++) {
+      var i = game.cursor + dir * k;
+      if (!game.found.has(game.order[((i % n) + n) % n])) return showFlag(i);
+    }
+    showFlag(game.cursor);
+  }
+  function markFlag(id) {
+    var i = game.order.indexOf(id);
+    if (i >= 0) els.flagStrip.children[i].classList.add("named");
+  }
+  function endFlags() {
+    var cells = els.flagStrip.children;
+    for (var k = 0; k < cells.length; k++) {
+      if (!game.found.has(game.order[k])) cells[k].classList.add("missed");
+    }
+    showFlag(game.cursor);
+  }
+
   // ---------- events ----------
   document.querySelectorAll(".card[data-mode]").forEach(function (card) {
     card.addEventListener("click", function () { openMode(card.getAttribute("data-mode")); });
@@ -1165,8 +1283,30 @@
     updateScore();
   });
   els.answer.addEventListener("input", checkInput);
+  els.flagNext.addEventListener("click", function () {
+    if (game.status === "ended") return showFlag(game.cursor + 1);
+    clearAnswer();
+    stepFlag(1);
+  });
+  els.flagPrev.addEventListener("click", function () {
+    if (game.status === "ended") return showFlag(game.cursor - 1);
+    clearAnswer();
+    stepFlag(-1);
+  });
+  els.flagStrip.addEventListener("click", function (e) {
+    var b = e.target.closest(".flag-cell");
+    if (!b || (game.status !== "playing" && game.status !== "ended")) return;
+    clearAnswer();
+    showFlag(+b.getAttribute("data-i"));
+  });
   els.answer.addEventListener("keydown", function (e) {
     if (e.key === "Enter") e.preventDefault(); // Enter does nothing
+    if (e.key === "Escape" && game.mode === "flag" && game.status === "playing") {
+      e.preventDefault();
+      clearAnswer();
+      stepFlag(1);
+      setHint(words(FLAG_HINT));
+    }
     if (e.key === "Escape" && game.mode === "click" && mapView && game.status === "playing") {
       e.preventDefault();
       clearAnswer();
