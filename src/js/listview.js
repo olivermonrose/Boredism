@@ -1,7 +1,8 @@
 /*
- * Boredism list view: Blind Mode. Six alphabetical columns of blank
- * slots; each found country appears in its own slot. After a game, a row of
- * continent buttons greys out one continent's slots for review.
+ * Boredism list view: Blind Mode. Alphabetical columns of blank slots (six
+ * for the countries); each answer appears in its own slot. After a game, a
+ * row of buttons, one per group (continents, or the states' regions), greys
+ * out one group's slots for review.
  */
 (function (root) {
   "use strict";
@@ -13,8 +14,15 @@
     return name.replace(/^The /, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   }
 
-  function ListView(container, countries) {
+  // opts.groups: the review buttons' groups, matched against each item's
+  // `cont` (default: the continents); opts.columns (default 6);
+  // opts.groupsLabel: what the row of buttons is called, for screen readers.
+  function ListView(container, countries, opts) {
+    opts = opts || {};
     this.container = container;
+    this.columns = opts.columns || COLUMNS;
+    this.groups = opts.groups || CONTINENTS;
+    this.groupsLabel = opts.groupsLabel || "Highlight a continent";
     this.slots = {};
     this.sorted = countries.slice().sort(function (a, b) {
       var ka = sortKey(a.name), kb = sortKey(b.name);
@@ -24,11 +32,12 @@
   }
 
   ListView.prototype.build = function () {
-    var per = Math.ceil(this.sorted.length / COLUMNS); // 33, 33, 33, 33, 33, 32
+    var per = Math.ceil(this.sorted.length / this.columns); // 33, 33, 33, 33, 33, 32
     this.container.innerHTML = "";
     var grid = document.createElement("div");
     grid.className = "list-grid";
-    for (var col = 0; col < COLUMNS; col++) {
+    grid.style.setProperty("--cols", this.columns);
+    for (var col = 0; col < this.columns; col++) {
       var colEl = document.createElement("ol");
       colEl.className = "list-col";
       colEl.start = col * per + 1;
@@ -52,10 +61,10 @@
     var bar = document.createElement("div");
     bar.className = "continent-filter";
     bar.setAttribute("role", "group");
-    bar.setAttribute("aria-label", "Highlight a continent");
+    bar.setAttribute("aria-label", this.groupsLabel);
     bar.hidden = true;
     this.contButtons = {};
-    CONTINENTS.forEach(function (name) {
+    this.groups.forEach(function (name) {
       var b = document.createElement("button");
       b.type = "button";
       b.setAttribute("data-cont", name);
@@ -76,10 +85,10 @@
     this.highlighted = null;
   };
 
-  // Show the continent buttons, each with how many of its countries were found.
+  // Show the group buttons, each with how many of its answers were found.
   ListView.prototype.showFilter = function (found) {
     var self = this;
-    CONTINENTS.forEach(function (name) {
+    this.groups.forEach(function (name) {
       var all = self.sorted.filter(function (c) { return c.cont === name; });
       var got = all.filter(function (c) { return found.has(c.id); }).length;
       self.contButtons[name].lastChild.textContent = got + "/" + all.length;

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boredism</title>
-  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A country-naming trivia game with typing answers, shortcuts and personal bests.">
+  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A second quiz, Americanism., asks for all 50 U.S. states on the same globe. A country- and state-naming trivia game with typing answers, shortcuts and personal bests.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -60,14 +60,15 @@
       </div>
     </section>
 
-    <!-- Globeism: name every country, in three modes -->
+    <!-- A quiz's menu (Globeism.: every country; Americanism.: the 50
+         states), in three modes. Filled in from QUIZZES in js/game.js. -->
     <section id="menu" class="screen" hidden>
       <div class="menu-layout">
         <div class="menu-text">
           <button id="menuBack" class="link-btn back-link" type="button">&larr; Geographism.</button>
           <div class="hero">
             <h1 id="menuTitle">Globeism.</h1>
-            <p class="hero-sub">Name Every Country On Earth.</p>
+            <p id="menuSub" class="hero-sub">Name Every Country On Earth.</p>
           </div>
           <div class="cards">
             <button class="card" type="button" data-mode="map">
@@ -174,6 +175,8 @@
 
   <script src="data/countries.js"></script>
   <script src="data/globe.js"></script>
+  <script src="data/states.js"></script>
+  <script src="data/usgeo.js"></script>
   <script src="js/vendor/d3-array.min.js"></script>
   <script src="js/vendor/d3-geo.min.js"></script>
   <script src="js/vendor/topojson-client.min.js"></script>

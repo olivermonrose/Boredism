@@ -2,9 +2,10 @@
   "name": "boredism",
   "version": "0.1.0",
   "private": true,
-  "description": "Boredism: name all 197 countries of the world.",
+  "description": "Boredism: name all 197 countries of the world, or all 50 U.S. states.",
   "scripts": {
     "build:map": "node tools/build-map.mjs",
+    "build:states": "node tools/build-states.mjs",
     "build": "node tools/build-single.mjs",
     "test": "node --test tests/*.test.js",
     "test:e2e": "node tests/e2e.mjs"
@@ -16,6 +17,7 @@
     "puppeteer": "^26.3.0",
     "topojson-client": "^3.1.0",
     "topojson-server": "^3.0.1",
+    "us-atlas": "^3.0.1",
     "world-atlas": "^2.0.2"
   }
 }

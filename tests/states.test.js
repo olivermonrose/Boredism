@@ -1,0 +1,50 @@
+// Americanism.: the 50 states, their outlines and their answers.
+const test = require("node:test");
+const assert = require("node:assert");
+const STATES = require("../src/data/states.js");
+const US = require("../src/data/usgeo.js");
+const { Matcher } = require("../src/js/answers.js");
+const { feature } = require("topojson-client");
+
+test("exactly 50 states with unique ids, names and FIPS codes", () => {
+  assert.strictEqual(STATES.length, 50);
+  for (const key of ["id", "name", "fips"]) assert.strictEqual(new Set(STATES.map((s) => s[key])).size, 50, key);
+  assert.ok(!STATES.find((s) => s.id === "DC" || s.id === "PR"), "no D.C. or territories");
+});
+
+test("every state is in one of the four Census regions", () => {
+  const count = {};
+  for (const s of STATES) count[s.cont] = (count[s.cont] || 0) + 1;
+  assert.deepStrictEqual(count, { South: 16, West: 13, Northeast: 9, Midwest: 12 });
+});
+
+test("every state has an outline at both levels of detail, and globe data", () => {
+  for (const key of ["hi", "lo"]) {
+    const ids = feature(US.topo, US.topo.objects[key]).features.map((f) => f.id).sort();
+    assert.deepStrictEqual(ids, STATES.map((s) => s.id).sort(), key);
+  }
+  for (const s of STATES) {
+    const m = US.meta[s.id];
+    assert.ok(m && m.l.length === 2 && m.s > 0 && m.a > 0 && Array.isArray(m.n), s.id);
+  }
+  assert.deepStrictEqual(US.meta.TX.n, ["AR", "LA", "NM", "OK"]);
+  assert.deepStrictEqual(US.meta.HI.n, []);
+});
+
+test("the Great Lakes and Lake of the Woods are there as water", () => {
+  for (const key of ["lakesHi", "lakesLo"]) assert.strictEqual(feature(US.topo, US.topo.objects[key]).features.length, 6, key);
+});
+
+test("state names are answers; postal codes are not", () => {
+  const m = new Matcher(STATES);
+  const idOf = (s) => { const r = m.match(s, new Set()); return r && r.id; };
+  assert.strictEqual(idOf("kansas"), "KS");
+  assert.strictEqual(idOf("arkansas"), "AR");
+  assert.strictEqual(idOf("West Virginia"), "WV");
+  assert.strictEqual(idOf("virginia"), "VA");
+  assert.strictEqual(idOf("hawai'i"), "HI");
+  assert.strictEqual(idOf("washington state"), "WA");
+  for (const code of ["ks", "tx", "ny", "ca", "wa"]) assert.strictEqual(idOf(code), null, code);
+  // no state's name is the start of another's, so none has to wait
+  for (const s of STATES) assert.strictEqual(m.match(s.name, new Set()).delay, false, s.name);
+});

@@ -27,6 +27,7 @@
   // own outline, so it reads as a small region instead of a speck.
   var SMALL_PX = 14;
   var HALO_PX = 4;
+  var EDGE_PX = 1.6;
   var FOCUS_PER_HALF_TURN_MS = 950;
   var START = [12, 22]; // starting view: Europe, Africa and the Middle East
 
@@ -36,6 +37,8 @@
     ocean: "#b9dcf3",
     land: "#f8f5ec",
     neutral: "#e4e0d4",
+    neutralBorder: "", // lines between neutral land (none set: the border colour)
+    edge: "", // the line drawn along data.edges (none set: not drawn)
     border: "#8f9aa8",
     foundBorder: "#8f9aa8",
     found: "#8fd18a",
@@ -152,6 +155,7 @@
         }
         var poly = {
           id: f.id || null,
+          water: !!(f.properties && f.properties.water), // a lake drawn over neutral land
           rings: rings,
           geo: { type: "Polygon", coordinates: coords },
           v: c,
@@ -166,9 +170,20 @@
 
   // opts.lite: a light, decorative globe (menu screen): low detail only, no
   // zoom, markers or labels; it can still be spun by dragging.
+  // opts.home: { lon, lat, k, span, label } where the globe starts and where
+  // its reset button goes (default: the whole globe, Europe and Africa in
+  // front). span: [width, height] of the area to fit, in globe radii, so the
+  // zoom suits the board's shape; k is used before the board has a size.
+  // data.features: { hi, lo } GeoJSON features to draw instead of data.topo
+  // (features without an id are neutral land, not part of the quiz, and ones
+  // with properties.water are lakes, drawn as sea over the neutral land).
+  // data.edges: { hi, lo } GeoJSON lines drawn over the land in the edge
+  // colour (Americanism.: the U.S.'s outline, so its filled-in states never
+  // run into the blacked-out land around them).
   function GlobeView(container, data, countries, opts) {
     var self = this;
     this.lite = !!(opts && opts.lite);
+    this.home = (opts && opts.home) || null;
     this.container = container;
     this.meta = data.meta;
     this.countries = countries;
@@ -181,8 +196,14 @@
     });
 
     var topo = data.topo;
-    this.lo = prep(topojson.feature(topo, topo.objects.lo).features);
-    this.hi = this.lite ? this.lo : prep(topojson.feature(topo, topo.objects.hi).features);
+    var feats = data.features || {
+      lo: topojson.feature(topo, topo.objects.lo).features,
+      hi: this.lite ? null : topojson.feature(topo, topo.objects.hi).features,
+    };
+    this.lo = prep(feats.lo);
+    this.hi = this.lite ? this.lo : prep(feats.hi);
+    this.edges = data.edges || null;
+    this.edgePath = null;
     this.labelVec = {};
     countries.forEach(function (c) { self.labelVec[c.id] = vec(data.meta[c.id].l); });
     this.grid = d3.geoGraticule10();
@@ -201,9 +222,9 @@
     this.hovered = null;
     this.onSelect = null; // function(id) in Location Mode
     this.onInteract = null; // called after any pointer interaction
-    this.lon = START[0];
-    this.lat = START[1];
-    this.k = 1;
+    this.lon = this.home ? this.home.lon : START[0];
+    this.lat = this.home ? this.home.lat : START[1];
+    this.k = this.home ? this.home.k || 1 : 1;
     this.anim = null;
     this.spin = null;
     this.lastMove = 0;
@@ -215,6 +236,7 @@
     this.bind();
     this.readColors();
     this.resize();
+    if (this.home) this.k = this.homeK();
   }
 
   // Pick up the globe colours from the page's CSS (call after a theme change).
@@ -319,7 +341,10 @@
     zc.innerHTML =
       '<button type="button" data-z="in" aria-label="Zoom in" title="Zoom in">+</button>' +
       '<button type="button" data-z="out" aria-label="Zoom out" title="Zoom out">&minus;</button>' +
-      '<button type="button" data-z="reset" aria-label="Show the whole globe" title="Show the whole globe">&#8634;</button>';
+      '<button type="button" data-z="reset">&#8634;</button>';
+    var resetLabel = (this.home && this.home.label) || "Show the whole globe";
+    zc.lastChild.setAttribute("aria-label", resetLabel);
+    zc.lastChild.setAttribute("title", resetLabel);
     c.appendChild(zc);
     this.zoomControls = zc;
 
@@ -611,8 +636,19 @@
     this.flyTo(this.lon, this.lat, k1, 240);
   };
 
+  // The zoom of the home view: enough to fit its span on the board.
+  var HOME_PAD = 18;
+  GlobeView.prototype.homeK = function () {
+    var h = this.home;
+    if (!h) return 1;
+    if (!h.span || !this.cw) return h.k || 1;
+    var k = Math.min((this.cw - 2 * HOME_PAD) / (h.span[0] * this.fitR), (this.ch - 2 * HOME_PAD) / (h.span[1] * this.fitR));
+    return Math.max(1, Math.min(h.k || MAX_ZOOM, k));
+  };
+
   GlobeView.prototype.resetView = function (animate) {
-    this.flyTo(this.lon, clampLat(this.lat * 0.5 + 10), 1, animate ? 380 : 0, true);
+    if (this.home) this.flyTo(this.home.lon, this.home.lat, this.homeK(), animate ? 520 : 0, true);
+    else this.flyTo(this.lon, clampLat(this.lat * 0.5 + 10), 1, animate ? 380 : 0, true);
   };
 
   // Turn the globe to centre (lon, lat) at zoom k: a spin around the axis
@@ -806,23 +842,35 @@
     }
 
     var polys = (detailed ? this.hi : this.lo).polys;
-    var groups = { land: new Path2D(), found: new Path2D(), missed: new Path2D(), neutral: new Path2D() };
+    // drawn in this order: neutral land, lakes over it, then the quiz's own
+    var groups = { neutral: new Path2D(), water: new Path2D(), land: new Path2D(), found: new Path2D(), missed: new Path2D() };
     for (var i = 0; i < polys.length; i++) {
       var p = polys[i];
       var vis = this.visibility(p);
       if (!vis) continue;
-      this.trace(groups[p.id ? this.state[p.id] || "land" : "neutral"], p, vis);
+      this.trace(groups[p.id ? this.state[p.id] || "land" : p.water ? "water" : "neutral"], p, vis);
     }
     ctx.lineWidth = 0.6;
     ctx.lineJoin = "round";
     var missedFill = this.dotPattern(ctx, "missed");
     for (var g in groups) {
-      ctx.fillStyle = g === "missed" && missedFill ? missedFill : col[g];
+      ctx.fillStyle = g === "missed" && missedFill ? missedFill : g === "water" ? col.ocean : col[g];
       ctx.fill(groups[g]);
+      if (g === "water" && sea) {
+        ctx.fillStyle = sea;
+        ctx.fill(groups[g]);
+      }
     }
     for (var b in groups) {
-      ctx.strokeStyle = b === "found" ? col.foundBorder : col.border;
+      if (b === "water") continue;
+      ctx.strokeStyle = b === "found" ? col.foundBorder : b === "neutral" && col.neutralBorder ? col.neutralBorder : col.border;
       ctx.stroke(groups[b]);
+    }
+    this.edgePath = null;
+    if (this.edges && col.edge) {
+      this.edgePath = new Path2D();
+      this.d3path.context(this.edgePath)(detailed || this.lite ? this.edges.hi || this.edges.lo : this.edges.lo);
+      this.strokeEdge(ctx);
     }
     for (var id in this.state) {
       if (!this.isSmall(id)) continue;
@@ -831,6 +879,13 @@
       var found = this.state[id] === "found";
       haloFill(ctx, sp, found ? col.found : missedFill || col.missed, found ? col.foundBorder : col.border);
     }
+  };
+
+  GlobeView.prototype.strokeEdge = function (ctx) {
+    ctx.strokeStyle = this.colors.edge;
+    ctx.lineWidth = EDGE_PX;
+    ctx.lineJoin = "round";
+    ctx.stroke(this.edgePath);
   };
 
   // Is this one of the tiny countries, and too small on screen to see?
@@ -887,10 +942,12 @@
       return paths[id];
     }
     var col = this.colors;
+    var covered = false; // painted over part of the edge line
     function paint(id, fill, border) {
       var p = outline(id);
       if (!p) return;
       if (self.isSmall(id)) return haloFill(ctx, p, fill, border || col.border);
+      covered = true;
       ctx.fillStyle = fill;
       ctx.fill(p);
       ctx.strokeStyle = border || col.border;
@@ -917,6 +974,7 @@
       else paint(this.selected, col.selected);
     }
 
+    if (covered && this.edgePath) this.strokeEdge(ctx);
     this.shade(ctx);
 
     var sel = this.selected && !selSmall && outline(this.selected);
@@ -1187,9 +1245,9 @@
     this.setHover(null);
     this.hideToast();
     this.stopMotion();
-    this.lon = START[0];
-    this.lat = START[1];
-    this.k = 1;
+    this.lon = this.home ? this.home.lon : START[0];
+    this.lat = this.home ? this.home.lat : START[1];
+    this.k = this.homeK();
     this.schedule();
   };
 

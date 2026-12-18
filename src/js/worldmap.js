@@ -5,6 +5,8 @@
 // The same drawing can bend into Globeism's orthographic globe: `t` 0 is the
 // flat map and 1 is the globe, and anything in between is a blend of the two
 // projections. That is how the map curls up into the globe (and back).
+// It can also black out the world apart from the 50 states, as Americanism.'s
+// globe does, so the map can turn into that globe too.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.GeoWorldMap = factory();
@@ -27,12 +29,21 @@
 
   // Colours come from the page's CSS, the same ones the globe uses.
   var KEYS = { ocean: "--globe-ocean", dots: "--globe-dots", land: "--globe-land", neutral: "--globe-neutral",
-    border: "--globe-border", outline: "--globe-outline" };
+    border: "--globe-border", outline: "--globe-outline", found: "--globe-found" };
 
-  function WorldMap(data) {
+  // states: optional, the 50 states' outlines (src/data/usgeo.js) for the
+  // blacked-out world.
+  function WorldMap(data, states) {
     var feats = topojson.feature(data.topo, data.topo.objects.lo).features;
     this.land = { type: "FeatureCollection", features: feats.filter(function (f) { return f.id; }) };
     this.neutral = { type: "FeatureCollection", features: feats.filter(function (f) { return !f.id; }) };
+    if (states) {
+      var st = states.topo;
+      // everything but the U.S., which the states replace
+      this.others = { type: "FeatureCollection", features: feats.filter(function (f) { return f.id !== "USA"; }) };
+      this.states = topojson.feature(st, st.objects.lo);
+      this.lakes = topojson.feature(st, st.objects.lakesLo);
+    }
     this.grid = d3.geoGraticule().step([30, 30]).extentMinor([[-180, -60], [180, 90]])();
     this.mutate = d3.geoProjectionMutator(blend);
     this.proj = this.mutate(0).precision(0);
@@ -79,6 +90,8 @@
   //   v.land: 0..1 how far the land has developed in (default 1)
   //   v.grid: 0..1 the graticule's strength (default 1 - t)
   //   v.outline: width of the edge line (default 1.6)
+  //   v.us: 0..1 how far the world apart from the states has blacked out
+  //   v.clip: { x, y, w, h } only draw inside this box (optional)
   WorldMap.prototype.render = function (ctx, v, dpr) {
     var col = this.colors;
     var t = Math.max(0, Math.min(1, v.t || 0));
@@ -90,7 +103,14 @@
     var path = this.path.context(ctx);
     var land = v.land === undefined ? 1 : v.land;
     var grid = v.grid === undefined ? 1 - t : v.grid;
+    var us = this.states ? Math.max(0, Math.min(1, v.us || 0)) : 0;
 
+    if (v.clip) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(v.clip.x, v.clip.y, v.clip.w, v.clip.h);
+      ctx.clip();
+    }
     ctx.beginPath();
     ctx.arc(v.cx, v.cy, v.r, 0, 2 * Math.PI);
     ctx.fillStyle = col.ocean;
@@ -124,12 +144,39 @@
       ctx.fill();
       ctx.stroke();
     }
+    if (land > 0 && us > 0) {
+      // the rest of the world in solid ink, the Great Lakes open as water,
+      // and the states with their borders
+      ctx.globalAlpha = land * us;
+      ctx.beginPath();
+      path(this.neutral);
+      path(this.others);
+      ctx.fillStyle = col.found;
+      ctx.strokeStyle = col.found;
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      path(this.lakes);
+      ctx.fillStyle = col.ocean;
+      ctx.fill();
+      if (dots) {
+        ctx.fillStyle = dots;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      path(this.states);
+      ctx.fillStyle = col.land;
+      ctx.strokeStyle = col.border;
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.globalAlpha = 1;
     ctx.beginPath();
     ctx.arc(v.cx, v.cy, v.r, 0, 2 * Math.PI);
     ctx.strokeStyle = col.outline;
     ctx.lineWidth = v.outline === undefined ? 1.6 : v.outline;
     ctx.stroke();
+    if (v.clip) ctx.restore();
   };
 
   // Size a canvas to its box at the screen's pixel density; returns the

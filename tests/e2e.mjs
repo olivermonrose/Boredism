@@ -101,8 +101,13 @@ const dotted = (id) => page.evaluate((id) => {
   return dark > 10 && light > 10;
 }, id);
 
+// Let the menu finish moving in (a row's name may still be sliding back into
+// place over the other rows).
+const stillMenu = (sel) => page.waitForFunction((sel) => document.querySelector(sel).getAnimations({ subtree: true }).every((a) => a.playState !== "running"), {}, sel);
 async function play(mode, opts = {}) {
-  if (await page.$eval("#menu", (e) => e.hidden)) await page.evaluate(() => window.Boredism.go("globeism"));
+  const quiz = opts.quiz || "globeism";
+  if (await page.evaluate((q) => document.getElementById("menu").hidden || window.Boredism.quiz.id !== q, quiz)) await page.evaluate((q) => window.Boredism.go(q), quiz);
+  await stillMenu("#menu");
   await page.click(`.card[data-mode="${mode}"]`);
   await page.waitForSelector("#playBtn", { visible: true });
   if (opts.stopwatch) await page.click('input[name="timerType"][value="stopwatch"]');
@@ -167,7 +172,7 @@ const hubState = () => page.evaluate(() => ({
 }));
 let hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
-check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|1 game", "home lists Geographism. with its game count " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|2 games", "home lists Geographism. with its game count " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
 const artState = () => page.evaluate(() => {
@@ -194,7 +199,7 @@ let art = await artState();
 check(eases.some((e) => /^steps\(4(, end)?\)$/.test(e)), "the new screen develops in e-paper steps, not a smooth fade " + JSON.stringify(eases));
 check(art.layer && art.mark && !art.map, "the circle in the mark grows into the map while the rest of the mark steps away " + JSON.stringify(art));
 hs = await hubState();
-check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globeism.|3 modes" && hs.title === "Geographism. | Boredism", "Geographism. lists Globeism. " + JSON.stringify(hs));
+check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globeism.|3 modes,Americanism.|3 modes" && hs.title === "Geographism. | Boredism", "Geographism. lists Globeism. and Americanism. " + JSON.stringify(hs));
 check(morphed === 1, "the name you picked grows into the heading");
 await sleep(1000);
 art = await artState();
@@ -958,6 +963,184 @@ await page.evaluate(() => answer.blur());
 check(!(await caretAt()).shown, "no caret when the box isn't taking typing");
 await page.click("#giveUp");
 check(!(await caretAt()).shown, "no caret after the game ends");
+await page.click("#endMenuBtn");
+await page.evaluate(() => localStorage.clear());
+
+// ---------------------------------------------------------------- Americanism.
+console.log("Americanism.: the 50 states");
+await fresh();
+// ---- helpers for the states' globe
+const US_META = (id) => page.evaluate((id) => window.GEO_US.meta[id].l, id);
+// Mean brightness of a 5x5 patch of the globe drawing at [lon, lat].
+const lumAt = (ll, view = "mapView") => page.evaluate((ll, view) => {
+  const v = window.Boredism[view];
+  v.applyView();
+  const p = v.proj(ll);
+  if (!p) return null;
+  const d = v.ctx.getImageData(Math.round(p[0] * v.dpr) - 2, Math.round(p[1] * v.dpr) - 2, 5, 5).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += (d[i] + d[i + 1] + d[i + 2]) / 3;
+  return Math.round(sum / (d.length / 4));
+}, ll, view);
+const CANADA = [-100, 58], MEXICO = [-102, 24], LAKE_MICHIGAN = [-87, 43.5], LAKE_SUPERIOR_CA = [-86.5, 48.1];
+const amMenu = () => page.evaluate(() => ({
+  place: window.Boredism.place, title: document.title, h1: document.getElementById("menuTitle").textContent,
+  sub: document.getElementById("menuSub").textContent, back: document.getElementById("menuBack").textContent,
+  bests: [...document.querySelectorAll("[data-best]")].map((e) => e.textContent),
+}));
+
+await page.evaluate(() => window.Boredism.go("geographism"));
+await sleep(1100);
+await page.click('#hubList .card[data-to="americanism"]');
+await sleep(300);
+const curling = await page.evaluate(() => !document.getElementById("morphLayer").hidden);
+check(curling, "picking Americanism. curls the map into the globe");
+await sleep(1300);
+let mt = await amMenu();
+check(mt.place === "americanism" && mt.h1 === "Americanism." && mt.sub === "Name All 50 States." && mt.back === "\u2190 Geographism." && mt.title === "Americanism. | Boredism",
+  "Americanism.'s menu: heading, subtitle, back link and title " + JSON.stringify(mt));
+check(mt.bests.every((t) => t === "No personal best yet"), "its records start empty");
+const mg = await page.evaluate(() => ({ lon: window.Boredism.menuGlobe.lon, lat: window.Boredism.menuGlobe.lat, spin: window.Boredism.menuGlobe.autoSpin }));
+check(Math.abs(mg.lon + 98) < 1 && Math.abs(mg.lat - 38) < 1 && mg.spin === 0, "its globe faces the U.S. and holds still " + JSON.stringify(mg));
+const menuLum = { canada: await lumAt(CANADA, "menuGlobe"), kansas: await lumAt(await US_META("KS"), "menuGlobe") };
+check(menuLum.canada < 70 && menuLum.kansas > 190, "the rest of the world is blacked out on the menu globe, the states are not " + JSON.stringify(menuLum));
+await page.screenshot({ path: SHOTS + "20-americanism-menu.png" });
+
+// Default Mode
+await stillMenu("#menu");
+await page.click('.card[data-mode="map"]');
+await sleep(300);
+const gl = await page.evaluate(() => ({ layer: !document.getElementById("morphLayer").hidden, board: getComputedStyle(document.querySelector('#mapBoard [data-quiz="americanism"]')).visibility }));
+check(gl.layer, "the menu globe glides into the game's globe " + JSON.stringify(gl));
+await sleep(900);
+const g0 = await page.evaluate(() => ({
+  desc: document.getElementById("gameDesc").textContent, score: document.getElementById("score").textContent,
+  timer: document.getElementById("timer").textContent, back: document.getElementById("backToMenu").textContent, title: document.title,
+  k: window.Boredism.mapView.k, lon: window.Boredism.mapView.lon, layer: !document.getElementById("morphLayer").hidden,
+  globes: [...document.querySelectorAll("#mapBoard > [data-quiz]")].map((b) => b.getAttribute("data-quiz") + (b.hidden ? ":hidden" : "")),
+}));
+check(g0.desc === "Type the name of any state. Each one fills in on the globe." && g0.score === "0/50" && g0.timer === "10:00" && g0.back === "\u2190 Americanism.",
+  "Default Mode for the states: wording, 0/50, a 10:00 default " + JSON.stringify(g0));
+check(!g0.layer && g0.k > 1.5 && Math.abs(g0.lon + 120.9) < 1, "the game's globe settles zoomed in on the U.S. " + JSON.stringify(g0));
+check(g0.globes.join() === "americanism", "the states get a globe of their own " + JSON.stringify(g0.globes));
+const inView = await page.evaluate(() => {
+  const v = window.Boredism.mapView;
+  v.applyView();
+  return ["AK", "HI", "ME", "FL", "WA", "CA"].filter((id) => {
+    const p = v.proj(window.GEO_US.meta[id].l);
+    return p && p[0] > 0 && p[0] < v.cw && p[1] > 0 && p[1] < v.ch;
+  });
+});
+check(inView.length === 6, "all 50 are in view, Alaska and Hawaii too: " + inView.join());
+const clip = await page.evaluate(() => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 200;
+  const ctx = c.getContext("2d");
+  window.Boredism.worldMap.render(ctx, { cx: 100, cy: 100, r: 90, t: 1, lon: -98, lat: 38, us: 1, clip: { x: 0, y: 0, w: 60, h: 60 } }, 1);
+  return { inside: ctx.getImageData(40, 40, 1, 1).data[3], outside: ctx.getImageData(120, 120, 1, 1).data[3] };
+});
+check(clip.inside > 0 && clip.outside === 0, "the glide only draws inside the game's board " + JSON.stringify(clip));
+let lum = { canada: await lumAt(CANADA), mexico: await lumAt(MEXICO), michigan: await lumAt(LAKE_MICHIGAN), superiorCA: await lumAt(LAKE_SUPERIOR_CA), kansas: await lumAt(await US_META("KS")) };
+check(lum.canada < 70 && lum.mexico < 70, "Canada and Mexico are blacked out " + JSON.stringify(lum));
+check(lum.michigan > 170 && lum.superiorCA > 170, "the Great Lakes stay water, on the Canadian side too " + JSON.stringify(lum));
+check(lum.kansas > 190, "unnamed states are blank " + JSON.stringify(lum));
+await page.click("#playBtn");
+await typeSlow("ks");
+check((await found()).length === 0, "postal codes aren't answers ('ks')");
+await clearBox();
+await typeSlow("kansas");
+check((await found()).join() === "KS", "typing 'kansas' names Kansas");
+await typeSlow("washington");
+await clearBox();
+await typeSlow("hawai'i");
+check((await found()).sort().join() === "HI,KS,WA", "'washington' and 'hawai'i' count " + (await found()).join());
+await sleep(2400);
+const ks = await US_META("KS");
+await page.evaluate((l) => { const v = window.Boredism.mapView; v.flyTo(l[0], l[1], v.k, 0); v.lastMove = 0; }, ks);
+await frames(3);
+check((await lumAt(ks)) < 70, "Kansas fills in like a country on Globeism.'s globe");
+const lab = await page.evaluate(() => Array.from(document.querySelectorAll("#mapBoard .label text")).map((t) => t.textContent));
+check(lab.includes("Kansas"), "the named state gets its label " + JSON.stringify(lab));
+await page.screenshot({ path: SHOTS + "21-americanism-map.png" });
+await page.evaluate(() => window.Boredism.setLook("slate"));
+await frames(3);
+lum = { canada: await lumAt(CANADA), kansas: await lumAt(ks), nebraska: await lumAt(await US_META("NE")) };
+check(lum.canada > 180 && lum.kansas > 180 && lum.nebraska < 90, "dark look: the rest of the world turns light, the opposite way round " + JSON.stringify(lum));
+await page.screenshot({ path: SHOTS + "22-americanism-dark.png" });
+await page.evaluate(() => window.Boredism.setLook("paper"));
+await page.click("#mapBoard .zoom-controls [data-z=\"out\"]");
+await sleep(400);
+await page.click("#mapBoard .zoom-controls [data-z=\"reset\"]");
+await sleep(900);
+const home = await page.evaluate(() => ({ k: window.Boredism.mapView.k, lon: window.Boredism.mapView.lon, label: document.querySelector('#mapBoard [data-z="reset"]').getAttribute("aria-label") }));
+check(Math.abs(home.lon + 120.9) < 1 && home.k > 1.5 && home.label === "Show all 50 states", "the reset button comes back to all 50 states " + JSON.stringify(home));
+await page.click("#giveUp");
+check((await text("#endDetail")).startsWith("3 of 50 states in "), "the end screen counts states: " + (await text("#endDetail")));
+await page.click("#endMenuBtn");
+
+// Blind Mode
+await play("list", { quiz: "americanism" });
+const bl = await page.evaluate(() => ({ cols: window.Boredism.listView.columnSizes(), desc: document.getElementById("gameDesc").textContent }));
+check(bl.cols.join() === "10,10,10,10,10" && bl.desc.startsWith("Name every state from memory."), "Blind Mode: five columns of ten " + JSON.stringify(bl));
+await typeSlow("maine");
+await typeSlow("texas");
+check(await page.evaluate(() => document.querySelector('#listBoard [data-id="ME"]').textContent === "Maine"), "a named state drops into its slot");
+await page.click("#giveUp");
+const regions = await page.evaluate(() => [...document.querySelectorAll('#listBoard [data-quiz="americanism"] .continent-filter button')].map((b) => b.textContent));
+check(regions.join() === "Northeast1/9,Midwest0/12,South1/16,West0/13", "the review buttons are the four regions, with counts " + JSON.stringify(regions));
+await page.click('#listBoard [data-quiz="americanism"] .continent-filter button[data-cont="South"]');
+const south = await page.evaluate(() => document.querySelectorAll('#listBoard [data-quiz="americanism"] .slot.cont-hi').length);
+check(south === 16, "South greys out its 16 states");
+await page.click("#endMenuBtn");
+
+// Location Mode
+await play("click", { quiz: "americanism" });
+await sleep(300);
+let sel0 = await page.evaluate(() => window.Boredism.mapView.selected);
+check(!!sel0 && (await text("#hint")).startsWith("Name the highlighted state"), "Location Mode highlights a random state " + sel0);
+const nb = await page.evaluate((id) => window.GEO_US.meta[id].n, sel0);
+const name0 = await page.evaluate((id) => window.GEO_STATES.find((s) => s.id === id).name, sel0);
+await typeSlow(name0.toLowerCase());
+const sel1 = await page.evaluate(() => window.Boredism.mapView.selected);
+check((await found()).join() === sel0 && sel1 && sel1 !== sel0 && (nb.length === 0 || nb.includes(sel1)), `naming it lights up a bordering state (${sel0} > ${sel1})`);
+const hiNext = await page.evaluate(() => window.Boredism.unfoundNear("HI"));
+check(hiNext.length === 3 && !hiNext.includes("HI"), "Hawaii has no neighbours, so the next one is one of the 3 nearest " + JSON.stringify(hiNext));
+await page.click("#giveUp");
+await page.click("#endMenuBtn");
+
+// a full game
+await play("map", { quiz: "americanism" });
+const states = await page.evaluate(() => window.GEO_STATES.map((s) => s.name));
+for (const n of states) {
+  await page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, n);
+  if (await page.evaluate(() => !!window.Boredism.game.pending)) await sleep(380);
+}
+await sleep(400);
+check((await text("#endPct")) === "You got 100%" && (await text("#endMsg")) === "Perfect! You named all 50 states." && (await text("#endBest")) === "New personal best!",
+  "naming all 50 ends the game with a perfect score and a personal best");
+await page.screenshot({ path: SHOTS + "23-americanism-perfect.png" });
+await page.click("#endMenuBtn");
+mt = await amMenu();
+check(mt.bests[0].startsWith("50/50 in "), "the record shows on Americanism.'s menu " + JSON.stringify(mt.bests));
+const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("best")));
+check(keys.length === 3 && keys.every((k) => k.startsWith("boredism:best:americanism:")), "it's saved apart from Globeism.'s records " + JSON.stringify(keys));
+
+// back out to Geographism., then Globeism. is still Globeism.
+await stillMenu("#menu");
+await page.click("#menuBack");
+await sleep(250);
+check(await page.evaluate(() => !document.getElementById("morphLayer").hidden), "going back, the globe flattens out into the map again");
+await sleep(1300);
+hs = await hubState();
+check(hs.place === "geographism", "and lands on Geographism.");
+await page.click('#hubList .card[data-to="globeism"]');
+await sleep(1600);
+mt = await amMenu();
+check(mt.h1 === "Globeism." && mt.sub === "Name Every Country On Earth." && mt.bests.every((t) => t === "No personal best yet"), "Globeism.'s menu is its own again " + JSON.stringify(mt));
+check(await page.evaluate(() => window.Boredism.menuGlobe.autoSpin >= 7), "and its globe turns");
+await play("map");
+check((await text("#score")) === "0/197" && (await text("#gameDesc")).includes("country"), "Globeism.'s game still has the 197 countries");
+await page.click("#giveUp");
 await page.click("#endMenuBtn");
 await page.evaluate(() => localStorage.clear());
 

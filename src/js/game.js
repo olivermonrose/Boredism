@@ -1,41 +1,103 @@
 /*
- * Boredism controller: the launcher (home and genre shelves), and Globeism:
- * its menu, start screen, timer, score, answer checking and the end screen
- * for all three modes. Also the transitions between screens.
+ * Boredism controller: the launcher (home and genre shelves), and the
+ * quizzes (Globeism. and Americanism.): each one's menu, start screen,
+ * timer, score, answer checking and the end screen for all three modes.
+ * Also the transitions between screens.
  */
 (function (root) {
   "use strict";
 
-  var COUNTRIES = root.GEO_COUNTRIES;
-  var GLOBE = root.GEO_GLOBE;
-  var TOTAL = COUNTRIES.length;
   var PREFIX_DELAY_MS = 300;
-  var CLICK_HINT = "Name the highlighted country, or click a different one. Esc skips to a random one.";
   var STORE = "boredism:";
+  var MENU_SPIN = 7; // degrees per second for Globeism.'s globe beside the menu
 
+  // ---------- the quizzes ----------
+  // Each quiz is a set of places to name on the same globe, in the same three
+  // modes. To add one, add it here and give it a row on a shelf (GAMES).
+  //   items: the answers (src/data/*.js); meta: their label points, sizes
+  //   and neighbours; one/many: what an answer is called; keys: what its
+  //   records and timer settings are saved under; minutes: each mode's
+  //   default time; groups: Blind Mode's review buttons (null: continents);
+  //   home: where its game globe rests (null: the whole globe); menuHome:
+  //   where the globe beside its menu faces; spin: that globe's turn.
+  var QUIZZES = {
+    globeism: {
+      id: "globeism",
+      name: "Globeism.",
+      sub: "Name Every Country On Earth.",
+      items: root.GEO_COUNTRIES,
+      meta: root.GEO_GLOBE.meta,
+      one: "country",
+      many: "countries",
+      keys: "", // "best:map": the keys from before there was a second quiz
+      minutes: { map: 15, list: 15, click: 20 },
+      groups: null,
+      groupsLabel: "Highlight a continent",
+      columns: 6,
+      home: null,
+      menuHome: null,
+      spin: MENU_SPIN,
+      blackout: false,
+      lines: {
+        perfect: "Perfect! You named every country on Earth.",
+        great: "Great job. That's a serious world tour.",
+        half: "Solid. More than half the world, named.",
+      },
+    },
+    // The 50 states, on the same globe with the rest of the world blacked
+    // out (the "us-globe" class in the CSS).
+    americanism: {
+      id: "americanism",
+      name: "Americanism.",
+      sub: "Name All 50 States.",
+      items: root.GEO_STATES,
+      meta: root.GEO_US && root.GEO_US.meta,
+      one: "state",
+      many: "states",
+      keys: "americanism:",
+      minutes: { map: 10, list: 10, click: 12 },
+      groups: ["Northeast", "Midwest", "South", "West"],
+      groupsLabel: "Highlight a region",
+      columns: 5,
+      // all 50 in view, Alaska and Hawaii included (span: how much of the
+      // globe that takes, so the zoom fits the board)
+      home: { lon: -120.9, lat: 50.8, k: 2.3, span: [1.2, 0.82], label: "Show all 50 states" },
+      menuHome: { lon: -98, lat: 38, k: 1 },
+      spin: 0,
+      blackout: true,
+      css: "us-globe",
+      lines: {
+        perfect: "Perfect! You named all 50 states.",
+        great: "Great job. That's a serious road trip.",
+        half: "Solid. More than half the map, named.",
+      },
+    },
+  };
+
+  // {one} and {many} are filled in with the quiz's words (country, states...).
   var MODES = {
     map: {
       title: "Default Mode",
-      desc: "Type the name of any country. Each one fills in on the globe.",
+      desc: "Type the name of any {one}. Each one fills in on the globe.",
       board: "map",
       selectable: false,
-      defaultMin: 15,
     },
     list: {
       title: "Blind Mode",
-      desc: "Name every country from memory. Each one drops into its alphabetical slot.",
+      desc: "Name every {one} from memory. Each one drops into its alphabetical slot.",
       board: "list",
       selectable: false,
-      defaultMin: 15,
     },
     click: {
       title: "Location Mode",
-      desc: "Type the name of the highlighted country. After each one, a new random country lights up. Click any country to pick it yourself.",
+      desc: "Type the name of the highlighted {one}. After each one, a new random {one} lights up. Click any {one} to pick it yourself.",
       board: "map",
       selectable: true,
-      defaultMin: 20,
     },
   };
+  function words(text) {
+    return text.replace(/\{one\}/g, quiz.one).replace(/\{many\}/g, quiz.many);
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var els = {};
@@ -47,17 +109,92 @@
     "timerLabel", "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
-    "hubMark", "hubMap", "menuBack", "menuTitle", "morphLayer", "hubArt",
+    "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
   ].forEach(function (id) { els[id] = $(id); });
 
-  var matcher = new root.GeoAnswers.Matcher(COUNTRIES);
-  var byId = {};
-  COUNTRIES.forEach(function (c) { byId[c.id] = c; });
-
-  var mapView = null;
-  var listView = null;
-  var menuGlobe = null;
+  // The quiz being played, and its answers, globes and list. Each quiz keeps
+  // its own; these always point at the current quiz's (see useQuiz).
+  var quiz = null;
+  var ITEMS = null;
+  var TOTAL = 0;
+  var META = null;
+  var matcher = null;
+  var byId = null;
+  var mapView = null; // the game's globe
+  var listView = null; // Blind Mode's columns
+  var menuGlobe = null; // the globe beside the menu
   var caret = null; // the blinking caret in the answer box
+
+  function useQuiz(id) {
+    if (quiz && quiz.id === id) return;
+    if (quiz) {
+      quiz.mapView = mapView;
+      quiz.listView = listView;
+      quiz.menuGlobe = menuGlobe;
+      if (menuGlobe) menuGlobe.autoSpin = 0;
+    }
+    quiz = QUIZZES[id];
+    ITEMS = quiz.items;
+    TOTAL = ITEMS.length;
+    META = quiz.meta;
+    if (!quiz.matcher) {
+      quiz.matcher = new root.GeoAnswers.Matcher(ITEMS);
+      quiz.byId = {};
+      ITEMS.forEach(function (c) { quiz.byId[c.id] = c; });
+    }
+    matcher = quiz.matcher;
+    byId = quiz.byId;
+    mapView = quiz.mapView || null;
+    listView = quiz.listView || null;
+    menuGlobe = quiz.menuGlobe || null;
+    // each quiz draws into its own box inside the shared boards
+    [els.menuGlobe, els.mapBoard, els.listBoard].forEach(function (board) {
+      Array.prototype.forEach.call(board.children, function (box) {
+        box.hidden = box.getAttribute("data-quiz") !== id;
+      });
+    });
+  }
+
+  // The current quiz's box inside a board (made the first time).
+  function boxIn(board) {
+    var box = board.querySelector('[data-quiz="' + quiz.id + '"]');
+    if (!box) {
+      box = document.createElement("div");
+      box.setAttribute("data-quiz", quiz.id);
+      box.className = (board === els.listBoard ? "list-box" : "globe-box") + (quiz.css ? " " + quiz.css : "");
+      board.appendChild(box);
+    }
+    return box;
+  }
+
+  // What the current quiz's globe draws.
+  function globeData(lite) {
+    if (!quiz.blackout) return root.GEO_GLOBE;
+    // Americanism.: the states, over the rest of the world as neutral land
+    // (blacked out by the CSS), with the Great Lakes open as water.
+    var G = root.GEO_GLOBE, US = root.GEO_US;
+    function world(key) {
+      return root.topojson.feature(G.topo, G.topo.objects[key]).features
+        .filter(function (f) { return f.id !== "USA"; })
+        .map(function (f) { return { type: "Feature", properties: {}, geometry: f.geometry }; });
+    }
+    function lakes(key) {
+      return root.topojson.feature(US.topo, US.topo.objects[key]).features
+        .map(function (f) { return { type: "Feature", properties: { water: true }, geometry: f.geometry }; });
+    }
+    function states(key) { return root.topojson.feature(US.topo, US.topo.objects[key]).features; }
+    // the U.S.'s own outline: the state edges no other state shares
+    function outline(key) { return root.topojson.mesh(US.topo, US.topo.objects[key], function (a, b) { return a === b; }); }
+    return {
+      meta: US.meta,
+      edges: { lo: outline("lo"), hi: lite ? null : outline("hi") },
+      features: {
+        lo: world("lo").concat(lakes("lakesLo"), states("lo")),
+        hi: lite ? null : world("hi").concat(lakes("lakesHi"), states("hi")),
+      },
+    };
+  }
+  function qkey(kind, mode) { return kind + ":" + quiz.keys + mode; }
 
   var game = {
     mode: null,
@@ -164,13 +301,14 @@
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
     home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism"], art: "mark" },
-    geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism"], art: "map" },
+    geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
   };
   var GAMES = {
-    globeism: { name: "Globeism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ from: from, kbd: kbd }); } },
+    globeism: { name: "Globeism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
+    americanism: { name: "Americanism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
   };
-  var place = null; // where we are: a shelf id, "globeism" or "game"
-  var MENU_SPIN = 7; // degrees per second for the globe beside the menu
+  var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
+  function atMenu() { return !!QUIZZES[place]; }
 
   function nameOf(id) { return (SHELVES[id] || GAMES[id]).name; }
   function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
@@ -196,7 +334,7 @@
     els.hub.hidden = id !== "hub";
     els.menu.hidden = id !== "menu";
     els.game.hidden = id !== "game";
-    if (menuGlobe) menuGlobe.autoSpin = id === "menu" ? MENU_SPIN : 0;
+    if (menuGlobe) menuGlobe.autoSpin = id === "menu" ? quiz.spin : 0;
     window.scrollTo(0, 0);
   }
 
@@ -243,7 +381,8 @@
     if (opts.kbd) focusFirst(els.hub);
   }
 
-  // Globeism's menu: the three modes and the globe.
+  // A quiz's menu (Globeism.'s, or another's: opts.quiz): the three modes
+  // and the globe.
   function showMenu(opts) {
     opts = opts || {};
     var cameFrom = place;
@@ -252,22 +391,34 @@
     var art0 = artView();
     stopMorph();
     leaveGame();
-    place = "globeism";
+    useQuiz(opts.quiz || quiz.id);
+    place = quiz.id;
+    els.menuTitle.textContent = quiz.name;
+    els.menuSub.textContent = quiz.sub;
+    els.menuBack.textContent = "\u2190 " + nameOf(GAMES[quiz.id].parent);
+    els.backToMenu.textContent = "\u2190 " + quiz.name;
     renderRecords();
     ensureMenuGlobe();
     showScreen("menu");
     menuGlobe.resize();
-    document.title = "Globeism. | Boredism";
+    document.title = quiz.name + " | Boredism";
     var target = opts.from ? els.menuTitle : cameFrom === "game" && lastMode ? modeRow(lastMode) : null;
-    // From Geographism.: the flat map curls up into the globe, which spins
-    // up and settles into its slow turn.
+    // From Geographism.: the flat map curls up into the globe. Globeism.'s
+    // spins up and settles into its slow turn; Americanism.'s turns to face
+    // the U.S. as the rest of the world goes dark.
     var curl = art0 && art0.kind === "map" && !reduceMotion;
     if (curl) {
-      menuGlobe.lon = root.GeoWorldMap.FLAT_LON;
-      menuGlobe.lat = 20;
+      var spins = quiz.spin > 0;
+      if (spins) {
+        menuGlobe.lon = root.GeoWorldMap.FLAT_LON;
+        menuGlobe.lat = 20;
+      } else if (quiz.menuHome) {
+        menuGlobe.stopMotion();
+        menuGlobe.flyTo(quiz.menuHome.lon, quiz.menuHome.lat, 1, 0);
+      }
       els.menuGlobe.style.visibility = "hidden";
-      spinUp();
-      runMorph(art0.view, globeDisc, CURL_MS, true);
+      if (spins) spinUp();
+      runMorph(art0.view, globeDisc, CURL_MS, spins);
     }
     arrive(els.menu, target ? from : null, target, curl ? els.menuGlobe : null);
     if (opts.kbd) focusFirst(els.menu);
@@ -275,14 +426,15 @@
 
   function renderRecords() {
     document.querySelectorAll("[data-best]").forEach(function (el) {
-      renderRecord(el, load("best:" + el.getAttribute("data-best"), null));
+      renderRecord(el, load(qkey("best", el.getAttribute("data-best")), null));
     });
   }
 
-  // A slowly turning globe beside the menu (it can be spun by hand too).
+  // The globe beside the menu: Globeism.'s turns slowly, Americanism.'s
+  // faces the U.S. (either can be spun by hand).
   function ensureMenuGlobe() {
     if (menuGlobe) return;
-    menuGlobe = new root.GeoGlobeView(els.menuGlobe, GLOBE, COUNTRIES, { lite: true });
+    menuGlobe = new root.GeoGlobeView(boxIn(els.menuGlobe), globeData(true), ITEMS, { lite: true, home: quiz.menuHome });
     menuGlobe.setShowLabels(false);
     menuGlobe.setShowMarkers(false);
     menuGlobe.autoSpin = 0;
@@ -304,7 +456,7 @@
 
   function ensureWorldMap() {
     if (!worldMap && root.GeoWorldMap) {
-      worldMap = new root.GeoWorldMap(GLOBE);
+      worldMap = new root.GeoWorldMap(root.GEO_GLOBE, root.GEO_US);
       worldMap.readColors();
     }
     return worldMap;
@@ -332,24 +484,28 @@
   function markDisc() {
     var c = centreOf(els.hubGlobe);
     var scale = els.hubMark.getBoundingClientRect().width / MARK_UNITS;
-    return { cx: c.x, cy: c.y, r: c.w / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, land: 0, grid: 0, outline: MARK_STROKE * scale };
+    return { cx: c.x, cy: c.y, r: c.w / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, land: 0, grid: 0, us: 0, outline: MARK_STROKE * scale };
   }
   function mapDisc() {
     var c = centreOf(mapCanvas);
-    return { cx: c.x, cy: c.y, r: c.w / 2 - MAP_OUTLINE / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, land: 1, grid: 1, outline: MAP_OUTLINE };
+    return { cx: c.x, cy: c.y, r: c.w / 2 - MAP_OUTLINE / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, land: 1, grid: 1, us: 0, outline: MAP_OUTLINE };
   }
   function globeDisc() {
     var c = centreOf(els.menuGlobe);
-    return { cx: c.x, cy: c.y, r: menuGlobe.R(), t: 1, lon: menuGlobe.lon, lat: menuGlobe.lat, land: 1, grid: 0, outline: 1 };
+    return { cx: c.x, cy: c.y, r: menuGlobe.R(), t: 1, lon: menuGlobe.lon, lat: menuGlobe.lat, land: 1, grid: 0, us: quiz.blackout ? 1 : 0, outline: 1 };
   }
+  // The game's globe, which can be bigger than its board (Americanism.'s is
+  // zoomed in on the U.S.), so it only shows inside the board.
   function gameDisc() {
     var c = centreOf(mapView.stage);
-    return { cx: c.x, cy: c.y, r: mapView.R(), t: 1, lon: mapView.lon, lat: mapView.lat, land: 1, grid: 0, outline: 1 };
+    var b = mapView.stage.getBoundingClientRect();
+    return { cx: c.x, cy: c.y, r: mapView.R(), t: 1, lon: mapView.lon, lat: mapView.lat, land: 1, grid: 0, us: quiz.blackout ? 1 : 0, outline: 1,
+      clip: { x: b.left, y: b.top, w: b.width, h: b.height } };
   }
   // What's showing now, measured before the screen changes.
   function artView() {
     if (!root.GeoWorldMap || reduceMotion) return null;
-    if (place === "globeism" && menuGlobe && !els.menu.hidden) return { kind: "globe", view: globeDisc() };
+    if (atMenu() && menuGlobe && !els.menu.hidden) return { kind: "globe", view: globeDisc() };
     if (!els.hub.hidden && !els.hubMap.hidden) return { kind: "map", view: mapDisc() };
     if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
     return null;
@@ -419,7 +575,7 @@
 
   function currentHeading() {
     if (place === "game") return els.gameTitle;
-    if (place === "globeism") return els.menuTitle;
+    if (atMenu()) return els.menuTitle;
     return place ? els.hubTitle : null;
   }
   function rowFor(id) { return els.hubList.querySelector('.card[data-to="' + id + '"] h2'); }
@@ -509,11 +665,18 @@
         lon = from.lon + wrap180(b.lon - from.lon) * e;
       }
       var f = root.GeoWorldMap.fit(layer);
+      var clip = null;
+      if (from.clip || b.clip) {
+        // grow or shrink the visible box between the two (a disc with no box: its square)
+        var c0 = from.clip || square(from), c1 = b.clip || square(b);
+        clip = { x: lerp(c0.x, c1.x, e), y: lerp(c0.y, c1.y, e), w: lerp(c0.w, c1.w, e), h: lerp(c0.h, c1.h, e) };
+      }
       worldMap.render(f.ctx, {
         cx: lerp(from.cx, b.cx, e), cy: lerp(from.cy, b.cy, e), r: lerp(from.r, b.r, e),
         t: lerp(from.t, b.t, e), lon: lon, lat: lerp(from.lat, b.lat, e),
         land: quarter(lerp(from.land, b.land, p)), grid: quarter(lerp(from.grid, b.grid, p)),
-        outline: lerp(from.outline, b.outline, e),
+        us: quarter(lerp(from.us || 0, b.us || 0, p)),
+        outline: lerp(from.outline, b.outline, e), clip: clip,
       }, f.dpr);
       if (p < 1) raf = requestAnimationFrame(frame);
       else job.finish();
@@ -522,6 +685,10 @@
   }
 
   function wrap180(d) { return ((d % 360) + 540) % 360 - 180; }
+  function square(v) {
+    var pad = (v.outline || 1) + 2;
+    return { x: v.cx - v.r - pad, y: v.cy - v.r - pad, w: 2 * (v.r + pad), h: 2 * (v.r + pad) };
+  }
 
   // The globe spins up as it comes up, then slows to its usual turn: a
   // smooth climb to full speed, then a long ease back down, never reversing.
@@ -537,9 +704,9 @@
       } else {
         g = Math.pow(1 - Math.min(1, (ms - SPIN_RAMP_MS) / (SPIN_MS - SPIN_RAMP_MS)), 3);
       }
-      menuGlobe.autoSpin = MENU_SPIN + SPIN_BOOST * g;
+      menuGlobe.autoSpin = quiz.spin + SPIN_BOOST * g;
       if (ms < SPIN_MS) requestAnimationFrame(spin);
-      else menuGlobe.autoSpin = MENU_SPIN;
+      else menuGlobe.autoSpin = quiz.spin;
     })(t0);
   }
 
@@ -560,7 +727,11 @@
     els.lookSwitch.querySelectorAll("button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-look") === look));
     });
-    [mapView, menuGlobe].forEach(function (v) { if (v) v.readColors(); });
+    var views = [mapView, menuGlobe];
+    for (var id in QUIZZES) {
+      if (QUIZZES[id] !== quiz) views.push(QUIZZES[id].mapView, QUIZZES[id].menuGlobe);
+    }
+    views.forEach(function (v) { if (v) v.readColors(); });
     if (worldMap) {
       worldMap.readColors();
       drawHubMap();
@@ -576,15 +747,16 @@
     var from = snap(modeRow(mode));
     stopMorph();
     // Default and Location Mode: the menu's globe glides down into the game's.
-    var glide = cfg.board === "map" && place === "globeism" && menuGlobe && !reduceMotion && root.GeoWorldMap && ensureWorldMap()
+    var glide = cfg.board === "map" && atMenu() && menuGlobe && !reduceMotion && root.GeoWorldMap && ensureWorldMap()
       ? globeDisc() : null;
     game.mode = mode;
     place = "game";
     showScreen("game");
     els.game.setAttribute("data-mode", mode);
+    els.game.setAttribute("data-quiz", quiz.id);
     els.gameTitle.textContent = cfg.title;
-    els.gameDesc.textContent = cfg.desc;
-    document.title = cfg.title + " | Boredism";
+    els.gameDesc.textContent = words(cfg.desc);
+    document.title = cfg.title + " | " + quiz.name + " | Boredism";
 
     var isMap = cfg.board === "map";
     els.mapBoard.hidden = !isMap;
@@ -592,7 +764,7 @@
     els.mapToggles.hidden = !isMap;
     if (isMap) {
       if (!mapView) {
-        mapView = new root.GeoGlobeView(els.mapBoard, GLOBE, COUNTRIES);
+        mapView = new root.GeoGlobeView(boxIn(els.mapBoard), globeData(false), ITEMS, { home: quiz.home });
         mapView.onSelect = onMapSelect;
         mapView.onInteract = function () {
           if (game.status === "playing") els.answer.focus({ preventScroll: true });
@@ -603,19 +775,21 @@
       mapView.setShowMarkers(els.toggleLocations.checked);
       mapView.resize();
     } else if (!listView) {
-      listView = new root.GeoListView(els.listBoard, COUNTRIES);
+      listView = new root.GeoListView(boxIn(els.listBoard), ITEMS, { groups: quiz.groups, columns: quiz.columns, groupsLabel: quiz.groupsLabel });
     }
 
-    var settings = load("timer:" + mode, { type: "countdown", limitMs: cfg.defaultMin * 60 * 1000 });
+    var settings = load(qkey("timer", mode), { type: "countdown", limitMs: quiz.minutes[mode] * 60 * 1000 });
     setTimerSettings(settings.type, settings.limitMs);
     resetGame();
     if (glide) {
-      mapView.flyTo(glide.lon, glide.lat, 1, 0); // pick up where the menu globe was facing
+      // pick up where the menu globe was facing (a quiz with a home view
+      // starts there instead, and the glide zooms into it)
+      if (!quiz.home) mapView.flyTo(glide.lon, glide.lat, 1, 0);
       els.mapBoard.style.visibility = "hidden";
       runMorph(glide, gameDisc, GLIDE_MS, false, function () {
         // then the dots, labels and zoom buttons step in on the real globe
         if (place !== "game") return;
-        develop(els.mapBoard, [mapView.stage.querySelector("canvas")], 0);
+        develop(boxIn(els.mapBoard), [mapView.stage.querySelector("canvas")], 0);
       });
     }
     arrive(els.game, from, els.gameTitle, glide ? els.mapBoard : null);
@@ -627,7 +801,7 @@
 
   // ---------- timer settings ----------
   function defaultLimitMs() {
-    return (game.mode ? MODES[game.mode].defaultMin : 15) * 60 * 1000;
+    return (game.mode ? quiz.minutes[game.mode] : 15) * 60 * 1000;
   }
 
   function setTimerSettings(type, limitMs) {
@@ -685,7 +859,7 @@
     els.giveUp.hidden = true;
     clearAnswer();
     setHint("");
-    els.startBest.textContent = bestText(load("best:" + game.mode, null));
+    els.startBest.textContent = bestText(load(qkey("best", game.mode), null));
     updateScore();
     syncTimerFields();
     els.playBtn.focus({ preventScroll: true });
@@ -693,7 +867,7 @@
 
   function startGame() {
     var st = readTimerSettings();
-    save("timer:" + game.mode, st);
+    save(qkey("timer", game.mode), st);
     setTimerSettings(st.type, st.limitMs);
     setStatus("playing");
     els.startPanel.hidden = true;
@@ -704,7 +878,7 @@
     els.timerLabel.textContent = game.timerType === "stopwatch" ? "Stopwatch" : "Timer";
     if (game.mode === "click") {
       selectRandom();
-      setHint(CLICK_HINT);
+      setHint(clickHint());
     }
     game.elapsedMs = 0;
     game.lastTick = performance.now();
@@ -791,7 +965,7 @@
 
     var v = view();
     if (v.select) v.select(null);
-    var missed = COUNTRIES.filter(function (c) { return !game.found.has(c.id); }).map(function (c) { return c.id; });
+    var missed = ITEMS.filter(function (c) { return !game.found.has(c.id); }).map(function (c) { return c.id; });
     v.revealMissed(missed);
     if (v.showFilter) v.showFilter(game.found);
 
@@ -800,7 +974,7 @@
     els.endPct.textContent = "You got " + p + "%";
     var lead = reason === "time" ? "Time's up! " : reason === "complete" ? "" : "";
     els.endMsg.textContent = lead + message(n);
-    var detail = n + " of " + TOTAL + " countries in " + fmt(game.elapsedMs);
+    var detail = n + " of " + TOTAL + " " + quiz.many + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {
       var left = Math.max(0, game.limitMs + game.addedMin * 60000 - game.elapsedMs);
       detail += ", with " + fmt(left) + " left";
@@ -812,12 +986,12 @@
 
     var bestEl = els.endBest;
     bestEl.className = "end-best";
-    var best = load("best:" + game.mode, null);
+    var best = load(qkey("best", game.mode), null);
     var run = { found: n, timeMs: Math.round(game.elapsedMs), date: new Date().toISOString() };
     if (game.addedMin) {
       bestEl.textContent = "Runs with added minutes don't count toward your personal best.";
     } else if (n > 0 && (!best || n > best.found || (n === best.found && run.timeMs < best.timeMs))) {
-      save("best:" + game.mode, run);
+      save(qkey("best", game.mode), run);
       bestEl.textContent = "New personal best!";
       bestEl.classList.add("new");
     } else {
@@ -828,11 +1002,11 @@
   }
 
   function message(n) {
-    if (n === TOTAL) return "Perfect! You named every country on Earth.";
+    if (n === TOTAL) return quiz.lines.perfect;
     var p = n / TOTAL;
     if (p >= 0.9) return "Outstanding. Only a handful slipped away.";
-    if (p >= 0.75) return "Great job. That's a serious world tour.";
-    if (p >= 0.5) return "Solid. More than half the world, named.";
+    if (p >= 0.75) return quiz.lines.great;
+    if (p >= 0.5) return quiz.lines.half;
     if (p >= 0.25) return "Good start. Every replay gets you further.";
     return "Some quizzes are just hard. Try again!";
   }
@@ -840,6 +1014,10 @@
   function updateScore() {
     var n = game.found.size;
     els.score.textContent = game.showPct ? pct(n) + "%" : n + "/" + TOTAL;
+  }
+
+  function clickHint() {
+    return words("Name the highlighted {one}, or click a different one. Esc skips to a random one.");
   }
 
   function setHint(text, kind) {
@@ -880,7 +1058,7 @@
     if (game.mode === "click") {
       var sel = mapView.selected;
       if (!sel) {
-        if (text.trim()) setHint("Click a country first.", "warn");
+        if (text.trim()) setHint(words("Click a {one} first."), "warn");
         return;
       }
       if (!game.found.has(sel) && matcher.matchesCountry(text, sel)) accept(sel);
@@ -911,11 +1089,11 @@
 
   function unfoundNear(anchor, exclude) {
     function ok(id) { return id !== anchor && id !== exclude && !game.found.has(id); }
-    var pool = GLOBE.meta[anchor].n.filter(ok);
+    var pool = META[anchor].n.filter(ok);
     if (pool.length) return pool;
-    var from = GLOBE.meta[anchor].l;
-    return COUNTRIES.filter(function (c) { return ok(c.id); })
-      .map(function (c) { return { id: c.id, d: arcDistance(from, GLOBE.meta[c.id].l) }; })
+    var from = META[anchor].l;
+    return ITEMS.filter(function (c) { return ok(c.id); })
+      .map(function (c) { return { id: c.id, d: arcDistance(from, META[c.id].l) }; })
       .sort(function (a, b) { return a.d - b.d; })
       .slice(0, NEAREST_FALLBACK)
       .map(function (x) { return x.id; });
@@ -934,10 +1112,10 @@
     var anchor = mapView.selected;
     var pool = anchor ? unfoundNear(anchor, exclude) : [];
     if (!pool.length) {
-      pool = COUNTRIES.filter(function (c) { return !game.found.has(c.id) && c.id !== exclude; })
+      pool = ITEMS.filter(function (c) { return !game.found.has(c.id) && c.id !== exclude; })
         .map(function (c) { return c.id; });
     }
-    if (!pool.length) pool = COUNTRIES.filter(function (c) { return !game.found.has(c.id); })
+    if (!pool.length) pool = ITEMS.filter(function (c) { return !game.found.has(c.id); })
       .map(function (c) { return c.id; });
     if (!pool.length) return;
     var id = pool[Math.floor(Math.random() * pool.length)];
@@ -955,7 +1133,7 @@
       return;
     }
     mapView.select(id);
-    setHint("Name the highlighted country.");
+    setHint(words("Name the highlighted {one}."));
     els.answer.focus({ preventScroll: true });
     checkInput();
   }
@@ -970,7 +1148,7 @@
     var row = e.target.closest(".card[data-to]");
     if (row) go(row.getAttribute("data-to"), row.querySelector("h2"), e.detail === 0);
   });
-  els.menuBack.addEventListener("click", function (e) { showShelf(GAMES.globeism.parent, { kbd: e.detail === 0 }); });
+  els.menuBack.addEventListener("click", function (e) { showShelf(GAMES[quiz.id].parent, { kbd: e.detail === 0 }); });
   els.backToMenu.addEventListener("click", function () { showMenu(); });
   els.endMenuBtn.addEventListener("click", function () { showMenu(); });
   els.playBtn.addEventListener("click", startGame);
@@ -993,7 +1171,7 @@
       e.preventDefault();
       clearAnswer();
       selectRandom(mapView.selected);
-      setHint(CLICK_HINT);
+      setHint(clickHint());
     }
   });
   document.querySelectorAll('input[name="timerType"]').forEach(function (r) {
@@ -1057,9 +1235,10 @@
 
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
-    go: go, SHELVES: SHELVES, GAMES: GAMES, get place() { return place; }, get worldMap() { return worldMap; },
+    go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
+  useQuiz("globeism");
   setLook(load("look", null));
   renderRecords();
   ensureMenuGlobe();

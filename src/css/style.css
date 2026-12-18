@@ -441,6 +441,16 @@ button.stat-label:hover { color: var(--fg); }
   user-select: none;
   -webkit-user-select: none;
 }
+/* each quiz draws its globe in its own box inside the menu's and game's boards */
+.globe-box { position: absolute; inset: 0; }
+/* Americanism.: the rest of the world blacked out (light in the dark look),
+   in the same ink the states fill with as they're named */
+.us-globe {
+  --globe-neutral: var(--globe-found);
+  --globe-neutral-border: var(--globe-found);
+  /* a fine line of paper around the U.S. keeps the named states apart from it */
+  --globe-edge: var(--globe-ocean);
+}
 .globe-stage { position: absolute; inset: 0; cursor: grab; }
 .globe-stage.dragging { cursor: grabbing; }
 .globe-canvas, .globe-overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
@@ -551,7 +561,7 @@ button.stat-label:hover { color: var(--fg); }
 /* Blind Mode: lines to fill in, like an answer sheet */
 .list-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
   column-gap: 20px;
 }
 .list-col { list-style: none; margin: 0; padding: 0; }
