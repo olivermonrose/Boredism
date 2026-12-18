@@ -597,7 +597,7 @@ await play("map", { min: 0, sec: 3 });
 check((await text("#timer")) === "0:03", "custom time limit 0:03");
 await sleep(3600);
 check(await visible("#endPanel"), "game ends at 0:00");
-check((await text("#endMsg")).startsWith("Time's up"), "end message says time's up");
+check(!(await page.$("#endMsg")) && !(await page.$("#hint")), "no message line on the end screen and no hint line under the answer box");
 await page.click("#backToMenu");
 await play("map", { stopwatch: true });
 check(!(await visible("#addMinute")), "+1:00 hidden in stopwatch mode");
@@ -857,7 +857,7 @@ await play("map");
 const names = await page.evaluate(() => window.GEO_COUNTRIES.map((c) => c.name));
 for (const n of names) {
   await page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, n);
-  if (await page.evaluate(() => !!window.Boredism.game.pending)) await sleep(380);
+  if (await page.evaluate(() => !!window.Boredism.game.pending)) await sleep(680);
 }
 await sleep(500);
 check(await visible("#endPanel"), "naming all 197 ends the game");
@@ -1102,7 +1102,7 @@ await page.click("#endMenuBtn");
 await play("click", { quiz: "americanism" });
 await sleep(300);
 let sel0 = await page.evaluate(() => window.Boredism.mapView.selected);
-check(!!sel0 && (await text("#hint")).startsWith("Name the highlighted state"), "Location Mode highlights a random state " + sel0);
+check(!!sel0, "Location Mode highlights a random state " + sel0);
 const nb = await page.evaluate((id) => { const R = (s) => window.GEO_STATES.find((x) => x.id === s).cont; return window.GEO_US.meta[id].n.filter((s) => R(s) === R(id)); }, sel0);
 const name0 = await page.evaluate((id) => window.GEO_STATES.find((s) => s.id === id).name, sel0);
 await typeSlow(name0.toLowerCase());
@@ -1118,10 +1118,10 @@ await play("map", { quiz: "americanism" });
 const states = await page.evaluate(() => window.GEO_STATES.map((s) => s.name));
 for (const n of states) {
   await page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, n);
-  if (await page.evaluate(() => !!window.Boredism.game.pending)) await sleep(380);
+  if (await page.evaluate(() => !!window.Boredism.game.pending)) await sleep(680);
 }
 await sleep(400);
-check((await text("#endPct")) === "You got 100%" && (await text("#endMsg")) === "Perfect! You named all 50 states." && (await text("#endBest")) === "New personal best!",
+check((await text("#endPct")) === "You got 100%" && (await text("#endBest")) === "New personal best!",
   "naming all 50 ends the game with a perfect score and a personal best");
 await page.screenshot({ path: SHOTS + "23-americanism-perfect.png" });
 await page.click("#endMenuBtn");
@@ -1249,7 +1249,7 @@ for (let k = 0; k < 50; k++) {
   await page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, nm);
 }
 await sleep(300);
-check((await text("#endPct")) === "You got 100%" && (await text("#endMsg")) === "Perfect! You named all 50 states." && (await text("#endBest")) === "New personal best!", "all 50 state flags: a perfect game");
+check((await text("#endPct")) === "You got 100%" && (await text("#endBest")) === "New personal best!", "all 50 state flags: a perfect game");
 {
   const order = await page.evaluate(() => window.Boredism.game.order.slice());
   await page.evaluate(() => window.Boredism.mapView.focus("TX"));
@@ -1420,8 +1420,23 @@ for (const h of [844, 470]) {
   check(lay.play && lay.timerTop >= 0 && lay.answerBottom < 140 && lay.globeTop >= lay.answerBottom && lay.globeTop - lay.answerBottom < 40 && lay.globeBottom <= Math.min(lay.vh + 1, 520) && lay.globeBottom - lay.globeTop > Math.min(330, h - 200), "on a " + h + "px-tall phone screen the timer, answer box and globe all fit, the globe high enough to clear the keyboard " + JSON.stringify(lay));
 }
 await page.screenshot({ path: SHOTS + "45-default-phone.png" });
+{
+  const shown = await page.evaluate(() => getComputedStyle(document.getElementById("hideKeys")).display !== "none");
+  await page.focus("#answer");
+  await page.tap("#hideKeys"); await sleep(50);
+  const away = await page.evaluate(() => document.activeElement !== document.getElementById("answer"));
+  await page.tap("#mapBoard"); await sleep(50);
+  const stays = await page.evaluate(() => document.activeElement !== document.getElementById("answer"));
+  await page.tap("#answer"); await sleep(50);
+  const back = await page.evaluate(() => document.activeElement === document.getElementById("answer"));
+  check(shown && away && stays && back, "on a phone the hide-keyboard button puts the keyboard away until the answer box is tapped " + JSON.stringify({ shown, away, stays, back }));
+}
 await page.click("#giveUp"); await sleep(300);
 check(!(await page.evaluate(() => document.getElementById("game").hasAttribute("data-play"))), "after the game the phone page goes back to its usual layout");
+{
+  const end = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, stats: getComputedStyle(document.querySelector(".stats")).display, btn: Math.round(document.getElementById("endMenuBtn").getBoundingClientRect().right) }));
+  check(end.sw <= end.w && end.btn <= end.w && end.stats === "none", "on a phone the end screen fits the width, with no sideways scrolling " + JSON.stringify(end));
+}
 await page.setViewport({ width: 1366, height: 900 });
 await page.evaluate(() => localStorage.clear());
 }

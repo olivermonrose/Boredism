@@ -377,8 +377,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   -webkit-text-fill-color: var(--fg);
   opacity: 1;
 }
-.hint { min-height: 1.4em; margin-top: 8px; color: var(--muted); font-size: 14px; }
-.hint.warn, .hint.good { color: var(--fg); }
 
 .end-panel {
   display: grid;
@@ -388,7 +386,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
 }
 .end-panel > * { grid-column: 2; }
 .end-pct { grid-column: 1; grid-row: 1 / span 4; font-size: 56px; font-weight: 620; letter-spacing: -0.045em; line-height: .9; }
-.end-msg { font-size: 17px; margin: 0 0 4px; }
 .end-detail { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
 .end-best { font-size: 14px; margin-top: 4px; color: var(--muted); }
 .end-best.new { color: var(--fg); font-weight: 600; }
@@ -886,7 +883,6 @@ body::after {
   #game[data-play] .pause-btn { margin: 0; width: 32px; height: 32px; }
   #game[data-play] .answer-panel label { display: none; }
   #game[data-play] #answer { font-size: 22px; padding: 4px 0 6px; }
-  #game[data-play] .hint { margin-top: 2px; min-height: 1.2em; font-size: 13px; }
   /* a square board right under the answer box, so the globe sits high and
      clears the keyboard even where the page can't tell it's open */
   #game[data-play] .board { flex: 0 1 auto; min-height: 0; height: min(100%, calc(100vw - 48px)); }
@@ -899,6 +895,36 @@ body::after {
   #arcade .game-head { margin-bottom: 14px; }
   #arcade .game-head h1 { font-size: 30px; margin: 6px 0 0; }
   #arcade .game-head p { display: none; }
+}
+
+/* ---------- phones: the end screen ----------
+   One column that fits the width: the result, one line of detail, the
+   record, then the buttons. The score and timer above the globe repeat
+   what the result says, so they step aside. */
+@media (max-width: 760px) {
+  #game[data-ended] .game-head p { display: none; }
+  #game[data-ended] .game-head { margin-bottom: 14px; }
+  #game[data-ended] .stats { display: none; }
+  #game[data-ended] .controls { min-height: 0; margin-bottom: 12px; }
+  .end-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .end-pct { font-size: 40px; margin-bottom: 4px; }
+  .end-detail { font-size: 14px; }
+  .end-actions { width: 100%; margin-top: 10px; }
+  .end-actions .play-btn, .end-actions .ghost-btn { flex: 1; padding: 12px 0; }
+}
+
+/* Phones and tablets: a button at the end of the answer box puts the
+   keyboard away; tapping the box brings it back. */
+.hide-keys { display: none; }
+@media (pointer: coarse) {
+  .hide-keys {
+    display: grid; place-items: center;
+    position: absolute; right: 0; bottom: 6px;
+    width: 40px; height: 36px; padding: 0;
+    border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--fg);
+  }
+  .hide-keys svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .answer-field #answer { padding-right: 48px; }
 }
 </style>
 </head>
@@ -1044,13 +1070,11 @@ body::after {
 
           <div id="answerPanel" class="answer-panel" hidden>
             <label for="answer">Answer:</label>
-            <span class="answer-field"><input id="answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></span>
-            <div id="hint" class="hint" aria-live="polite"></div>
+            <span class="answer-field"><input id="answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"><button id="hideKeys" class="hide-keys" type="button" aria-label="Hide the keyboard" title="Hide the keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="11" rx="2"/><path d="M7 8h.01M10.5 8h.01M14 8h.01M17 8h.01M8 11.5h8M9 19l3 2.5 3-2.5"/></svg></button></span>
           </div>
 
           <div id="endPanel" class="end-panel" hidden>
             <div class="end-pct" id="endPct">You got 0%</div>
-            <div class="end-msg" id="endMsg"></div>
             <div class="end-detail" id="endDetail"></div>
             <div class="end-best" id="endBest"></div>
             <div class="end-actions">
@@ -4519,7 +4543,7 @@ body::after {
 (function (root) {
   "use strict";
 
-  var PREFIX_DELAY_MS = 300;
+  var PREFIX_DELAY_MS = 600;
   var STORE = "boredism:";
   var MENU_SPIN = 7; // degrees per second for Globeism.'s globe beside the menu
 
@@ -4551,11 +4575,6 @@ body::after {
       menuHome: null,
       spin: MENU_SPIN,
       blackout: false,
-      lines: {
-        perfect: "Perfect! You named every country on Earth.",
-        great: "Great job. That's a serious world tour.",
-        half: "Solid. More than half the world, named.",
-      },
     },
     // The 50 states, on the same globe with the rest of the world blacked
     // out (the "us-globe" class in the CSS).
@@ -4580,11 +4599,6 @@ body::after {
       spin: 0,
       blackout: true,
       css: "us-globe",
-      lines: {
-        perfect: "Perfect! You named all 50 states.",
-        great: "Great job. That's a serious road trip.",
-        half: "Solid. More than half the map, named.",
-      },
     },
   };
 
@@ -4626,7 +4640,7 @@ body::after {
   [
     "menu", "game", "brandHome", "backToMenu", "gameTitle", "gameDesc",
     "startPanel", "playBtn", "limitMin", "limitSec", "limitFields", "startBest",
-    "answerPanel", "answer", "hint", "endPanel", "endPct", "endMsg", "endDetail",
+    "answerPanel", "answer", "hideKeys", "endPanel", "endPct", "endDetail",
     "endBest", "replayBtn", "endMenuBtn", "scoreToggle", "score", "pauseBtn",
     "timerLabel", "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
@@ -4809,6 +4823,7 @@ body::after {
     game.status = status;
     // phones: while a globe game is on, the screen becomes a compact bar
     // (score, timer, answer box) over a globe that fills the rest (css)
+    if (els.game) els.game.toggleAttribute("data-ended", status === "ended");
     if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click"));
     els.answer.disabled = status === "paused";
     els.answer.readOnly = false;
@@ -5443,7 +5458,7 @@ body::after {
         mapView = new root.GeoGlobeView(boxIn(els.mapBoard), globeData(false), ITEMS, { home: quiz.home });
         mapView.onSelect = onMapSelect;
         mapView.onInteract = function () {
-          if (game.status === "playing") els.answer.focus({ preventScroll: true });
+          focusAnswer();
         };
       }
       mapView.setSelectable(cfg.selectable);
@@ -5534,7 +5549,6 @@ body::after {
     els.addMinute.hidden = true;
     els.giveUp.hidden = true;
     clearAnswer();
-    setHint("");
     els.startBest.textContent = bestText(load(qkey("best", game.mode), null));
     if (MODES[game.mode].flags) resetFlags();
     updateScore();
@@ -5555,17 +5569,16 @@ body::after {
     els.timerLabel.textContent = game.timerType === "stopwatch" ? "Stopwatch" : "Timer";
     if (game.mode === "click") {
       selectRandom();
-      setHint(clickHint());
     }
     if (game.mode === "flag") {
       startFlags();
-      setHint(words(FLAG_HINT));
     }
     game.elapsedMs = 0;
     game.lastTick = performance.now();
     game.interval = setInterval(tick, 100);
     tick();
     clearAnswer();
+    kbHidden = false;
     els.answer.focus({ preventScroll: true });
   }
 
@@ -5619,6 +5632,7 @@ body::after {
     game.lastTick = performance.now();
     els.pauseOverlay.hidden = true;
     els.pauseBtn.setAttribute("aria-label", "Pause");
+    kbHidden = false;
     els.answer.focus({ preventScroll: true });
     checkInput();
   }
@@ -5627,7 +5641,7 @@ body::after {
     if (game.status !== "playing" && game.status !== "paused") return;
     game.addedMin += 1;
     tick();
-    if (game.status === "playing") els.answer.focus({ preventScroll: true });
+    focusAnswer();
   }
 
   function endGame(reason) {
@@ -5654,8 +5668,6 @@ body::after {
     var n = game.found.size;
     var p = pct(n);
     els.endPct.textContent = "You got " + p + "%";
-    var lead = reason === "time" ? "Time's up! " : reason === "complete" ? "" : "";
-    els.endMsg.textContent = lead + message(n);
     var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {
       var left = Math.max(0, game.limitMs + game.addedMin * 60000 - game.elapsedMs);
@@ -5683,29 +5695,11 @@ body::after {
     els.replayBtn.focus({ preventScroll: true });
   }
 
-  function message(n) {
-    if (n === TOTAL) return quiz.lines.perfect;
-    var p = n / TOTAL;
-    if (p >= 0.9) return "Outstanding. Only a handful slipped away.";
-    if (p >= 0.75) return quiz.lines.great;
-    if (p >= 0.5) return quiz.lines.half;
-    if (p >= 0.25) return "Good start. Every replay gets you further.";
-    return "Some quizzes are just hard. Try again!";
-  }
-
   function updateScore() {
     var n = game.found.size;
     els.score.textContent = game.showPct ? pct(n) + "%" : n + "/" + TOTAL;
   }
 
-  function clickHint() {
-    return words("Name the highlighted {one}, or click a different one. Esc skips to a random one.");
-  }
-
-  function setHint(text, kind) {
-    els.hint.textContent = text;
-    els.hint.className = "hint" + (kind ? " " + kind : "");
-  }
 
   // ---------- answers ----------
   function clearPending() {
@@ -5726,13 +5720,11 @@ body::after {
     }
     if (game.mode === "click") {
       selectRandom();
-      setHint(byId[id].name + "! Here's another one.", "good");
     } else if (game.mode === "map") {
       mapView.focus(id);
     } else if (game.mode === "flag") {
       mapView.focus(id); // the globe turns to it, as in Default Mode
       markFlag(id);
-      setHint(byId[id].name + "!", "good");
       stepFlag(1);
     }
   }
@@ -5751,7 +5743,6 @@ body::after {
     if (game.mode === "click") {
       var sel = mapView.selected;
       if (!sel) {
-        if (text.trim()) setHint(words("Click a {one} first."), "warn");
         return;
       }
       if (!game.found.has(sel) && matcher.matchesCountry(text, sel)) accept(sel);
@@ -5830,12 +5821,11 @@ body::after {
     if (!id) return;
     if (game.found.has(id)) {
       mapView.toast(byId[id].name + " (already found)");
-      els.answer.focus({ preventScroll: true });
+      focusAnswer();
       return;
     }
     mapView.select(id);
-    setHint(words("Name the highlighted {one}."));
-    els.answer.focus({ preventScroll: true });
+    focusAnswer();
     checkInput();
   }
 
@@ -5843,7 +5833,6 @@ body::after {
   // The flags come up in a random order, fixed when the game starts. Naming
   // the one showing moves on to the next unnamed flag; Next and Previous skip
   // through the unnamed ones, and the numbered squares jump to any flag.
-  var FLAG_HINT = "Name this {one}'s flag. Esc or Next skips it.";
   var flagUrls = {};
   var flagWait = null;
   function flagUrl(id) {
@@ -6030,13 +6019,11 @@ body::after {
       e.preventDefault();
       clearAnswer();
       stepFlag(1);
-      setHint(words(FLAG_HINT));
     }
     if (e.key === "Escape" && game.mode === "click" && mapView && game.status === "playing") {
       e.preventDefault();
       clearAnswer();
       selectRandom(mapView.selected);
-      setHint(clickHint());
     }
   });
   document.querySelectorAll('input[name="timerType"]').forEach(function (r) {
@@ -6072,9 +6059,19 @@ body::after {
   function answerReady() {
     return game.status === "playing" && !els.answerPanel.hidden && !els.answer.disabled;
   }
+  // Phones: the hide-keyboard button puts the keyboard away (to see the
+  // board) until the answer box itself is tapped again.
+  var kbHidden = false;
   function focusAnswer() {
+    if (kbHidden) return;
     if (answerReady() && document.activeElement !== els.answer) els.answer.focus({ preventScroll: true });
   }
+  els.hideKeys.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+  els.hideKeys.addEventListener("click", function () {
+    kbHidden = true;
+    els.answer.blur();
+  });
+  els.answer.addEventListener("focus", function () { kbHidden = false; });
   // While playing, a letter typed anywhere lands in the answer box, even if
   // the focus had moved to a button, a toggle, the globe or the page itself.
   // (Moving the focus during keydown sends that same key to the box.)

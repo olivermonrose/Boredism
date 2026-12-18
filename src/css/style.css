@@ -368,8 +368,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   -webkit-text-fill-color: var(--fg);
   opacity: 1;
 }
-.hint { min-height: 1.4em; margin-top: 8px; color: var(--muted); font-size: 14px; }
-.hint.warn, .hint.good { color: var(--fg); }
 
 .end-panel {
   display: grid;
@@ -379,7 +377,6 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
 }
 .end-panel > * { grid-column: 2; }
 .end-pct { grid-column: 1; grid-row: 1 / span 4; font-size: 56px; font-weight: 620; letter-spacing: -0.045em; line-height: .9; }
-.end-msg { font-size: 17px; margin: 0 0 4px; }
 .end-detail { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
 .end-best { font-size: 14px; margin-top: 4px; color: var(--muted); }
 .end-best.new { color: var(--fg); font-weight: 600; }
@@ -877,7 +874,6 @@ body::after {
   #game[data-play] .pause-btn { margin: 0; width: 32px; height: 32px; }
   #game[data-play] .answer-panel label { display: none; }
   #game[data-play] #answer { font-size: 22px; padding: 4px 0 6px; }
-  #game[data-play] .hint { margin-top: 2px; min-height: 1.2em; font-size: 13px; }
   /* a square board right under the answer box, so the globe sits high and
      clears the keyboard even where the page can't tell it's open */
   #game[data-play] .board { flex: 0 1 auto; min-height: 0; height: min(100%, calc(100vw - 48px)); }
@@ -890,4 +886,34 @@ body::after {
   #arcade .game-head { margin-bottom: 14px; }
   #arcade .game-head h1 { font-size: 30px; margin: 6px 0 0; }
   #arcade .game-head p { display: none; }
+}
+
+/* ---------- phones: the end screen ----------
+   One column that fits the width: the result, one line of detail, the
+   record, then the buttons. The score and timer above the globe repeat
+   what the result says, so they step aside. */
+@media (max-width: 760px) {
+  #game[data-ended] .game-head p { display: none; }
+  #game[data-ended] .game-head { margin-bottom: 14px; }
+  #game[data-ended] .stats { display: none; }
+  #game[data-ended] .controls { min-height: 0; margin-bottom: 12px; }
+  .end-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .end-pct { font-size: 40px; margin-bottom: 4px; }
+  .end-detail { font-size: 14px; }
+  .end-actions { width: 100%; margin-top: 10px; }
+  .end-actions .play-btn, .end-actions .ghost-btn { flex: 1; padding: 12px 0; }
+}
+
+/* Phones and tablets: a button at the end of the answer box puts the
+   keyboard away; tapping the box brings it back. */
+.hide-keys { display: none; }
+@media (pointer: coarse) {
+  .hide-keys {
+    display: grid; place-items: center;
+    position: absolute; right: 0; bottom: 6px;
+    width: 40px; height: 36px; padding: 0;
+    border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--fg);
+  }
+  .hide-keys svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .answer-field #answer { padding-right: 48px; }
 }

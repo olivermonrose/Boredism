@@ -39,7 +39,7 @@ Both games are black and white with the same e-paper look, and keep their best r
 
 ## Phones
 
-While Default or Location Mode is running on a phone, the game fills the visible screen (the part above the keyboard when it's open): score, pause and timer in a slim row, the answer box under them, and the globe taking the rest. The desktop layout doesn't change.
+While Default or Location Mode is running on a phone, the game fills the visible screen (the part above the keyboard when it's open): score, pause and timer in a slim row, the answer box under them, and the globe taking the rest. The desktop layout doesn't change. On phones and tablets a button at the end of the answer box hides the keyboard (handy in Blind Mode) until you tap the box again, and the end screen is a single column that fits the width.
 
 ## Play
 
@@ -50,7 +50,7 @@ Open `dist/boredism.html` in any browser. It is one self-contained file and work
 - Answers count the instant they match. There is no Enter key.
 - Case, accents, punctuation, `&` vs `and`, hyphens and a leading "the" don't matter.
 - Shortcuts like `dprk`, `burma`, `drc`, `uae`, `usa`, `uk`, `holy see`, `swaziland` are accepted. The full list lives in `src/data/countries.js` (`alt`).
-- When a name is also the start of a longer one (`uk` / `ukraine`, `niger` / `nigeria`), the game waits 300 ms so you can keep typing.
+- When a name is also the start of a longer one (`uk` / `ukraine`, `niger` / `nigeria`), the game waits 600 ms so you can keep typing.
 
 ## Timer
 

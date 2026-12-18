@@ -7,7 +7,7 @@
 (function (root) {
   "use strict";
 
-  var PREFIX_DELAY_MS = 300;
+  var PREFIX_DELAY_MS = 600;
   var STORE = "boredism:";
   var MENU_SPIN = 7; // degrees per second for Globeism.'s globe beside the menu
 
@@ -39,11 +39,6 @@
       menuHome: null,
       spin: MENU_SPIN,
       blackout: false,
-      lines: {
-        perfect: "Perfect! You named every country on Earth.",
-        great: "Great job. That's a serious world tour.",
-        half: "Solid. More than half the world, named.",
-      },
     },
     // The 50 states, on the same globe with the rest of the world blacked
     // out (the "us-globe" class in the CSS).
@@ -68,11 +63,6 @@
       spin: 0,
       blackout: true,
       css: "us-globe",
-      lines: {
-        perfect: "Perfect! You named all 50 states.",
-        great: "Great job. That's a serious road trip.",
-        half: "Solid. More than half the map, named.",
-      },
     },
   };
 
@@ -114,7 +104,7 @@
   [
     "menu", "game", "brandHome", "backToMenu", "gameTitle", "gameDesc",
     "startPanel", "playBtn", "limitMin", "limitSec", "limitFields", "startBest",
-    "answerPanel", "answer", "hint", "endPanel", "endPct", "endMsg", "endDetail",
+    "answerPanel", "answer", "hideKeys", "endPanel", "endPct", "endDetail",
     "endBest", "replayBtn", "endMenuBtn", "scoreToggle", "score", "pauseBtn",
     "timerLabel", "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
@@ -297,6 +287,7 @@
     game.status = status;
     // phones: while a globe game is on, the screen becomes a compact bar
     // (score, timer, answer box) over a globe that fills the rest (css)
+    if (els.game) els.game.toggleAttribute("data-ended", status === "ended");
     if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click"));
     els.answer.disabled = status === "paused";
     els.answer.readOnly = false;
@@ -931,7 +922,7 @@
         mapView = new root.GeoGlobeView(boxIn(els.mapBoard), globeData(false), ITEMS, { home: quiz.home });
         mapView.onSelect = onMapSelect;
         mapView.onInteract = function () {
-          if (game.status === "playing") els.answer.focus({ preventScroll: true });
+          focusAnswer();
         };
       }
       mapView.setSelectable(cfg.selectable);
@@ -1022,7 +1013,6 @@
     els.addMinute.hidden = true;
     els.giveUp.hidden = true;
     clearAnswer();
-    setHint("");
     els.startBest.textContent = bestText(load(qkey("best", game.mode), null));
     if (MODES[game.mode].flags) resetFlags();
     updateScore();
@@ -1043,17 +1033,16 @@
     els.timerLabel.textContent = game.timerType === "stopwatch" ? "Stopwatch" : "Timer";
     if (game.mode === "click") {
       selectRandom();
-      setHint(clickHint());
     }
     if (game.mode === "flag") {
       startFlags();
-      setHint(words(FLAG_HINT));
     }
     game.elapsedMs = 0;
     game.lastTick = performance.now();
     game.interval = setInterval(tick, 100);
     tick();
     clearAnswer();
+    kbHidden = false;
     els.answer.focus({ preventScroll: true });
   }
 
@@ -1107,6 +1096,7 @@
     game.lastTick = performance.now();
     els.pauseOverlay.hidden = true;
     els.pauseBtn.setAttribute("aria-label", "Pause");
+    kbHidden = false;
     els.answer.focus({ preventScroll: true });
     checkInput();
   }
@@ -1115,7 +1105,7 @@
     if (game.status !== "playing" && game.status !== "paused") return;
     game.addedMin += 1;
     tick();
-    if (game.status === "playing") els.answer.focus({ preventScroll: true });
+    focusAnswer();
   }
 
   function endGame(reason) {
@@ -1142,8 +1132,6 @@
     var n = game.found.size;
     var p = pct(n);
     els.endPct.textContent = "You got " + p + "%";
-    var lead = reason === "time" ? "Time's up! " : reason === "complete" ? "" : "";
-    els.endMsg.textContent = lead + message(n);
     var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {
       var left = Math.max(0, game.limitMs + game.addedMin * 60000 - game.elapsedMs);
@@ -1171,29 +1159,11 @@
     els.replayBtn.focus({ preventScroll: true });
   }
 
-  function message(n) {
-    if (n === TOTAL) return quiz.lines.perfect;
-    var p = n / TOTAL;
-    if (p >= 0.9) return "Outstanding. Only a handful slipped away.";
-    if (p >= 0.75) return quiz.lines.great;
-    if (p >= 0.5) return quiz.lines.half;
-    if (p >= 0.25) return "Good start. Every replay gets you further.";
-    return "Some quizzes are just hard. Try again!";
-  }
-
   function updateScore() {
     var n = game.found.size;
     els.score.textContent = game.showPct ? pct(n) + "%" : n + "/" + TOTAL;
   }
 
-  function clickHint() {
-    return words("Name the highlighted {one}, or click a different one. Esc skips to a random one.");
-  }
-
-  function setHint(text, kind) {
-    els.hint.textContent = text;
-    els.hint.className = "hint" + (kind ? " " + kind : "");
-  }
 
   // ---------- answers ----------
   function clearPending() {
@@ -1214,13 +1184,11 @@
     }
     if (game.mode === "click") {
       selectRandom();
-      setHint(byId[id].name + "! Here's another one.", "good");
     } else if (game.mode === "map") {
       mapView.focus(id);
     } else if (game.mode === "flag") {
       mapView.focus(id); // the globe turns to it, as in Default Mode
       markFlag(id);
-      setHint(byId[id].name + "!", "good");
       stepFlag(1);
     }
   }
@@ -1239,7 +1207,6 @@
     if (game.mode === "click") {
       var sel = mapView.selected;
       if (!sel) {
-        if (text.trim()) setHint(words("Click a {one} first."), "warn");
         return;
       }
       if (!game.found.has(sel) && matcher.matchesCountry(text, sel)) accept(sel);
@@ -1318,12 +1285,11 @@
     if (!id) return;
     if (game.found.has(id)) {
       mapView.toast(byId[id].name + " (already found)");
-      els.answer.focus({ preventScroll: true });
+      focusAnswer();
       return;
     }
     mapView.select(id);
-    setHint(words("Name the highlighted {one}."));
-    els.answer.focus({ preventScroll: true });
+    focusAnswer();
     checkInput();
   }
 
@@ -1331,7 +1297,6 @@
   // The flags come up in a random order, fixed when the game starts. Naming
   // the one showing moves on to the next unnamed flag; Next and Previous skip
   // through the unnamed ones, and the numbered squares jump to any flag.
-  var FLAG_HINT = "Name this {one}'s flag. Esc or Next skips it.";
   var flagUrls = {};
   var flagWait = null;
   function flagUrl(id) {
@@ -1518,13 +1483,11 @@
       e.preventDefault();
       clearAnswer();
       stepFlag(1);
-      setHint(words(FLAG_HINT));
     }
     if (e.key === "Escape" && game.mode === "click" && mapView && game.status === "playing") {
       e.preventDefault();
       clearAnswer();
       selectRandom(mapView.selected);
-      setHint(clickHint());
     }
   });
   document.querySelectorAll('input[name="timerType"]').forEach(function (r) {
@@ -1560,9 +1523,19 @@
   function answerReady() {
     return game.status === "playing" && !els.answerPanel.hidden && !els.answer.disabled;
   }
+  // Phones: the hide-keyboard button puts the keyboard away (to see the
+  // board) until the answer box itself is tapped again.
+  var kbHidden = false;
   function focusAnswer() {
+    if (kbHidden) return;
     if (answerReady() && document.activeElement !== els.answer) els.answer.focus({ preventScroll: true });
   }
+  els.hideKeys.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+  els.hideKeys.addEventListener("click", function () {
+    kbHidden = true;
+    els.answer.blur();
+  });
+  els.answer.addEventListener("focus", function () { kbHidden = false; });
   // While playing, a letter typed anywhere lands in the answer box, even if
   // the focus had moved to a button, a toggle, the globe or the page itself.
   // (Moving the focus during keydown sends that same key to the box.)
