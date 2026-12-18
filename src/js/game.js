@@ -120,7 +120,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "flagPanel", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
+    "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
   // The quiz being played, and its answers, globes and list. Each quiz keeps
@@ -1186,6 +1186,41 @@
     }
     return flagUrls[id];
   }
+  // Each flag's shape (width / height, from its viewBox) and the boxes that
+  // hide a written name (tools/flag-masks.json), drawn over it in an SVG
+  // whose units run 0..1000 across the flag.
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function flagRatio(id) {
+    var m = /<svg\b[^>]*viewBox="([^"]+)"/.exec(root.GEO_FLAGS[quiz.flags][id]);
+    var vb = m ? m[1].trim().split(/[\s,]+/).map(Number) : [0, 0, 3, 2];
+    return vb[2] / vb[3];
+  }
+  function drawMask(id, ratio) {
+    var svg = els.flagMask, h = 1000 / ratio;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    svg.setAttribute("viewBox", "0 0 1000 " + h);
+    var all = root.GEO_FLAGS.masks || {};
+    ((all[quiz.flags] || {})[id] || []).forEach(function (m) {
+      var el;
+      if (m.e) {
+        el = document.createElementNS(SVGNS, "ellipse");
+        el.setAttribute("cx", m.e[0] * 1000); el.setAttribute("cy", m.e[1] * h);
+        el.setAttribute("rx", m.e[2] * 1000); el.setAttribute("ry", m.e[3] * h);
+        el.setAttribute("fill", "none"); el.setAttribute("stroke", m.c);
+        el.setAttribute("stroke-width", m.e[4] * 1000);
+      } else if (m.p) {
+        el = document.createElementNS(SVGNS, "polygon");
+        el.setAttribute("points", m.p.map(function (v, j) { return j % 2 ? v * h : v * 1000; }).join(" "));
+        el.setAttribute("fill", m.c);
+      } else {
+        el = document.createElementNS(SVGNS, "rect");
+        el.setAttribute("x", m.r[0] * 1000); el.setAttribute("y", m.r[1] * h);
+        el.setAttribute("width", m.r[2] * 1000); el.setAttribute("height", m.r[3] * h);
+        el.setAttribute("fill", m.c);
+      }
+      svg.appendChild(el);
+    });
+  }
   function shuffled(list) {
     var a = list.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -1202,6 +1237,7 @@
     els.flagImg.removeAttribute("src");
     els.flagImg.alt = "";
     els.flagImg.hidden = true;
+    els.flagBox.hidden = true;
     els.flagName.textContent = "";
     els.flagCount.textContent = TOTAL + " flags, in a new order every game";
     els.flagPrev.disabled = els.flagNext.disabled = true;
@@ -1220,6 +1256,7 @@
     });
     els.flagStrip.hidden = false;
     els.flagImg.hidden = false;
+    els.flagBox.hidden = false;
     els.flagPrev.disabled = els.flagNext.disabled = false;
     showFlag(0);
   }
@@ -1230,7 +1267,10 @@
     var id = game.order[game.cursor];
     var named = game.found.has(id);
     var over = game.status === "ended";
+    var ratio = flagRatio(id);
+    els.flagBox.style.setProperty("--ratio", ratio);
     els.flagImg.src = flagUrl(id);
+    drawMask(id, ratio);
     // the name would give it away, so it's only there once it's been named
     els.flagImg.alt = named || over ? "Flag of " + byId[id].name : "Flag " + (game.cursor + 1);
     els.flagCount.textContent = "Flag " + (game.cursor + 1) + " of " + n;

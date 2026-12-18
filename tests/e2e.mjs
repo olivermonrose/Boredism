@@ -1157,7 +1157,7 @@ const flagState = () => page.evaluate(() => {
   return {
     order: B.game.order.slice(), cursor: B.game.cursor, cur: B.game.order[B.game.cursor],
     count: document.getElementById("flagCount").textContent, name: document.getElementById("flagName").textContent,
-    src: img.getAttribute("src") || "", alt: img.alt, shown: !img.hidden, opacity: getComputedStyle(img).opacity,
+    src: img.getAttribute("src") || "", alt: img.alt, shown: !img.hidden, opacity: getComputedStyle(document.getElementById("flagBox")).opacity,
     strip: !document.getElementById("flagStrip").hidden, named: document.querySelectorAll(".flag-cell.named").length,
     missed: document.querySelectorAll(".flag-cell.missed").length,
   };
@@ -1222,6 +1222,19 @@ await play("flag", { quiz: "americanism" });
 let fa = await flagState();
 check(fa.order.length === 50 && (await text("#score")) === "0/50" && (await text("#gameDesc")).startsWith("Name each state's flag."), "Americanism.'s Flag Mode deals the 50 state flags");
 check(await page.evaluate(() => window.Boredism.mapView.home && window.Boredism.mapView.k > 1.2), "with the globe on the U.S.");
+// Montana's flag: the word MONTANA is covered by a navy box over the flag
+const mtFlag = await page.evaluate(() => {
+  const B = window.Boredism, i = B.game.order.indexOf("MT");
+  document.querySelectorAll("#flagStrip .flag-cell")[i].click();
+  const box = document.getElementById("flagBox").getBoundingClientRect(), img = document.getElementById("flagImg").getBoundingClientRect();
+  const mask = document.getElementById("flagMask"), r = mask.querySelector("rect");
+  return { n: mask.children.length, fill: r && r.getAttribute("fill"), w: Math.round(box.width), h: Math.round(box.height), iw: Math.round(img.width), ih: Math.round(img.height), mw: Math.round(mask.getBoundingClientRect().width) };
+});
+{ const mt = mtFlag; check(mt.n === 1 && /^#0/.test(mt.fill) && mt.w === mt.iw && mt.h === mt.ih && mt.mw === mt.w && Math.abs(mt.w / mt.h - 1.5) < 0.03, "Montana's name is masked, the mask lies exactly on the flag " + JSON.stringify(mt)); }
+await page.screenshot({ path: SHOTS + "31-flag-mask.png" });
+const ut = await page.evaluate(() => { const B = window.Boredism; document.querySelectorAll("#flagStrip .flag-cell")[B.game.order.indexOf("UT")].click(); return document.getElementById("flagMask").children.length; });
+check(ut === 0, "Utah shows its current flag, with nothing to cover");
+await page.evaluate(() => document.querySelectorAll("#flagStrip .flag-cell")[0].click());
 for (let k = 0; k < 50; k++) {
   const cur = await page.evaluate(() => window.Boredism.game.order[window.Boredism.game.cursor]);
   const nm = await flagNameOf(cur);
