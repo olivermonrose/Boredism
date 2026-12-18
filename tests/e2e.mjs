@@ -119,6 +119,20 @@ await fresh();
 check((await page.$$(".card[data-mode]")).length === 3, "menu shows three modes");
 check(!(await page.content()).toLowerCase().includes("coming soon"), "no 'coming soon'");
 check((await page.title()) === "Boredism" && (await text(".wordmark")) === "Boredism", "the game is called Boredism");
+const mark = await page.evaluate(() => {
+  const svg = document.querySelector(".logo"), r = svg.querySelector("rect"), t = svg.querySelector("path"), c = svg.querySelector("circle");
+  const x = +r.getAttribute("x"), y = +r.getAttribute("y"), w = +r.getAttribute("width"), h = +r.getAttribute("height");
+  const n = t.getAttribute("d").match(/-?[\d.]+/g).map(Number); // apex x y, right x y, left x
+  const pts = [[n[0], n[1]], [n[2], n[3]], [n[4], n[3]]];
+  const onEdge = pts.every(([px, py]) => Math.abs(py - y) < 1e-6 || Math.abs(py - (y + h)) < 1e-6) && Math.abs(pts[0][1] - y) < 1e-6 &&
+    Math.abs(pts[1][0] - (x + w)) < 1e-6 && Math.abs(pts[2][0] - x) < 1e-6;
+  // the globe touches all three sides of the triangle (its incircle)
+  const cx = +c.getAttribute("cx"), cy = +c.getAttribute("cy"), cr = +c.getAttribute("r");
+  const dist = ([ax, ay], [bx, by]) => Math.abs((by - ay) * cx - (bx - ax) * cy + bx * ay - by * ax) / Math.hypot(by - ay, bx - ax);
+  const inscribed = [dist(pts[0], pts[1]), dist(pts[1], pts[2]), dist(pts[2], pts[0])].every((d) => Math.abs(d - cr) < 0.01);
+  return { onEdge, inscribed, size: svg.getBoundingClientRect().width };
+});
+check(mark.onEdge && mark.inscribed && mark.size === 30, "the logo's triangle tips touch the square and the globe sits inside the triangle touching each side " + JSON.stringify(mark));
 check((await page.content()).indexOf("Sporcle") === -1, "no Sporcle branding in the page");
 check(!(await page.evaluate(() => document.body.innerText)).includes("193 UN"), "no note under the menu cards");
 const menuText = await page.evaluate(() => ({
@@ -671,6 +685,108 @@ await page.click("#endMenuBtn");
 const record = await page.evaluate(() => [document.querySelector('[data-best="map"] .record-score').textContent, document.querySelector('[data-best="map"] .record-date').textContent]);
 const today = await page.evaluate(() => new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }));
 check(record[0].startsWith("197/197 in ") && record[1] === "Personal best, " + today, "menu shows the personal best with the date it was set: " + JSON.stringify(record));
+
+// ---------------------------------------------------------------- typing
+// Oliver hit this twice: the answer box took no typing at all. One cause was
+// a pause (or the app being hidden, which pauses) followed by a trip to the
+// menu, which left the box disabled for every later game.
+console.log("Typing always reaches the answer box");
+await fresh();
+const boxState = () => page.evaluate(() => ({ v: answer.value, dis: answer.disabled, ro: answer.readOnly, focus: document.activeElement === answer }));
+for (const [mode, how] of [["map", "#backToMenu"], ["list", "#brandHome"], ["click", "#backToMenu"]]) {
+  await play(mode);
+  await page.click("#pauseBtn");
+  await page.click(how);
+  check(!(await page.$eval("#answer", (e) => e.disabled)), `the box isn't left locked on the menu after a pause (${mode})`);
+  await play(mode);
+  await page.keyboard.type("zzq");
+  const b = await boxState();
+  check(b.v === "zzq" && !b.dis && !b.ro && b.focus, `pause, then the menu, then a new game: typing works (${mode}) ` + JSON.stringify(b));
+  await page.click("#giveUp");
+  await page.click("#endMenuBtn");
+}
+// the app being hidden pauses the game by itself
+await play("map");
+await page.evaluate(() => {
+  Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+  document.dispatchEvent(new Event("visibilitychange"));
+  delete document.hidden;
+});
+check(await page.evaluate(() => window.Boredism.game.status === "paused"), "hiding the app pauses the game");
+await page.click("#brandHome");
+await play("map");
+await page.keyboard.type("zzq");
+check((await boxState()).v === "zzq", "after an automatic pause and a trip to the menu, typing still works");
+await clearBox();
+// focus wanders off the box: clicks and keyboard focus elsewhere
+const typedAfter = async (what, act) => {
+  await clearBox();
+  await act();
+  await page.keyboard.type("zzq");
+  const b = await boxState();
+  check(b.v === "zzq" && b.focus, `typing after ${what} lands in the box ` + JSON.stringify(b));
+};
+await typedAfter("clicking Dark", () => page.click('#lookSwitch button[data-look="slate"]'));
+await typedAfter("clicking Light", () => page.click('#lookSwitch button[data-look="paper"]'));
+await typedAfter("clicking a zoom button", () => page.click(".zoom-controls button"));
+await typedAfter("clicking the Labels switch", async () => { await page.click("#toggleLabels"); await page.click("#toggleLabels"); });
+await typedAfter("clicking the score", async () => { await page.click("#scoreToggle"); await page.click("#scoreToggle"); });
+await typedAfter("clicking a blank bit of the page", () => page.click("#gameTitle"));
+await typedAfter("the focus moving to a button", () => page.$eval("#giveUp", (e) => e.focus()));
+await typedAfter("the focus being nowhere", () => page.evaluate(() => document.activeElement.blur()));
+await page.$eval("#giveUp", (e) => e.focus());
+await page.keyboard.press("Backspace");
+check((await boxState()).v === "zz" && (await boxState()).focus, "Backspace from elsewhere edits the box");
+await page.keyboard.down("Meta"); await page.keyboard.press("a"); await page.keyboard.up("Meta");
+await page.$eval("#giveUp", (e) => e.focus());
+await page.keyboard.down("Control"); await page.keyboard.press("c"); await page.keyboard.up("Control");
+check(await page.evaluate(() => document.activeElement.id === "giveUp"), "shortcuts like Ctrl+C don't pull the focus");
+await page.focus("#answer");
+
+// the blinking caret
+console.log("The blinking caret");
+await clearBox();
+await page.keyboard.type("Bosnia and Herz");
+const caretAt = () => page.evaluate(() => {
+  const c = document.querySelector(".caret"), cs = getComputedStyle(c), ics = getComputedStyle(answer);
+  const m = document.createElement("span");
+  ["fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing"].forEach((k) => { m.style[k] = ics[k]; });
+  m.style.position = "absolute"; m.style.whiteSpace = "pre";
+  m.textContent = answer.value.slice(0, answer.selectionStart);
+  document.body.appendChild(m);
+  const end = answer.getBoundingClientRect().left + parseFloat(ics.paddingLeft) + m.getBoundingClientRect().width;
+  m.remove();
+  const r = c.getBoundingClientRect(), a = answer.getBoundingClientRect();
+  return { shown: cs.display !== "none" && r.width >= 2 && r.height > 20, blink: cs.animationName, x: r.left, end, inBox: r.top >= a.top && r.bottom <= a.bottom,
+    ink: cs.backgroundColor === getComputedStyle(answer).color, native: ics.caretColor };
+});
+let ca = await caretAt();
+check(ca.shown && ca.inBox && ca.ink, "a solid ink caret shows in the box while you can type " + JSON.stringify(ca));
+check(Math.abs(ca.x - ca.end) <= 3, "the caret sits right after the last letter " + JSON.stringify([ca.x, ca.end]));
+await sleep(700);
+check((await caretAt()).blink === "caret-blink", "the caret blinks once you stop typing");
+check(ca.native === "rgba(0, 0, 0, 0)", "the browser's thin caret is replaced, not doubled");
+for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+ca = await caretAt();
+check(Math.abs(ca.x - ca.end) <= 3 && ca.x < (await page.$eval("#answer", (e) => e.getBoundingClientRect().left + 200)), "the caret follows the arrow keys " + JSON.stringify([ca.x, ca.end]));
+await clearBox();
+await page.keyboard.type("germany");
+ca = await caretAt();
+check((await val("#answer")) === "" && ca.shown && Math.abs(ca.x - ca.end) <= 3, "after a right answer the caret goes back to the start of the empty box " + JSON.stringify([ca.x, ca.end]));
+await page.click('#lookSwitch button[data-look="slate"]');
+ca = await caretAt();
+check(ca.shown && ca.ink, "the caret is ink on the dark look too " + JSON.stringify(ca));
+await page.click('#lookSwitch button[data-look="paper"]');
+await page.click("#pauseBtn");
+check(!(await caretAt()).shown, "no caret while paused");
+await page.click("#resumeBtn");
+check((await caretAt()).shown, "the caret comes back on resume");
+await page.evaluate(() => answer.blur());
+check(!(await caretAt()).shown, "no caret when the box isn't taking typing");
+await page.click("#giveUp");
+check(!(await caretAt()).shown, "no caret after the game ends");
+await page.click("#endMenuBtn");
+await page.evaluate(() => localStorage.clear());
 
 check(errors.length === 0, "no JavaScript errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 await browser.close();

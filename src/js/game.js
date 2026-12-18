@@ -55,6 +55,7 @@
   var mapView = null;
   var listView = null;
   var menuGlobe = null;
+  var caret = null; // the blinking caret in the answer box
 
   var game = {
     mode: null,
@@ -137,11 +138,27 @@
     el.appendChild(sub);
   }
 
+  // ---------- game status ----------
+  // Every status change goes through here, so the answer box can't be left
+  // locked: it is only ever disabled while the game is paused (a pause, then
+  // a trip to the menu used to leave it disabled for every later game).
+  function setStatus(status) {
+    game.status = status;
+    els.answer.disabled = status === "paused";
+    els.answer.readOnly = false;
+    if (caret) caret.update();
+  }
+
+  function clearAnswer() {
+    els.answer.value = "";
+    if (caret) caret.update();
+  }
+
   // ---------- screens ----------
   function showMenu() {
     stopTimer();
     clearPending();
-    game.status = "menu";
+    setStatus("menu");
     game.mode = null;
     els.menu.hidden = false;
     els.game.hidden = true;
@@ -269,7 +286,7 @@
   function resetGame() {
     stopTimer();
     clearPending();
-    game.status = "ready";
+    setStatus("ready");
     game.found = new Set();
     game.addedMin = 0;
     game.elapsedMs = 0;
@@ -282,7 +299,7 @@
     els.pauseBtn.hidden = true;
     els.addMinute.hidden = true;
     els.giveUp.hidden = true;
-    els.answer.value = "";
+    clearAnswer();
     setHint("");
     els.startBest.textContent = bestText(load("best:" + game.mode, null));
     updateScore();
@@ -294,7 +311,7 @@
     var st = readTimerSettings();
     save("timer:" + game.mode, st);
     setTimerSettings(st.type, st.limitMs);
-    game.status = "playing";
+    setStatus("playing");
     els.startPanel.hidden = true;
     els.answerPanel.hidden = false;
     els.pauseBtn.hidden = false;
@@ -309,7 +326,7 @@
     game.lastTick = performance.now();
     game.interval = setInterval(tick, 100);
     tick();
-    els.answer.value = "";
+    clearAnswer();
     els.answer.focus({ preventScroll: true });
   }
 
@@ -351,19 +368,17 @@
     if (game.status !== "playing") return;
     tick();
     clearPending();
-    game.status = "paused";
+    setStatus("paused");
     els.pauseOverlay.hidden = false;
-    els.answer.disabled = true;
     els.pauseBtn.setAttribute("aria-label", "Resume");
     els.resumeBtn.focus({ preventScroll: true });
   }
 
   function resumeGame() {
     if (game.status !== "paused") return;
-    game.status = "playing";
+    setStatus("playing");
     game.lastTick = performance.now();
     els.pauseOverlay.hidden = true;
-    els.answer.disabled = false;
     els.pauseBtn.setAttribute("aria-label", "Pause");
     els.answer.focus({ preventScroll: true });
     checkInput();
@@ -379,12 +394,11 @@
   function endGame(reason) {
     if (game.status === "ended") return;
     advanceClock();
-    game.status = "ended";
+    setStatus("ended");
     stopTimer();
     clearPending();
     if (game.timerType === "countdown" && timeLeft() < 0) game.elapsedMs = game.limitMs + game.addedMin * 60000;
     renderClock();
-    els.answer.disabled = false;
     els.answerPanel.hidden = true;
     els.pauseBtn.hidden = true;
     els.addMinute.hidden = true;
@@ -459,7 +473,7 @@
     clearPending();
     if (game.found.has(id)) return;
     game.found.add(id);
-    els.answer.value = "";
+    clearAnswer();
     view().reveal(id);
     updateScore();
     if (game.found.size === TOTAL) {
@@ -587,7 +601,7 @@
     if (e.key === "Enter") e.preventDefault(); // Enter does nothing
     if (e.key === "Escape" && game.mode === "click" && mapView && game.status === "playing") {
       e.preventDefault();
-      els.answer.value = "";
+      clearAnswer();
       selectRandom(mapView.selected);
       setHint(CLICK_HINT);
     }
@@ -615,6 +629,36 @@
   });
   els.toggleLabels.checked = load("labels", true);
   els.toggleLocations.checked = load("locations", true);
+
+  // ---------- typing always reaches the answer box ----------
+  function isTextField(el) {
+    if (!el || !el.tagName) return false;
+    if (el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "SELECT") return true;
+    return el.tagName === "INPUT" && !/^(button|checkbox|radio|range|color|file|submit|reset|image)$/i.test(el.type);
+  }
+  function answerReady() {
+    return game.status === "playing" && !els.answerPanel.hidden && !els.answer.disabled;
+  }
+  function focusAnswer() {
+    if (answerReady() && document.activeElement !== els.answer) els.answer.focus({ preventScroll: true });
+  }
+  // While playing, a letter typed anywhere lands in the answer box, even if
+  // the focus had moved to a button, a toggle, the globe or the page itself.
+  // (Moving the focus during keydown sends that same key to the box.)
+  document.addEventListener("keydown", function (e) {
+    if (e.target === els.answer || isTextField(e.target) || !answerReady()) return;
+    if (e.metaKey || (e.ctrlKey && !e.altKey)) return; // shortcuts, but not AltGr letters
+    if (e.key.length === 1 || e.key === "Backspace" || e.key === "Delete") focusAnswer();
+  }, true);
+  // A click on anything that isn't a text field (a button, a toggle, a blank
+  // bit of the page) hands the focus back, so the caret never goes missing.
+  // Keyboard presses of buttons (detail 0) are left alone for Tab users.
+  document.addEventListener("click", function (e) {
+    if (e.detail > 0 && !isTextField(e.target)) focusAnswer();
+  });
+  // Coming back to the window or app puts the focus back in the box too.
+  root.addEventListener("focus", focusAnswer);
+  if (root.GeoCaret) caret = new root.GeoCaret.Caret(els.answer);
 
   // Pause when the tab is hidden so the clock doesn't run away.
   document.addEventListener("visibilitychange", function () {

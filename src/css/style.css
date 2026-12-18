@@ -143,7 +143,7 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
   padding: 0;
   cursor: pointer;
 }
-.logo { width: 26px; height: 26px; flex: none; }
+.logo { width: 30px; height: 30px; flex: none; }
 .logo * { stroke: var(--fg); }
 .wordmark { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
 .look-switch {
@@ -309,6 +309,27 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   border-radius: 0;
   outline: none;
   background: transparent;
+}
+/* The answer box gets a traditional blinking caret (js/caret.js). The
+   browser's own caret is hidden only once that has set itself up. */
+.answer-field { position: relative; display: block; }
+.answer-field.has-caret #answer { caret-color: transparent; }
+.caret {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  background: var(--fg);
+  pointer-events: none;
+}
+.caret.on { display: block; }
+.caret.blink { animation: caret-blink 1.06s steps(1, end) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+/* What you type is always drawn in ink, whatever the page around it does. */
+#answer, #answer:disabled {
+  color: var(--fg);
+  -webkit-text-fill-color: var(--fg);
+  opacity: 1;
 }
 .hint { min-height: 1.4em; margin-top: 8px; color: var(--muted); font-size: 14px; }
 .hint.warn, .hint.good { color: var(--fg); }

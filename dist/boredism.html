@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boredism</title>
   <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A country-naming trivia game with typing answers, shortcuts and personal bests.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231c1c1a'/%3E%3Cg fill='none' stroke='%23ebe9e3' stroke-width='1.9' stroke-linejoin='round'%3E%3Cpath d='M16 5.2 28 26H4Z'/%3E%3Ccircle cx='16' cy='19.1' r='4.6'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <style>
 /* Boredism: an e-paper look. Bold Helvetica (a bundled clone), soft ink on
    off-white paper with a fine grain, and grey printed as dots. Two versions,
@@ -152,7 +152,7 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
   padding: 0;
   cursor: pointer;
 }
-.logo { width: 26px; height: 26px; flex: none; }
+.logo { width: 30px; height: 30px; flex: none; }
 .logo * { stroke: var(--fg); }
 .wordmark { font-size: 19px; font-weight: 650; letter-spacing: -0.01em; }
 .look-switch {
@@ -318,6 +318,27 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   border-radius: 0;
   outline: none;
   background: transparent;
+}
+/* The answer box gets a traditional blinking caret (js/caret.js). The
+   browser's own caret is hidden only once that has set itself up. */
+.answer-field { position: relative; display: block; }
+.answer-field.has-caret #answer { caret-color: transparent; }
+.caret {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  background: var(--fg);
+  pointer-events: none;
+}
+.caret.on { display: block; }
+.caret.blink { animation: caret-blink 1.06s steps(1, end) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+/* What you type is always drawn in ink, whatever the page around it does. */
+#answer, #answer:disabled {
+  color: var(--fg);
+  -webkit-text-fill-color: var(--fg);
+  opacity: 1;
 }
 .hint { min-height: 1.4em; margin-top: 8px; color: var(--muted); font-size: 14px; }
 .hint.warn, .hint.good { color: var(--fg); }
@@ -627,12 +648,14 @@ body::after {
   <header class="topbar">
     <button class="brand" id="brandHome" type="button" aria-label="Boredism, back to menu">
       <!-- the mark: a globe inside a triangle inside a square -->
-      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.3" stroke-linejoin="round">
-        <rect x="1.15" y="1.15" width="21.7" height="21.7" rx="1"/>
-        <path d="M12 4.2 21 19.8H3Z"/>
-        <circle cx="12" cy="14.6" r="3.7"/>
-        <path d="M12 10.9c-1.5 1.2-1.5 6.2 0 7.4M12 10.9c1.5 1.2 1.5 6.2 0 7.4M8.3 14.6h7.4" stroke-width="1"/>
-      </svg>
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.5">
+          <!-- the triangle's three tips touch the square, and the globe sits
+               inside the triangle touching all three sides -->
+          <rect x=".75" y=".75" width="22.5" height="22.5"/>
+          <path d="M12 .75 23.25 23.25H.75Z" stroke-linejoin="round"/>
+          <circle cx="12" cy="16.297" r="6.953"/>
+          <path d="M12 9.344c-2.816 2.253-2.816 11.653 0 13.906M12 9.344c2.816 2.253 2.816 11.653 0 13.906M5.047 16.297h13.906" stroke-width="1.1"/>
+        </svg>
       <span class="wordmark">Boredism</span>
     </button>
     <div class="look-switch" id="lookSwitch" role="group" aria-label="Light or dark">
@@ -695,7 +718,7 @@ body::after {
 
           <div id="answerPanel" class="answer-panel" hidden>
             <label for="answer">Answer:</label>
-            <input id="answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+            <span class="answer-field"><input id="answer" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></span>
             <div id="hint" class="hint" aria-live="polite"></div>
           </div>
 
@@ -2493,6 +2516,98 @@ body::after {
 
 </script>
   <script>
+// A traditional blinking caret for a text box: a solid ink bar after the
+// character the cursor is on. It stays solid while you type and blinks once
+// you stop, like the caret in a terminal or a word processor. It stands in
+// for the browser's own hairline caret, which is easy to lose at a glance.
+//
+// The box must sit in a positioned wrapper; the bar is added to it. The
+// wrapper only gets "has-caret" (which hides the browser's caret) once this
+// has set itself up, so if anything here fails the browser's caret stays.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.GeoCaret = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var CARET_W = 2; // px, the same weight as the box's underline
+
+  function Caret(input) {
+    this.input = input;
+    this.wrap = input.parentNode;
+    this.el = document.createElement("span");
+    this.el.className = "caret";
+    this.el.setAttribute("aria-hidden", "true");
+    this.wrap.appendChild(this.el);
+    this.ctx = document.createElement("canvas").getContext("2d");
+    this.focused = document.activeElement === input && document.hasFocus();
+
+    var self = this;
+    var update = function () { self.update(); };
+    input.addEventListener("focus", function () { self.focused = true; self.update(); });
+    // blur also fires when the whole window or app loses focus
+    input.addEventListener("blur", function () { self.focused = false; self.update(); });
+    ["input", "keydown", "keyup", "mousedown", "mouseup", "select", "scroll"].forEach(function (ev) {
+      input.addEventListener(ev, update);
+    });
+    document.addEventListener("selectionchange", update);
+    window.addEventListener("resize", update);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+
+    this.wrap.classList.add("has-caret");
+    this.update();
+  }
+
+  // True when typing would land in the box right now.
+  Caret.prototype.live = function () {
+    var inp = this.input;
+    return this.focused && document.activeElement === inp && !inp.disabled && !inp.readOnly &&
+      inp.offsetParent !== null && inp.selectionStart === inp.selectionEnd;
+  };
+
+  Caret.prototype.update = function () {
+    var inp = this.input;
+    var el = this.el;
+    if (!this.live()) {
+      el.classList.remove("on", "blink");
+      return;
+    }
+    var cs = window.getComputedStyle(inp);
+    var size = parseFloat(cs.fontSize) || 16;
+    this.ctx.font = [cs.fontStyle, cs.fontWeight, cs.fontSize, cs.fontFamily].join(" ");
+    var before = inp.value.slice(0, inp.selectionStart);
+    var spacing = parseFloat(cs.letterSpacing) || 0; // "normal" -> 0
+    var width = this.ctx.measureText(before).width + spacing * Array.from(before).length;
+
+    var padL = parseFloat(cs.paddingLeft) || 0;
+    var padR = parseFloat(cs.paddingRight) || 0;
+    var padT = parseFloat(cs.paddingTop) || 0;
+    var padB = parseFloat(cs.paddingBottom) || 0;
+    var bordL = parseFloat(cs.borderLeftWidth) || 0;
+    var bordT = parseFloat(cs.borderTopWidth) || 0;
+    var left = inp.offsetLeft + bordL + padL;
+    var right = inp.offsetLeft + bordL + inp.clientWidth - padR - CARET_W;
+    var x = Math.max(left, Math.min(right, left + width - inp.scrollLeft + 1));
+
+    var boxH = inp.clientHeight - padT - padB;
+    var h = Math.round(size * 1.08);
+    var y = inp.offsetTop + bordT + padT + (boxH - h) / 2;
+
+    el.style.width = CARET_W + "px";
+    el.style.height = h + "px";
+    el.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+    el.classList.add("on");
+    // Restart the blink so the bar stays solid while keys are being pressed.
+    el.classList.remove("blink");
+    void el.offsetWidth;
+    el.classList.add("blink");
+  };
+
+  return { Caret: Caret };
+});
+
+</script>
+  <script>
 /*
  * Boredism game controller: menu, start screen, timer, score,
  * answer checking and the end screen for all three modes.
@@ -2550,6 +2665,7 @@ body::after {
   var mapView = null;
   var listView = null;
   var menuGlobe = null;
+  var caret = null; // the blinking caret in the answer box
 
   var game = {
     mode: null,
@@ -2632,11 +2748,27 @@ body::after {
     el.appendChild(sub);
   }
 
+  // ---------- game status ----------
+  // Every status change goes through here, so the answer box can't be left
+  // locked: it is only ever disabled while the game is paused (a pause, then
+  // a trip to the menu used to leave it disabled for every later game).
+  function setStatus(status) {
+    game.status = status;
+    els.answer.disabled = status === "paused";
+    els.answer.readOnly = false;
+    if (caret) caret.update();
+  }
+
+  function clearAnswer() {
+    els.answer.value = "";
+    if (caret) caret.update();
+  }
+
   // ---------- screens ----------
   function showMenu() {
     stopTimer();
     clearPending();
-    game.status = "menu";
+    setStatus("menu");
     game.mode = null;
     els.menu.hidden = false;
     els.game.hidden = true;
@@ -2764,7 +2896,7 @@ body::after {
   function resetGame() {
     stopTimer();
     clearPending();
-    game.status = "ready";
+    setStatus("ready");
     game.found = new Set();
     game.addedMin = 0;
     game.elapsedMs = 0;
@@ -2777,7 +2909,7 @@ body::after {
     els.pauseBtn.hidden = true;
     els.addMinute.hidden = true;
     els.giveUp.hidden = true;
-    els.answer.value = "";
+    clearAnswer();
     setHint("");
     els.startBest.textContent = bestText(load("best:" + game.mode, null));
     updateScore();
@@ -2789,7 +2921,7 @@ body::after {
     var st = readTimerSettings();
     save("timer:" + game.mode, st);
     setTimerSettings(st.type, st.limitMs);
-    game.status = "playing";
+    setStatus("playing");
     els.startPanel.hidden = true;
     els.answerPanel.hidden = false;
     els.pauseBtn.hidden = false;
@@ -2804,7 +2936,7 @@ body::after {
     game.lastTick = performance.now();
     game.interval = setInterval(tick, 100);
     tick();
-    els.answer.value = "";
+    clearAnswer();
     els.answer.focus({ preventScroll: true });
   }
 
@@ -2846,19 +2978,17 @@ body::after {
     if (game.status !== "playing") return;
     tick();
     clearPending();
-    game.status = "paused";
+    setStatus("paused");
     els.pauseOverlay.hidden = false;
-    els.answer.disabled = true;
     els.pauseBtn.setAttribute("aria-label", "Resume");
     els.resumeBtn.focus({ preventScroll: true });
   }
 
   function resumeGame() {
     if (game.status !== "paused") return;
-    game.status = "playing";
+    setStatus("playing");
     game.lastTick = performance.now();
     els.pauseOverlay.hidden = true;
-    els.answer.disabled = false;
     els.pauseBtn.setAttribute("aria-label", "Pause");
     els.answer.focus({ preventScroll: true });
     checkInput();
@@ -2874,12 +3004,11 @@ body::after {
   function endGame(reason) {
     if (game.status === "ended") return;
     advanceClock();
-    game.status = "ended";
+    setStatus("ended");
     stopTimer();
     clearPending();
     if (game.timerType === "countdown" && timeLeft() < 0) game.elapsedMs = game.limitMs + game.addedMin * 60000;
     renderClock();
-    els.answer.disabled = false;
     els.answerPanel.hidden = true;
     els.pauseBtn.hidden = true;
     els.addMinute.hidden = true;
@@ -2954,7 +3083,7 @@ body::after {
     clearPending();
     if (game.found.has(id)) return;
     game.found.add(id);
-    els.answer.value = "";
+    clearAnswer();
     view().reveal(id);
     updateScore();
     if (game.found.size === TOTAL) {
@@ -3082,7 +3211,7 @@ body::after {
     if (e.key === "Enter") e.preventDefault(); // Enter does nothing
     if (e.key === "Escape" && game.mode === "click" && mapView && game.status === "playing") {
       e.preventDefault();
-      els.answer.value = "";
+      clearAnswer();
       selectRandom(mapView.selected);
       setHint(CLICK_HINT);
     }
@@ -3110,6 +3239,36 @@ body::after {
   });
   els.toggleLabels.checked = load("labels", true);
   els.toggleLocations.checked = load("locations", true);
+
+  // ---------- typing always reaches the answer box ----------
+  function isTextField(el) {
+    if (!el || !el.tagName) return false;
+    if (el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "SELECT") return true;
+    return el.tagName === "INPUT" && !/^(button|checkbox|radio|range|color|file|submit|reset|image)$/i.test(el.type);
+  }
+  function answerReady() {
+    return game.status === "playing" && !els.answerPanel.hidden && !els.answer.disabled;
+  }
+  function focusAnswer() {
+    if (answerReady() && document.activeElement !== els.answer) els.answer.focus({ preventScroll: true });
+  }
+  // While playing, a letter typed anywhere lands in the answer box, even if
+  // the focus had moved to a button, a toggle, the globe or the page itself.
+  // (Moving the focus during keydown sends that same key to the box.)
+  document.addEventListener("keydown", function (e) {
+    if (e.target === els.answer || isTextField(e.target) || !answerReady()) return;
+    if (e.metaKey || (e.ctrlKey && !e.altKey)) return; // shortcuts, but not AltGr letters
+    if (e.key.length === 1 || e.key === "Backspace" || e.key === "Delete") focusAnswer();
+  }, true);
+  // A click on anything that isn't a text field (a button, a toggle, a blank
+  // bit of the page) hands the focus back, so the caret never goes missing.
+  // Keyboard presses of buttons (detail 0) are left alone for Tab users.
+  document.addEventListener("click", function (e) {
+    if (e.detail > 0 && !isTextField(e.target)) focusAnswer();
+  });
+  // Coming back to the window or app puts the focus back in the box too.
+  root.addEventListener("focus", focusAnswer);
+  if (root.GeoCaret) caret = new root.GeoCaret.Caret(els.answer);
 
   // Pause when the tab is hidden so the clock doesn't run away.
   document.addEventListener("visibilitychange", function () {
