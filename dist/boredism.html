@@ -874,7 +874,7 @@ body::after {
     top: var(--vv-top, 0px); height: var(--vv-h, 100dvh);
     z-index: 40; background: var(--bg);
     display: flex; flex-direction: column;
-    padding: 10px 16px 6px; box-sizing: border-box;
+    padding: 8px 16px 6px; box-sizing: border-box;
   }
   #game[data-play] .game-head, #game[data-play] .map-toggles { display: none; }
   #game[data-play] .controls { flex-direction: column; gap: 4px; min-height: 0; margin: 0 0 6px; }
@@ -887,7 +887,9 @@ body::after {
   #game[data-play] .answer-panel label { display: none; }
   #game[data-play] #answer { font-size: 22px; padding: 4px 0 6px; }
   #game[data-play] .hint { margin-top: 2px; min-height: 1.2em; font-size: 13px; }
-  #game[data-play] .board { flex: 1; min-height: 0; }
+  /* a square board right under the answer box, so the globe sits high and
+     clears the keyboard even where the page can't tell it's open */
+  #game[data-play] .board { flex: 0 1 auto; min-height: 0; height: min(100%, calc(100vw - 48px)); }
   #game[data-play] .map-board { height: 100%; }
   #game[data-play] .zoom-controls { gap: 6px; }
   #game[data-play] .zoom-controls button { width: 32px; height: 32px; font-size: 16px; }

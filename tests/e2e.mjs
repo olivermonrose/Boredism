@@ -1417,7 +1417,7 @@ for (const h of [844, 470]) {
     const a = document.getElementById("answer").getBoundingClientRect(), g = document.getElementById("mapBoard").getBoundingClientRect(), t = document.getElementById("timer").getBoundingClientRect();
     return { play: document.getElementById("game").hasAttribute("data-play"), answerBottom: Math.round(a.bottom), timerTop: Math.round(t.top), globeTop: Math.round(g.top), globeBottom: Math.round(g.bottom), vh: innerHeight };
   });
-  check(lay.play && lay.timerTop >= 0 && lay.answerBottom < 140 && lay.globeTop >= lay.answerBottom && lay.globeBottom <= lay.vh + 1 && lay.globeBottom - lay.globeTop > h - 200, "on a " + h + "px-tall phone screen the timer, answer box and globe all fit " + JSON.stringify(lay));
+  check(lay.play && lay.timerTop >= 0 && lay.answerBottom < 140 && lay.globeTop >= lay.answerBottom && lay.globeTop - lay.answerBottom < 40 && lay.globeBottom <= Math.min(lay.vh + 1, 520) && lay.globeBottom - lay.globeTop > Math.min(330, h - 200), "on a " + h + "px-tall phone screen the timer, answer box and globe all fit, the globe high enough to clear the keyboard " + JSON.stringify(lay));
 }
 await page.screenshot({ path: SHOTS + "45-default-phone.png" });
 await page.click("#giveUp"); await sleep(300);
