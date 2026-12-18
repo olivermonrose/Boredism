@@ -128,7 +128,7 @@ const menuText = await page.evaluate(() => ({
   record: document.querySelector('[data-best="map"]').textContent,
 }));
 check(menuText.h1 === "Name Every Country On Earth." && menuText.sub === 0, "menu heading is in title case with no line under it: " + JSON.stringify(menuText));
-check(menuText.titles.join("|") === "Default|Blind Mode|Location Mode" && menuText.desc === 0, "modes are Default, Blind Mode and Location Mode with no descriptions: " + JSON.stringify(menuText));
+check(menuText.titles.join("|") === "Default Mode|Blind Mode|Location Mode" && menuText.desc === 0, "modes are Default Mode, Blind Mode and Location Mode with no descriptions: " + JSON.stringify(menuText));
 check(menuText.record === "No personal best yet", "a mode with no record says so: " + JSON.stringify(menuText.record));
 await page.screenshot({ path: SHOTS + "01-menu.png" });
 
@@ -345,8 +345,8 @@ check(projErr < 1e-6, "the fast globe drawing lines up exactly with the d3 proje
 // Microstates at full zoom: San Marino is big enough to see and click,
 // Vatican City has a ring when zoomed out and a real outline at full zoom.
 await look("VAT", 1);
-const vatRingOut = await page.evaluate(() => window.Geographism.mapView.rings.VAT.style.display !== "none");
-check(vatRingOut, "Vatican City has a ring when zoomed out");
+const vatRingOut = await page.evaluate(() => { const r = window.Geographism.mapView.rings.VAT; return { shown: r.style.display !== "none", fill: getComputedStyle(r).fill, stroke: getComputedStyle(r).stroke }; });
+check(vatRingOut.shown && vatRingOut.fill === "rgba(0, 0, 0, 0)" && vatRingOut.stroke === "none", "Vatican City has an invisible click target when zoomed out, not a drawn circle " + JSON.stringify(vatRingOut));
 const micro = await page.evaluate(() => {
   const v = window.Geographism.mapView;
   v.zoomAt(v.cw / 2, v.ch / 2, 100000);
@@ -424,22 +424,22 @@ const offCentre = (id) => page.evaluate((id) => {
   return { d: Math.hypot(((v.lon - l[0] + 540) % 360) - 180, v.lat - l[1]), k: v.k };
 }, id);
 await answer("china");
-await sleep(1300);
+await sleep(1700);
 let oc = await offCentre("CHN");
 check(oc.d < 0.01 && oc.k === 2, "after 'china' the globe centres on China at the same zoom " + JSON.stringify(oc));
 await answer("japan");
-await sleep(1300);
+await sleep(1200);
 oc = await offCentre("JPN");
 check(oc.d < 0.01 && oc.k === 2, "after 'japan' it moves over to Japan " + JSON.stringify(oc));
 // record every frame of a long turn to check it is smooth
 await page.evaluate(() => {
   const v = window.Geographism.mapView;
   window.__turn = [];
-  const rec = () => { window.__turn.push([v.lon, v.lat, v.k]); if (window.__turn.length < 150) requestAnimationFrame(rec); };
+  const rec = () => { window.__turn.push([v.lon, v.lat, v.k]); if (window.__turn.length < 180) requestAnimationFrame(rec); };
   requestAnimationFrame(rec);
 });
 await answer("united states");
-await sleep(1600);
+await sleep(2100);
 oc = await offCentre("USA");
 check(oc.d < 0.01 && oc.k === 2, "after 'united states' it turns half way round the world to the USA " + JSON.stringify(oc));
 const turn = await page.evaluate(() => window.__turn);
@@ -457,7 +457,7 @@ check(latRange[1] < 45, "it spins around rather than swinging over the North Pol
 await answer("mexico");
 await sleep(120);
 await answer("canada");
-await sleep(1400);
+await sleep(1800);
 oc = await offCentre("CAN");
 check(oc.d < 0.01, "a quick second answer carries on to the newer country");
 await page.click("#giveUp");
@@ -479,11 +479,37 @@ check(await page.$eval('.slot[data-id="GMB"]', (e) => e.textContent === "The Gam
 await typeSlow("dprk");
 check(await page.$eval('.slot[data-id="PRK"]', (e) => e.textContent === "North Korea"), "list mode uses the full shortcut list (dprk)");
 check(!(await page.$eval('.slot[data-id="GMB"]', (e) => e.classList.contains("flash"))), "only the newest answer flashes");
+check(await page.$eval(".continent-filter", (e) => e.hidden), "no continent buttons while playing");
 await page.screenshot({ path: SHOTS + "07-list-playing.png" });
 await page.click("#giveUp");
 check((await page.$$(".slot.missed")).length === 195, "missed names are revealed in the list");
+const filterInfo = () => page.evaluate(() => ({
+  shown: !document.querySelector(".continent-filter").hidden,
+  buttons: [...document.querySelectorAll(".continent-filter button")].map((b) => b.textContent),
+  pressed: [...document.querySelectorAll('.continent-filter button[aria-pressed="true"]')].map((b) => b.dataset.cont),
+  hi: [...document.querySelectorAll(".slot.cont-hi")].map((e) => e.dataset.id),
+  conts: [...new Set([...document.querySelectorAll(".slot.cont-hi")].map((e) => window.GEO_COUNTRIES.find((c) => c.id === e.dataset.id).cont))],
+  hiFound: [...document.querySelectorAll(".slot.cont-hi.found")].map((e) => e.dataset.id),
+  hiMissed: document.querySelectorAll(".slot.cont-hi.missed").length,
+}));
+let fi = await filterInfo();
+check(fi.shown && fi.buttons.join("|") === "Africa1/54|Asia1/48|Europe0/46|North America0/23|Oceania0/14|South America0/12", "after the game, six continent buttons show how many of each you named: " + JSON.stringify(fi.buttons));
+await page.click('.continent-filter button[data-cont="Africa"]');
+fi = await filterInfo();
+check(fi.hi.length === 54 && fi.conts.join() === "Africa" && fi.pressed.join() === "Africa", "Africa greys out exactly its 54 countries: " + JSON.stringify({ n: fi.hi.length, conts: fi.conts }));
+check(fi.hiFound.join() === "GMB" && fi.hiMissed === 53, "found and missed answers keep their own look inside the grey");
+await page.click('.continent-filter button[data-cont="Europe"]');
+fi = await filterInfo();
+check(fi.hi.length === 46 && fi.conts.join() === "Europe" && fi.pressed.join() === "Europe", "picking Europe moves the grey to its 46 countries");
 await page.screenshot({ path: SHOTS + "08-list-end.png" });
-await page.click("#endMenuBtn");
+await page.click('.continent-filter button[data-cont="Europe"]');
+fi = await filterInfo();
+check(fi.hi.length === 0 && fi.pressed.length === 0, "clicking Europe again clears it");
+await page.click('.continent-filter button[data-cont="Asia"]');
+await page.click("#replayBtn");
+fi = await filterInfo();
+check(!fi.shown && fi.hi.length === 0, "playing again hides the buttons and clears the grey");
+await page.click("#backToMenu");
 
 // ---------------------------------------------------------------- click mode
 console.log("Click & Name mode");
@@ -592,16 +618,17 @@ const panned = await page.evaluate(async () => {
   v.select("NZL");
   v.flyTo(10, 50, 3, 0);
   window.Geographism.selectRandom();
-  await new Promise((r) => setTimeout(r, 1200));
+  await new Promise((r) => setTimeout(r, 2000));
   v.applyView();
   const l = window.GEO_GLOBE.meta[v.selected].l;
+  if (Math.hypot(((v.lon - l[0] + 540) % 360) - 180, v.lat - l[1]) > 0.01 || v.k !== 3) return false;
   const p = v.proj(l);
   const c = Math.cos(l[1] * Math.PI / 180);
   const u = [c * Math.cos(l[0] * Math.PI / 180), c * Math.sin(l[0] * Math.PI / 180), Math.sin(l[1] * Math.PI / 180)];
   const front = u[0] * v.centre[0] + u[1] * v.centre[1] + u[2] * v.centre[2] > 0.3;
   return front && p[0] > 0 && p[0] < v.cw && p[1] > 0 && p[1] < v.ch;
 });
-check(panned, "the globe turns to show a highlighted country that was out of sight");
+check(panned, "the globe turns to centre a highlighted country that was out of sight, keeping the zoom, as in Default Mode");
 // first country differs between games
 const firsts = new Set();
 for (let i = 0; i < 4; i++) {

@@ -47,3 +47,16 @@ test("land borders go both ways and match real geography", () => {
   assert.ok(nb("RUS").includes("PRK") && nb("RUS").includes("NOR"));
   for (const island of ["JPN", "AUS", "ISL", "NZL", "CUB", "MDG"]) assert.deepStrictEqual(nb(island), [], island);
 });
+
+test("countries made of several map pieces have no inner borders (no circle inside Kazakhstan)", () => {
+  for (const level of ["hi", "lo"]) {
+    for (const id of ["KAZ", "CYP", "SOM", "CHN"]) {
+      const g = GLOBE.topo.objects[level].geometries.find((x) => x.id === id);
+      const used = new Set();
+      for (const poly of g.arcs) for (const ring of poly) for (const a of ring) used.add(a < 0 ? ~a : a);
+      let count = 0;
+      for (const poly of g.arcs) for (const ring of poly) count += ring.length;
+      assert.strictEqual(used.size, count, level + " " + id + " uses an arc twice (an inner border)");
+    }
+  }
+});

@@ -1,7 +1,7 @@
 /*
  * Geographism globe: a rotatable, zoomable 3D globe, shared by the Default
  * and Location modes. Countries are drawn on a canvas (orthographic
- * projection via d3-geo); markers, rings and labels sit in an SVG layer on
+ * projection via d3-geo); markers, click targets and labels sit in an SVG layer on
  * top so they stay crisp and clickable.
  */
 (function (root) {
@@ -10,7 +10,6 @@
   var d3 = root.d3;
   var topojson = root.topojson;
   var NS = "http://www.w3.org/2000/svg";
-  var patternCount = 0;
   var RAD = Math.PI / 180;
   var MAX_ZOOM = 400;
   var FULL_NAME_ZOOM = 1.6; // full names are allowed from this zoom level up
@@ -19,6 +18,16 @@
   var LIGHT_BELOW = 2.5; // below this zoom, lighter outlines are drawn while the globe moves
   var SETTLE_MS = 140; // stillness before the detailed outlines come back
   var FLASH_MS = 1500;
+  // Turning to an answer: a short hop takes FOCUS_MS, half a turn of the
+  // globe adds FOCUS_PER_HALF_TURN_MS (so Japan after China is quick and the
+  // USA after China is a slow, smooth swing).
+  var FOCUS_MS = 650;
+  // Small countries and islands: below SMALL_PX across on screen, a found,
+  // missed, hovered or highlighted one gets a HALO_PX halo that follows its
+  // own outline, so it reads as a small region instead of a speck.
+  var SMALL_PX = 14;
+  var HALO_PX = 4;
+  var FOCUS_PER_HALF_TURN_MS = 950;
   var START = [12, 22]; // starting view: Europe, Africa and the Middle East
 
   // Default colours. Each can be overridden by a CSS custom property on the
@@ -229,8 +238,8 @@
   GlobeView.prototype.dotPattern = function (ctx, key) {
     var col = this.colors, dpr = this.dpr || 1;
     var spec = key === "sea"
-      ? { ink: col.dots, bg: "", step: 4, r: 0.62, two: true }
-      : { ink: col.missedDots, bg: col.missed, step: 3, r: 0.8, two: false };
+      ? { ink: col.dots, bg: "", step: 4, r: 0.55, two: true }
+      : { ink: col.missedDots, bg: col.missed, step: 3, r: 0.95, two: false };
     if (!spec.ink) return null;
     var id = key + dpr;
     var tile = this.tiles[id];
@@ -284,11 +293,6 @@
 
     var svg = svgEl("svg", { class: "globe-overlay" }, stage);
     this.svg = svg;
-    // the missed-country dot screen, for the small circles drawn over tiny countries
-    this.dotsId = "geo-missed-dots-" + (++patternCount);
-    var pat = svgEl("pattern", { id: this.dotsId, patternUnits: "userSpaceOnUse", width: 3, height: 3 }, svgEl("defs", {}, svg));
-    svgEl("rect", { class: "dots-bg", width: 3, height: 3 }, pat);
-    svgEl("circle", { class: "dots-ink", cx: 1.5, cy: 1.5, r: 0.8 }, pat);
     var ov = svgEl("g", { class: "overlay" }, svg);
     this.ringLayer = svgEl("g", { class: "rings" }, ov);
     this.markerLayer = svgEl("g", { class: "markers" }, ov);
@@ -667,15 +671,16 @@
     return true;
   };
 
-  // Default mode: after a correct answer, turn the globe so that country is in
-  // the middle, keeping the zoom the player chose.
+  // After a correct answer, turn the globe so a country is in the middle,
+  // keeping the zoom the player chose: the answer in Default Mode, the next
+  // highlighted country in Location Mode.
   GlobeView.prototype.focus = function (id) {
     if (this.pointersDown) return;
     var l = this.meta[id].l;
     var k = this.anim ? this.anim.k1 : this.k;
     var dLon = wrapLon(l[0] - this.lon), dLat = l[1] - this.lat;
     var arc = Math.min(180, Math.hypot(dLon * Math.cos(((this.lat + l[1]) / 2) * RAD), dLat));
-    this.flyTo(l[0], l[1], k, 450 + 650 * (arc / 180));
+    this.flyTo(l[0], l[1], k, FOCUS_MS + FOCUS_PER_HALF_TURN_MS * (arc / 180));
   };
 
   GlobeView.prototype.fling = function (track) {
@@ -710,20 +715,6 @@
   };
 
   // Turn the globe (keeping the zoom) so a country is comfortably in view.
-  GlobeView.prototype.panTo = function (id, animate) {
-    var l = this.meta[id].l;
-    this.applyView();
-    var cosA = dot(this.centre, this.labelVec[id]);
-    if (cosA > Math.cos(55 * RAD)) {
-      var p = this.proj(l);
-      var mx = Math.min(80, this.cw * 0.15);
-      var my = Math.min(60, this.ch * 0.15);
-      if (p[0] >= mx && p[0] <= this.cw - mx && p[1] >= my && p[1] <= this.ch - my) return;
-    }
-    var travel = Math.acos(Math.max(-1, Math.min(1, cosA)));
-    this.flyTo(l[0], l[1], this.k, animate ? 320 + 520 * Math.min(1, travel / Math.PI) : 0, true);
-  };
-
   // ---------- drawing ----------
 
   GlobeView.prototype.schedule = function () {
@@ -833,11 +824,42 @@
       ctx.strokeStyle = b === "found" ? col.foundBorder : col.border;
       ctx.stroke(groups[b]);
     }
+    for (var id in this.state) {
+      if (!this.isSmall(id)) continue;
+      var sp = this.countryPath(id, detailed);
+      if (!sp) continue;
+      var found = this.state[id] === "found";
+      haloFill(ctx, sp, found ? col.found : missedFill || col.missed, found ? col.foundBorder : col.border);
+    }
   };
 
+  // Is this one of the tiny countries, and too small on screen to see?
+  GlobeView.prototype.isSmall = function (id) {
+    var m = this.meta[id];
+    return !!(m && m.t && m.s * RAD * this.R() < SMALL_PX);
+  };
+
+  // Fill a small country with a halo around its own shape: an outer edge in
+  // `edge` (if any), then the halo and the shape itself in `fill`.
+  function haloFill(ctx, path, fill, edge, extra) {
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round"; // so even a sub-pixel island leaves a round mark
+    if (edge) {
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = HALO_PX + (extra || 1.4);
+      ctx.stroke(path);
+    }
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = HALO_PX;
+    ctx.stroke(path);
+    ctx.fillStyle = fill;
+    ctx.fill(path);
+  }
+
   // One country's outline as a Path2D (null if it's out of view).
-  GlobeView.prototype.countryPath = function (id) {
-    var list = (this.detailed ? this.hi : this.lo).byId[id];
+  GlobeView.prototype.countryPath = function (id, detailed) {
+    if (detailed === undefined) detailed = this.detailed;
+    var list = (detailed ? this.hi : this.lo).byId[id];
     if (!list) return null;
     var path = null;
     for (var i = 0; i < list.length; i++) {
@@ -868,6 +890,7 @@
     function paint(id, fill, border) {
       var p = outline(id);
       if (!p) return;
+      if (self.isSmall(id)) return haloFill(ctx, p, fill, border || col.border);
       ctx.fillStyle = fill;
       ctx.fill(p);
       ctx.strokeStyle = border || col.border;
@@ -888,11 +911,15 @@
       flashing = true;
       if (id !== this.selected) paint(id, flashColor(col, t), col.foundBorder);
     }
-    if (this.selected) paint(this.selected, col.selected);
+    var selSmall = this.selected && this.isSmall(this.selected);
+    if (this.selected) {
+      if (selSmall && outline(this.selected)) haloFill(ctx, outline(this.selected), col.selected, col.select, 5);
+      else paint(this.selected, col.selected);
+    }
 
     this.shade(ctx);
 
-    var sel = this.selected && outline(this.selected);
+    var sel = this.selected && !selSmall && outline(this.selected);
     if (sel) {
       ctx.strokeStyle = col.select;
       ctx.lineWidth = 3;
@@ -949,12 +976,11 @@
 
       var ring = this.rings[id];
       if (ring) {
-        if (on && m.s * RAD * R < 14) {
+        if (on && m.s * RAD * R < SMALL_PX) {
           ring.setAttribute("cx", sx.toFixed(1));
           ring.setAttribute("cy", sy.toFixed(1));
           ring.setAttribute("class", "ring" + (st ? " " + st : "") + (this.selected === id ? " selected" : "") +
             (this.flashId === id ? " flash" : ""));
-          ring.style.fill = st === "missed" && this.selected !== id ? "url(#" + this.dotsId + ")" : "";
           ring.style.display = "";
         } else ring.style.display = "none";
       }

@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { geoArea, geoAzimuthalEquidistant, geoContains, geoDistance } from "d3-geo";
-import { feature, neighbors } from "topojson-client";
+import { feature, mergeArcs, neighbors } from "topojson-client";
 import { topology } from "topojson-server";
 import polylabel from "polylabel";
 
@@ -174,6 +174,20 @@ for (const c of COUNTRIES) {
 }
 
 const topo = topology({ hi, lo }, 1e6);
+// Countries made of several Natural Earth features (Kazakhstan + Baikonur,
+// Cyprus + N. Cyprus, Somalia + Somaliland, China + Hong Kong...) would keep
+// the borders between those parts. Dissolve them so only real borders show.
+let dissolved = 0;
+for (const key of ["hi", "lo"]) {
+  topo.objects[key].geometries = topo.objects[key].geometries.map((g) => {
+    if (!g.id || g.type !== "MultiPolygon" || g.arcs.length < 2) return g;
+    const m = mergeArcs(topo, [g]);
+    if (m.arcs.length === g.arcs.length && JSON.stringify(m.arcs) === JSON.stringify(g.arcs)) return g;
+    if (key === "hi") dissolved++;
+    return { type: "MultiPolygon", arcs: m.arcs, id: g.id };
+  });
+}
+console.log(`Dissolved inner borders in ${dissolved} countries`);
 const out = {
   source: `Natural Earth 1:10m admin-0 (public domain) via world-atlas, simplified ${HI}% and ${LO}%`,
   topo,

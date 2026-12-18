@@ -2,7 +2,7 @@
 
 Name all 197 countries of the world. Three ways to play:
 
-1. **Default**: type country names and watch them fill in on a high-detail 3D globe you can spin and zoom.
+1. **Default Mode**: type country names and watch them fill in on a high-detail 3D globe you can spin and zoom.
 2. **Blind Mode**: name every country from memory into six alphabetical columns of blank slots.
 3. **Location Mode**: name the highlighted country on the globe. It only counts for that country. The game starts on a random country, and after each answer it highlights a random country that borders the last one (or one of the nearest few if none of its neighbours are left). Click any country to pick it yourself; Esc skips.
 

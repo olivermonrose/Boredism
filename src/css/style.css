@@ -28,12 +28,13 @@
   --rule-strong: #1c1c1a;
   --wash: #e1dfd8;
   --flash-bg: #cfcdc5;
+  --hi: #d2d0c8;
   --low: #b8322b;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .09 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-opacity: .32;
 
   --globe-ocean: #ebe9e3;
-  --globe-dots: rgba(28, 28, 26, 0.42);
+  --globe-dots: rgba(28, 28, 26, 0.34);
   --globe-land: #f3f1eb;
   --globe-neutral: #e4e2db;
   --globe-border: #8a8882;
@@ -71,12 +72,13 @@
   --rule-strong: #e8e6df;
   --wash: #31312f;
   --flash-bg: #4d4c48;
+  --hi: #4f4e4a;
   --low: #ff7a70;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .94 0 0 0 0 .9 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-opacity: .2;
 
   --globe-ocean: #282826;
-  --globe-dots: rgba(232, 230, 223, 0.22);
+  --globe-dots: rgba(232, 230, 223, 0.18);
   --globe-land: #42413e;
   --globe-neutral: #31312f;
   --globe-border: #6f6e69;
@@ -397,22 +399,14 @@ button.stat-label:hover { color: var(--fg); }
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.ring.found.flash { animation: ringflash 1.5s ease-out; }
-@keyframes ringflash {
-  0%, 22% { fill: var(--globe-flash); }
-  100% { fill: var(--globe-found); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .ring.found.flash, .label.fresh { animation: none; }
+  .label.fresh { animation: none; }
 }
 
 .overlay { pointer-events: none; }
-.ring { fill: var(--globe-land); fill-opacity: .55; stroke: var(--fg); stroke-width: 1; }
-.ring.found { fill: var(--globe-found); fill-opacity: 1; stroke: var(--globe-found-border); }
-.ring.missed { fill: var(--globe-missed); fill-opacity: 1; stroke: var(--fg); }
-.dots-bg { fill: var(--globe-missed); }
-.dots-ink { fill: var(--globe-missed-dots); }
-.ring.selected { stroke: var(--globe-select); stroke-width: 2.5; fill: var(--globe-selected); fill-opacity: 1; }
+/* Tiny countries are drawn on the canvas with a halo that follows their shape;
+   these invisible circles only make them easier to click. */
+.ring { fill: transparent; stroke: none; }
 .marker { fill: var(--marker); stroke: var(--marker-edge); stroke-width: 1.3; }
 .marker.selected { fill: var(--globe-select); }
 .pulse { fill: none; stroke: var(--globe-select); stroke-width: 2; pointer-events: none; animation: pulse 1.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
@@ -528,6 +522,38 @@ button.stat-label:hover { color: var(--fg); }
   100% { background: transparent; }
 }
 .slot.missed { color: var(--faint); }
+/* Review: the chosen continent's slots turn grey; found and missed keep their look. */
+.slot.cont-hi { background: var(--hi); }
+.slot.cont-hi.missed { color: var(--muted); }
+.continent-filter {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 14px 0 16px;
+  background: var(--bg);
+  border-top: 1px solid var(--rule);
+}
+.continent-filter button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1.5px solid var(--fg);
+  border-radius: 6px;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cf-count { font-size: 13px; font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.continent-filter button:hover,
+.continent-filter button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.continent-filter button:hover .cf-count,
+.continent-filter button[aria-pressed="true"] .cf-count { color: var(--faint); }
 @media (prefers-reduced-motion: reduce) { .slot.flash { animation: none; } }
 
 @media (max-width: 960px) {

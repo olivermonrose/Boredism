@@ -14,7 +14,7 @@
 
   var MODES = {
     map: {
-      title: "Default",
+      title: "Default Mode",
       desc: "Type the name of any country. Each one fills in on the globe.",
       board: "map",
       selectable: false,
@@ -382,6 +382,7 @@
     if (v.select) v.select(null);
     var missed = COUNTRIES.filter(function (c) { return !game.found.has(c.id); }).map(function (c) { return c.id; });
     v.revealMissed(missed);
+    if (v.showFilter) v.showFilter(game.found);
 
     var n = game.found.size;
     var p = pct(n);
@@ -530,7 +531,7 @@
     if (!pool.length) return;
     var id = pool[Math.floor(Math.random() * pool.length)];
     mapView.select(id);
-    mapView.panTo(id, true);
+    mapView.focus(id); // the same smooth turn as Default Mode, keeping the zoom
   }
 
   function onMapSelect(id) {

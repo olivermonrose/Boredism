@@ -1,11 +1,13 @@
 /*
- * Geographism list view: the no-map mode. Six alphabetical columns of
- * blank slots; each found country appears in its own slot.
+ * Geographism list view: Blind Mode. Six alphabetical columns of blank
+ * slots; each found country appears in its own slot. After a game, a row of
+ * continent buttons greys out one continent's slots for review.
  */
 (function (root) {
   "use strict";
 
   var COLUMNS = 6;
+  var CONTINENTS = ["Africa", "Asia", "Europe", "North America", "Oceania", "South America"];
 
   function sortKey(name) {
     return name.replace(/^The /, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -45,6 +47,56 @@
     this.byId = {};
     var self = this;
     this.sorted.forEach(function (c) { self.byId[c.id] = c; });
+
+    // Review after a game: pick a continent to grey out its slots.
+    var bar = document.createElement("div");
+    bar.className = "continent-filter";
+    bar.setAttribute("role", "group");
+    bar.setAttribute("aria-label", "Highlight a continent");
+    bar.hidden = true;
+    this.contButtons = {};
+    CONTINENTS.forEach(function (name) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-cont", name);
+      b.setAttribute("aria-pressed", "false");
+      b.innerHTML = '<span class="cf-name"></span><span class="cf-count"></span>';
+      b.firstChild.textContent = name;
+      bar.appendChild(b);
+      self.contButtons[name] = b;
+    });
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-cont]");
+      if (!b) return;
+      var name = b.getAttribute("data-cont");
+      self.highlight(self.highlighted === name ? null : name);
+    });
+    this.container.appendChild(bar);
+    this.filterBar = bar;
+    this.highlighted = null;
+  };
+
+  // Show the continent buttons, each with how many of its countries were found.
+  ListView.prototype.showFilter = function (found) {
+    var self = this;
+    CONTINENTS.forEach(function (name) {
+      var all = self.sorted.filter(function (c) { return c.cont === name; });
+      var got = all.filter(function (c) { return found.has(c.id); }).length;
+      self.contButtons[name].lastChild.textContent = got + "/" + all.length;
+    });
+    this.filterBar.hidden = false;
+  };
+
+  // Grey out one continent's slots (null clears). Found and missed slots keep
+  // their own look on top of the grey.
+  ListView.prototype.highlight = function (name) {
+    this.highlighted = name || null;
+    for (var id in this.slots) {
+      this.slots[id].classList.toggle("cont-hi", !!name && this.byId[id].cont === name);
+    }
+    for (var n in this.contButtons) {
+      this.contButtons[n].setAttribute("aria-pressed", String(n === name));
+    }
   };
 
   ListView.prototype.columnSizes = function () {
@@ -85,6 +137,8 @@
       li.firstChild.textContent = "";
     }
     this.lastFlash = null;
+    this.highlight(null);
+    this.filterBar.hidden = true;
   };
 
   root.GeoListView = ListView;
