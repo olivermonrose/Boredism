@@ -1184,6 +1184,7 @@
   // through the unnamed ones, and the numbered squares jump to any flag.
   var FLAG_HINT = "Name this {one}'s flag. Esc or Next skips it.";
   var flagUrls = {};
+  var flagWait = null;
   function flagUrl(id) {
     if (!flagUrls[id]) {
       var svg = root.GEO_FLAGS[quiz.flags][id];
@@ -1272,10 +1273,19 @@
     var id = game.order[game.cursor];
     var named = game.found.has(id);
     var over = game.status === "ended";
-    var ratio = flagRatio(id);
-    els.flagBox.style.setProperty("--ratio", ratio);
-    els.flagImg.src = flagUrl(id);
-    drawMask(id, ratio);
+    // The flags are stored compressed and unpacked as the page loads
+    // (data/flags.js); on the rare chance they aren't ready, draw once they are.
+    if (root.GEO_FLAGS) {
+      var ratio = flagRatio(id);
+      els.flagBox.style.setProperty("--ratio", ratio);
+      els.flagImg.src = flagUrl(id);
+      drawMask(id, ratio);
+    } else if (root.GEO_FLAGS_READY && !flagWait) {
+      flagWait = root.GEO_FLAGS_READY.then(function () {
+        flagWait = null;
+        if (game.mode === "flag" && game.order.length) showFlag(game.cursor);
+      });
+    }
     // the name would give it away, so it's only there once it's been named
     els.flagImg.alt = named || over ? "Flag of " + byId[id].name : "Flag " + (game.cursor + 1);
     els.flagCount.textContent = "Flag " + (game.cursor + 1) + " of " + n;
