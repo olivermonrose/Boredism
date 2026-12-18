@@ -98,7 +98,7 @@
     },
     // Flagism.: every flag in a random order that stays put for the game.
     flag: {
-      title: "Flagism.",
+      title: "Flagism",
       desc: "Name each {one}'s flag. Skip any you don't know; every flag keeps its number, so you can go back to it.",
       board: "map",
       flags: true,

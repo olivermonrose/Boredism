@@ -426,8 +426,8 @@ button.stat-label:hover { color: var(--fg); }
 .flag-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .flag-count { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .flag-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.flag-frame { height: clamp(180px, calc(100vh - 560px), 320px); display: grid; place-items: center start; }
-.flag-frame img { display: block; max-width: 100%; max-height: 100%; outline: 1.5px solid var(--fg); filter: url(#flagPaper); }
+.flag-frame { height: clamp(180px, calc(100vh - 560px), 320px); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center start; overflow: hidden; }
+.flag-frame img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; min-width: 0; min-height: 0; outline: 1.5px solid var(--fg); filter: url(#flagPaper); }
 :root[data-look="slate"] .flag-frame img { filter: url(#flagSlate); }
 .flag-name { min-height: 1.3em; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .flag-name.missed { color: var(--muted); }

@@ -22,7 +22,7 @@ Three ways to play:
 
 The same three modes for the 50 states, on the same globe with the same zoom and turning. Every other country is solid ink (light in the dark look), the Great Lakes stay water, and each state you name fills in. A fine line of paper runs around the U.S. so the named states never merge into the dark land next to them. Blind Mode has five columns of ten and the review buttons are four regions: the South is the 11 states that seceded, and the rest follow the Census regions (Delaware and Maryland in the Northeast, Kentucky and West Virginia in the Midwest, Oklahoma in the West). Default times are 10:00, 10:00 and 12:00. Full names are the answers (plus "hawai'i" and "washington state"); postal codes aren't, since many are the start of other names. Records are kept apart from Globeism.'s.
 
-## Flagism.
+## Flagism
 
 A fourth row on both menus. Every flag (197 countries, or the 50 states) comes up in a random order that stays fixed for the game. Type the name of the one showing to move on to the next; Next or Esc skips, Previous goes back, and the numbered squares jump to any flag. The globe sits beside the flag and turns to each one you name, filling it in as in Default Mode. Flags are printed onto the page: white becomes the paper, black the ink, colours toned down (SVG filters `#flagPaper` and `#flagSlate` in `src/index.html`). Default times: 15:00 for countries, 8:00 for states.
 

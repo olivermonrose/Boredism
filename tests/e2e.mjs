@@ -122,7 +122,7 @@ async function play(mode, opts = {}) {
 // ---------------------------------------------------------------- menu
 console.log("Menu");
 await fresh();
-check((await page.$$(".card[data-mode]")).length === 4, "menu shows three modes and Flagism.");
+check((await page.$$(".card[data-mode]")).length === 4, "menu shows three modes and Flagism");
 check(!(await page.content()).toLowerCase().includes("coming soon"), "no 'coming soon'");
 check((await page.title()) === "Boredism" && (await text(".wordmark")) === "Boredism", "the game is called Boredism");
 const mark = await page.evaluate(() => {
@@ -150,7 +150,7 @@ const menuText = await page.evaluate(() => ({
   record: document.querySelector('[data-best="map"]').textContent,
 }));
 check(menuText.h1 === "Globeism." && menuText.sub === 1 && menuText.subText === "Name Every Country On Earth.", "Globeism.'s heading has Name Every Country On Earth. under it: " + JSON.stringify(menuText));
-check(menuText.titles.join("|") === "Default Mode|Blind Mode|Location Mode|Flagism." && menuText.desc === 0, "modes are Default Mode, Blind Mode and Location Mode, then Flagism., with no descriptions: " + JSON.stringify(menuText));
+check(menuText.titles.join("|") === "Default Mode|Blind Mode|Location Mode|Flagism" && menuText.desc === 0, "modes are Default Mode, Blind Mode and Location Mode, then Flagism, with no descriptions: " + JSON.stringify(menuText));
 check(menuText.record === "No personal best yet", "a mode with no record says so: " + JSON.stringify(menuText.record));
 // bests saved while the game was called Geographism carry over
 await page.evaluate(() => localStorage.setItem("geographism:best:list", JSON.stringify({ found: 150, timeMs: 700000, date: "2026-12-01T18:00:00.000Z" })));
@@ -1144,8 +1144,8 @@ await page.click("#giveUp");
 await page.click("#endMenuBtn");
 await page.evaluate(() => localStorage.clear());
 
-// ---------------------------------------------------------------- Flagism.
-console.log("Flagism.: name the flags");
+// ---------------------------------------------------------------- Flagism
+console.log("Flagism: name the flags");
 await fresh();
 const flagState = () => page.evaluate(() => {
   const B = window.Boredism, img = document.getElementById("flagImg");
@@ -1160,14 +1160,14 @@ const flagState = () => page.evaluate(() => {
 const flagNameOf = (id) => page.evaluate((id) => window.Boredism.QUIZZES[window.Boredism.quiz.id].items.find((c) => c.id === id).name, id);
 await page.evaluate(() => window.Boredism.go("globeism"));
 await sleep(1600);
-check(await page.evaluate(() => document.querySelector('#menu .card[data-mode="flag"] h2').textContent === "Flagism."), "Globeism.'s menu has a Flagism. row");
+check(await page.evaluate(() => document.querySelector('#menu .card[data-mode="flag"] h2').textContent === "Flagism"), "Globeism.'s menu has a Flagism row");
 await stillMenu("#menu");
 await page.click('.card[data-mode="flag"]');
 await sleep(1100);
 let fs0 = await flagState();
 const fhead = await page.evaluate(() => ({ title: document.getElementById("gameTitle").textContent, desc: document.getElementById("gameDesc").textContent, timer: document.getElementById("timer").textContent,
   panel: !document.getElementById("flagPanel").hidden, globe: !document.getElementById("mapBoard").hidden }));
-check(fhead.title === "Flagism." && fhead.desc.startsWith("Name each country's flag.") && fhead.timer === "15:00" && fhead.panel && fhead.globe, "Flagism.: the flag beside the globe, 15:00 by default " + JSON.stringify(fhead));
+check(fhead.title === "Flagism" && fhead.desc.startsWith("Name each country's flag.") && fhead.timer === "15:00" && fhead.panel && fhead.globe, "Flagism: the flag beside the globe, 15:00 by default " + JSON.stringify(fhead));
 check(!fs0.shown && !fs0.strip, "no flag until you press Play");
 await page.click("#playBtn");
 fs0 = await flagState();
@@ -1215,7 +1215,7 @@ await page.click("#endMenuBtn");
 // the 50 state flags, a full game
 await play("flag", { quiz: "americanism" });
 let fa = await flagState();
-check(fa.order.length === 50 && (await text("#score")) === "0/50" && (await text("#gameDesc")).startsWith("Name each state's flag."), "Americanism.'s Flagism. deals the 50 state flags");
+check(fa.order.length === 50 && (await text("#score")) === "0/50" && (await text("#gameDesc")).startsWith("Name each state's flag."), "Americanism.'s Flagism deals the 50 state flags");
 check(await page.evaluate(() => window.Boredism.mapView.home && window.Boredism.mapView.k > 1.2), "with the globe on the U.S.");
 for (let k = 0; k < 50; k++) {
   const cur = await page.evaluate(() => window.Boredism.game.order[window.Boredism.game.cursor]);
@@ -1225,7 +1225,7 @@ for (let k = 0; k < 50; k++) {
 await sleep(300);
 check((await text("#endPct")) === "You got 100%" && (await text("#endMsg")) === "Perfect! You named all 50 states." && (await text("#endBest")) === "New personal best!", "all 50 state flags: a perfect game");
 await page.click("#endMenuBtn");
-check(await page.evaluate(() => localStorage.getItem("boredism:best:americanism:flag") !== null && document.querySelector('[data-best="flag"] .record-score').textContent.startsWith("50/50")), "the record lands on Americanism.'s Flagism. row");
+check(await page.evaluate(() => localStorage.getItem("boredism:best:americanism:flag") !== null && document.querySelector('[data-best="flag"] .record-score').textContent.startsWith("50/50")), "the record lands on Americanism.'s Flagism row");
 await page.evaluate(() => localStorage.clear());
 
 check(errors.length === 0, "no JavaScript errors" + (errors.length ? ": " + errors.join(" | ") : ""));
