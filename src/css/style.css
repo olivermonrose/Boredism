@@ -222,8 +222,25 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   -webkit-user-select: none;
 }
 
+/* ---------- launcher ---------- */
+.back-link { display: inline-block; margin: 0 0 14px; }
+.card-meta { grid-column: 2; grid-row: 1; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card:hover .card-meta, .card:focus-visible .card-meta { color: var(--faint); }
+.hub-art { display: flex; align-items: center; justify-content: center; }
+.hub-mark {
+  width: min(100%, calc(100vh - 220px));
+  max-width: 560px;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+.hub-mark rect, .hub-mark path, .hub-mark #hubGlobe { stroke: var(--fg); stroke-width: 1.6; }
+.hub-mark .hub-lines { stroke-width: 1.1; }
+.hub-mark .hub-sea { fill: url(#hubDots); stroke: none; }
+.hub-mark pattern circle { fill: var(--globe-dots); }
+
 /* ---------- game header ---------- */
 .game-head { margin: 4px 0 28px; }
+.game-head .back-link { margin: 0; }
 .game-head h1 { margin: 10px 0 8px; font-size: 40px; font-weight: 620; letter-spacing: -0.035em; line-height: 1; }
 .game-head p { margin: 0; color: var(--muted); font-size: 15px; }
 .link-btn {
@@ -582,6 +599,8 @@ button.stat-label:hover { color: var(--fg); }
 @media (max-width: 960px) {
   .menu-layout { grid-template-columns: 1fr; min-height: 0; gap: 8px; }
   .menu-globe { order: -1; max-width: 420px; margin: 0 auto; }
+  .hub-art { order: -1; }
+  .hub-mark { width: min(100%, 300px); margin: 8px 0 24px; }
   .controls { flex-direction: column; align-items: stretch; gap: 20px; }
   .stats { justify-content: space-between; }
   .list-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

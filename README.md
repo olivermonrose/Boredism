@@ -1,6 +1,17 @@
 # Boredism
 
-Name all 197 countries of the world. Three ways to play:
+A home for quick games, grouped by genre. It opens on a launcher:
+
+- **Geographism.** (geography)
+  - **Globeism**: name all 197 countries of the world.
+
+To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen.
+
+Screens change like an e-paper page: the new one develops in a few quick steps, the name you picked grows into the next heading, and Globeism's globe spins up out of the circle in the Boredism mark. With reduced motion turned on, screens just switch.
+
+## Globeism
+
+Three ways to play:
 
 1. **Default Mode**: type country names and watch them fill in on a high-detail 3D globe you can spin and zoom.
 2. **Blind Mode**: name every country from memory into six alphabetical columns of blank slots.

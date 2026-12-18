@@ -102,6 +102,7 @@ const dotted = (id) => page.evaluate((id) => {
 }, id);
 
 async function play(mode, opts = {}) {
+  if (await page.$eval("#menu", (e) => e.hidden)) await page.evaluate(() => window.Boredism.go("globeism"));
   await page.click(`.card[data-mode="${mode}"]`);
   await page.waitForSelector("#playBtn", { visible: true });
   if (opts.stopwatch) await page.click('input[name="timerType"][value="stopwatch"]');
@@ -136,10 +137,10 @@ check(mark.onEdge && mark.inscribed && mark.size === 30, "the logo's triangle ti
 check((await page.content()).indexOf("Sporcle") === -1, "no Sporcle branding in the page");
 check(!(await page.evaluate(() => document.body.innerText)).includes("193 UN"), "no note under the menu cards");
 const menuText = await page.evaluate(() => ({
-  h1: document.querySelector(".hero h1").textContent,
-  sub: document.querySelectorAll(".hero p").length,
-  titles: [...document.querySelectorAll(".card h2")].map((h) => h.textContent),
-  desc: document.querySelectorAll(".card p").length,
+  h1: document.querySelector("#menu .hero h1").textContent,
+  sub: document.querySelectorAll("#menu .hero p").length,
+  titles: [...document.querySelectorAll("#menu .card h2")].map((h) => h.textContent),
+  desc: document.querySelectorAll("#menu .card p").length,
   record: document.querySelector('[data-best="map"]').textContent,
 }));
 check(menuText.h1 === "Name Every Country On Earth." && menuText.sub === 0, "menu heading is in title case with no line under it: " + JSON.stringify(menuText));
@@ -150,11 +151,89 @@ await page.evaluate(() => localStorage.setItem("geographism:best:list", JSON.str
 await page.goto("file://" + FILE);
 const carried = await page.evaluate(() => [document.querySelector('[data-best="list"] .record-score')?.textContent, localStorage.getItem("boredism:best:list") !== null]);
 check(carried[0] === "150/197 in 11:40" && carried[1], "a personal best saved under the old name Geographism still shows " + JSON.stringify(carried));
+
+// ---------------------------------------------------------------- launcher
+console.log("Launcher: home, Geographism., Globeism");
 await fresh();
+const hubState = () => page.evaluate(() => ({
+  place: window.Boredism.place,
+  title: document.title,
+  hub: !document.getElementById("hub").hidden,
+  menu: !document.getElementById("menu").hidden,
+  h1: document.getElementById("hubTitle").textContent,
+  back: document.getElementById("hubBack").hidden ? null : document.getElementById("hubBack").textContent,
+  rows: [...document.querySelectorAll("#hubList .card")].map((c) => c.querySelector("h2").textContent + "|" + c.querySelector(".card-meta").textContent),
+}));
+let hs = await hubState();
+check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|1 game", "home lists Geographism. with its game count " + JSON.stringify(hs));
+check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
+await page.screenshot({ path: SHOTS + "00-home.png" });
+await page.click('#hubList .card[data-to="geographism"]');
+const morphed = await page.evaluate(() => document.getElementById("hubTitle").getAnimations().length);
+const eases = await page.evaluate(() => document.getAnimations().map((a) => a.effect.getTiming().easing));
+check(eases.some((e) => /^steps\(4(, end)?\)$/.test(e)), "the new screen develops in e-paper steps, not a smooth fade " + JSON.stringify(eases));
+hs = await hubState();
+check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globeism|3 modes" && hs.title === "Geographism. | Boredism", "Geographism. lists Globeism " + JSON.stringify(hs));
+check(morphed === 1, "the name you picked grows into the heading");
+await sleep(600);
+await page.click('#hubList .card[data-to="globeism"]');
+await sleep(150);
+const popped = await page.evaluate(() => {
+  const a = document.getElementById("menuGlobe").getAnimations()[0];
+  const first = a && a.effect.getKeyframes()[0].transform;
+  return { first, spin: window.Boredism.menuGlobe.autoSpin, place: window.Boredism.place, title: document.title, back: document.getElementById("menuBack").textContent,
+    hub: !document.getElementById("hub").hidden, menu: !document.getElementById("menu").hidden };
+});
+const startScale = popped.first ? +(/scale\(([\d.]+)\)/.exec(popped.first) || [])[1] : NaN;
+check(popped.place === "globeism" && popped.menu && !popped.hub && popped.title === "Globeism | Boredism" && popped.back === "\u2190 Geographism.", "Globeism opens the globe page with its three modes " + JSON.stringify(popped));
+check(/translate/.test(popped.first) && startScale > 0.3 && startScale < 0.9, "the globe pops up out of the circle in the mark " + JSON.stringify(popped.first));
+check(popped.spin > 100, "and spins fast as it pops up " + popped.spin);
+await sleep(2000);
+const settled = await page.evaluate(() => ({ spin: window.Boredism.menuGlobe.autoSpin, anims: document.getElementById("menuGlobe").getAnimations().length }));
+check(settled.spin === 7 && settled.anims === 0, "then settles into its slow turn " + JSON.stringify(settled));
 await page.screenshot({ path: SHOTS + "01-menu.png" });
+await page.click("#menuBack");
+hs = await hubState();
+check(hs.place === "geographism" && hs.hub && !hs.menu, "back from Globeism goes to Geographism. " + JSON.stringify(hs));
+check(await page.evaluate(() => window.Boredism.menuGlobe.autoSpin === 0), "the menu globe stops turning when it's out of sight");
+await page.click("#hubBack");
+hs = await hubState();
+const settledRow = await page.evaluate(() => document.querySelector('#hubList .card[data-to="geographism"] h2').getAnimations().length);
+check(hs.place === "home" && settledRow === 1, "back to home, where the heading settles into its row again " + JSON.stringify(hs));
+// a mode's name carries into the game screen and back
+await page.evaluate(() => window.Boredism.go("globeism"));
+await sleep(300);
+await page.click('.card[data-mode="list"]');
+check(await page.evaluate(() => document.getElementById("gameTitle").getAnimations().length === 1), "a mode's name grows into the game's title");
+check((await text("#backToMenu")) === "\u2190 Globeism", "the game's back link says where it goes");
+await page.click("#backToMenu");
+check(await page.evaluate(() => window.Boredism.place === "globeism" && document.querySelector('.card[data-mode="list"] h2').getAnimations().length === 1), "and settles back into its row on the way out");
+// the logo goes home from anywhere, and stops a game in progress
+await play("map");
+await page.click("#brandHome");
+const gone = await page.evaluate(() => ({ place: window.Boredism.place, status: window.Boredism.game.status, ticking: !!window.Boredism.game.interval, game: !document.getElementById("game").hidden }));
+check(gone.place === "home" && gone.status === "menu" && !gone.ticking && !gone.game, "the logo goes home from mid-game and stops the clock " + JSON.stringify(gone));
+// keyboard
+await page.focus('#hubList .card[data-to="geographism"]');
+await page.keyboard.press("Enter");
+check(await page.evaluate(() => window.Boredism.place === "geographism" && document.activeElement.getAttribute("data-to") === "globeism"), "Enter opens a row, and the focus moves to the next screen's first row");
+await page.keyboard.press("Enter");
+check(await page.evaluate(() => window.Boredism.place === "globeism" && document.activeElement.getAttribute("data-mode") === "map"), "Enter on Globeism lands on Default Mode");
+// reduced motion: screens just switch
+const rm = await browser.newPage();
+await rm.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+await rm.goto("file://" + FILE);
+await rm.click('#hubList .card[data-to="geographism"]');
+await rm.click('#hubList .card[data-to="globeism"]');
+const still = await rm.evaluate(() => document.getAnimations().length);
+check(still === 0 && (await rm.evaluate(() => window.Boredism.place)) === "globeism", "with reduced motion the screens switch without moving " + still);
+await rm.close();
+await fresh();
 
 // ---------------------------------------------------------------- map mode
 console.log("World Map: start screen and typing");
+await page.evaluate(() => window.Boredism.go("globeism"));
 await page.click('.card[data-mode="map"]');
 check(await visible("#playBtn"), "Play button shown before starting");
 check((await val("#limitMin")) === "15" && (await val("#limitSec")) === "00", "time limit defaults to 15:00");

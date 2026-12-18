@@ -1,6 +1,7 @@
 /*
- * Boredism game controller: menu, start screen, timer, score,
- * answer checking and the end screen for all three modes.
+ * Boredism controller: the launcher (home and genre shelves), and Globeism:
+ * its menu, start screen, timer, score, answer checking and the end screen
+ * for all three modes. Also the transitions between screens.
  */
 (function (root) {
   "use strict";
@@ -45,7 +46,8 @@
     "endBest", "replayBtn", "endMenuBtn", "scoreToggle", "score", "pauseBtn",
     "timerLabel", "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
-    "menuGlobe", "lookSwitch",
+    "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
+    "menuBack",
   ].forEach(function (id) { els[id] = $(id); });
 
   var matcher = new root.GeoAnswers.Matcher(COUNTRIES);
@@ -155,25 +157,214 @@
   }
 
   // ---------- screens ----------
-  function showMenu() {
+  // ---------- the launcher ----------
+  // Boredism is a set of shelves. Home lists the genres, a genre's shelf
+  // lists its games, and picking a game opens that game's own screen.
+  // To add a genre or a game, add it here (and give a new game an opener).
+  var SHELVES = {
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism"] },
+    geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism"] },
+  };
+  var GAMES = {
+    globeism: { name: "Globeism", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ pop: true, kbd: kbd }); } },
+  };
+  var place = null; // where we are: a shelf id, "globeism" or "game"
+  var MENU_SPIN = 7; // degrees per second for the globe beside the menu
+
+  function nameOf(id) { return (SHELVES[id] || GAMES[id]).name; }
+  function countGames(id) {
+    if (GAMES[id]) return 1;
+    return SHELVES[id].items.reduce(function (n, x) { return n + countGames(x); }, 0);
+  }
+  function metaOf(id) {
+    if (GAMES[id]) return GAMES[id].meta;
+    var n = countGames(id);
+    return n + (n === 1 ? " game" : " games");
+  }
+
+  // Stop whatever game was going (a trip home from mid-game ends it).
+  function leaveGame() {
     stopTimer();
     clearPending();
     setStatus("menu");
     game.mode = null;
-    els.menu.hidden = false;
-    els.game.hidden = true;
+  }
+
+  function showScreen(id) {
+    els.hub.hidden = id !== "hub";
+    els.menu.hidden = id !== "menu";
+    els.game.hidden = id !== "game";
+    if (menuGlobe) menuGlobe.autoSpin = id === "menu" ? MENU_SPIN : 0;
+    window.scrollTo(0, 0);
+  }
+
+  function showShelf(id, opts) {
+    opts = opts || {};
+    var shelf = SHELVES[id];
+    var cameFrom = place;
+    var from = snap(opts.from || currentHeading());
+    leaveGame();
+    place = id;
+    els.hubTitle.textContent = shelf.title;
+    els.hubBack.hidden = !shelf.parent;
+    if (shelf.parent) {
+      els.hubBack.textContent = "\u2190 " + nameOf(shelf.parent);
+      els.hubBack.setAttribute("data-to", shelf.parent);
+    }
+    els.hubList.textContent = "";
+    shelf.items.forEach(function (item) {
+      var b = document.createElement("button");
+      b.className = "card";
+      b.type = "button";
+      b.setAttribute("data-to", item);
+      var h = document.createElement("h2");
+      h.textContent = nameOf(item);
+      var m = document.createElement("span");
+      m.className = "card-meta";
+      m.textContent = metaOf(item);
+      b.appendChild(h);
+      b.appendChild(m);
+      els.hubList.appendChild(b);
+    });
+    showScreen("hub");
+    document.title = id === "home" ? "Boredism" : shelf.name + " | Boredism";
+    // The name you picked becomes the heading; going back, the heading
+    // settles into its row again.
+    var target = null;
+    if (opts.from) target = els.hubTitle;
+    else if (cameFrom && SHELVES[cameFrom] && SHELVES[cameFrom].parent === id) target = rowFor(cameFrom);
+    arrive(els.hub, target ? from : null, target);
+    if (opts.kbd) focusFirst(els.hub);
+  }
+
+  // Globeism's menu: the three modes and the globe.
+  function showMenu(opts) {
+    opts = opts || {};
+    var cameFrom = place;
+    var lastMode = game.mode;
+    var from = snap(currentHeading());
+    var circle = opts.pop && !els.hub.hidden ? els.hubGlobe.getBoundingClientRect() : null;
+    leaveGame();
+    place = "globeism";
+    renderRecords();
+    ensureMenuGlobe();
+    showScreen("menu");
+    menuGlobe.resize();
+    document.title = "Globeism | Boredism";
+    if (opts.pop) {
+      // The globe spins up out of the circle in the Boredism mark.
+      arrive(els.menu, null, null, els.menuGlobe);
+      popGlobe(circle);
+    } else {
+      arrive(els.menu, cameFrom === "game" ? from : null, cameFrom === "game" && lastMode ? modeRow(lastMode) : null);
+    }
+    if (opts.kbd) focusFirst(els.menu);
+  }
+
+  function renderRecords() {
     document.querySelectorAll("[data-best]").forEach(function (el) {
       renderRecord(el, load("best:" + el.getAttribute("data-best"), null));
     });
-    document.title = "Boredism";
-    // A slowly turning globe beside the menu (it can be spun by hand too).
-    if (!menuGlobe) {
-      menuGlobe = new root.GeoGlobeView(els.menuGlobe, GLOBE, COUNTRIES, { lite: true });
-      menuGlobe.setShowLabels(false);
-      menuGlobe.setShowMarkers(false);
+  }
+
+  // A slowly turning globe beside the menu (it can be spun by hand too).
+  function ensureMenuGlobe() {
+    if (menuGlobe) return;
+    menuGlobe = new root.GeoGlobeView(els.menuGlobe, GLOBE, COUNTRIES, { lite: true });
+    menuGlobe.setShowLabels(false);
+    menuGlobe.setShowMarkers(false);
+    menuGlobe.autoSpin = 0;
+  }
+
+  function go(id, from, kbd) {
+    if (SHELVES[id]) showShelf(id, { from: from, kbd: kbd });
+    else if (GAMES[id]) GAMES[id].open(from, kbd);
+  }
+
+  // ---------- transitions ----------
+  // Screens change like an e-paper page: the new one develops in a few quick
+  // steps rather than a smooth fade. What you clicked carries over: a row's
+  // name grows into the next screen's heading (and shrinks back going back),
+  // and Globeism's globe spins up out of the circle in the mark.
+  var reduceMotion = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var DEVELOP_MS = 280;
+  var MORPH_MS = 480;
+  var POP_MS = 1100;
+  var SPIN_MS = 1800;
+  var SPIN_BOOST = 620; // extra degrees per second when the globe pops up
+
+  function currentHeading() {
+    if (place === "game") return els.gameTitle;
+    if (place === "globeism") return null;
+    return place ? els.hubTitle : null;
+  }
+  function rowFor(id) { return els.hubList.querySelector('.card[data-to="' + id + '"] h2'); }
+  function modeRow(mode) { return document.querySelector('.card[data-mode="' + mode + '"] h2'); }
+  function focusFirst(screen) {
+    var b = screen.querySelector(".card");
+    if (b) b.focus({ preventScroll: true });
+  }
+
+  // Where an element is and how big its text is, before the screen changes.
+  function snap(el) {
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    return { rect: r, size: parseFloat(root.getComputedStyle(el).fontSize) || 16 };
+  }
+
+  function arrive(screen, from, target, keep) {
+    if (reduceMotion || !screen.animate) return;
+    var lead = null;
+    if (from && target) {
+      var to = snap(target);
+      if (to) {
+        var s = from.size / to.size;
+        var dx = from.rect.left - to.rect.left;
+        var dy = (from.rect.top + from.rect.height / 2) - (to.rect.top + to.rect.height / 2);
+        target.style.transformOrigin = "0 50%";
+        target.animate([
+          { transform: "translate(" + dx + "px," + dy + "px) scale(" + s + ")" },
+          { transform: "none" },
+        ], { duration: MORPH_MS, easing: "cubic-bezier(.2,.75,.25,1)" });
+        lead = target;
+      }
     }
-    menuGlobe.autoSpin = 7;
-    menuGlobe.resize();
+    develop(screen, [lead, keep].filter(Boolean), lead ? 90 : 0);
+  }
+
+  // Step everything on the screen in, apart from the elements in skip.
+  function develop(node, skip, delay) {
+    Array.prototype.forEach.call(node.children, function (child) {
+      if (child.hidden || skip.indexOf(child) >= 0) return;
+      if (skip.some(function (x) { return child.contains(x); })) { develop(child, skip, delay); return; }
+      child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DEVELOP_MS, delay: delay, easing: "steps(4, end)", fill: "backwards" });
+    });
+  }
+
+  function popGlobe(circle) {
+    if (reduceMotion || !els.menuGlobe.animate) return;
+    var c = els.menuGlobe.getBoundingClientRect();
+    var R = menuGlobe.R();
+    var from = "scale(.3)";
+    if (circle && circle.width && R) {
+      var dx = circle.left + circle.width / 2 - (c.left + c.width / 2);
+      var dy = circle.top + circle.height / 2 - (c.top + c.height / 2);
+      from = "translate(" + dx + "px," + dy + "px) scale(" + (circle.width / 2 / R) + ")";
+    }
+    els.menuGlobe.animate([
+      { transform: from, easing: "cubic-bezier(.25,.8,.35,1)" },
+      { transform: "scale(1.08)", offset: 0.5, easing: "cubic-bezier(.45,0,.55,1)" },
+      { transform: "scale(.985)", offset: 0.78, easing: "cubic-bezier(.45,0,.55,1)" },
+      { transform: "none" },
+    ], { duration: POP_MS });
+    var t0 = performance.now();
+    (function spin(now) {
+      if (place !== "globeism") return;
+      var t = Math.min(1, (now - t0) / SPIN_MS);
+      menuGlobe.autoSpin = MENU_SPIN + SPIN_BOOST * Math.pow(1 - t, 3);
+      if (t < 1) requestAnimationFrame(spin);
+    })(t0);
   }
 
   // ---------- look: e-paper light ("paper") or dark ("slate") ----------
@@ -202,11 +393,11 @@
 
   function openMode(mode) {
     var cfg = MODES[mode];
+    var from = snap(modeRow(mode));
     game.mode = mode;
-    els.menu.hidden = true;
-    els.game.hidden = false;
+    place = "game";
+    showScreen("game");
     els.game.setAttribute("data-mode", mode);
-    if (menuGlobe) menuGlobe.autoSpin = 0;
     els.gameTitle.textContent = cfg.title;
     els.gameDesc.textContent = cfg.desc;
     document.title = cfg.title + " | Boredism";
@@ -234,7 +425,7 @@
     var settings = load("timer:" + mode, { type: "countdown", limitMs: cfg.defaultMin * 60 * 1000 });
     setTimerSettings(settings.type, settings.limitMs);
     resetGame();
-    window.scrollTo(0, 0);
+    arrive(els.game, from, els.gameTitle);
   }
 
   function view() {
@@ -580,9 +771,15 @@
   document.querySelectorAll(".card[data-mode]").forEach(function (card) {
     card.addEventListener("click", function () { openMode(card.getAttribute("data-mode")); });
   });
-  els.brandHome.addEventListener("click", showMenu);
-  els.backToMenu.addEventListener("click", showMenu);
-  els.endMenuBtn.addEventListener("click", showMenu);
+  els.brandHome.addEventListener("click", function (e) { showShelf("home", { kbd: e.detail === 0 }); });
+  els.hubBack.addEventListener("click", function (e) { go(els.hubBack.getAttribute("data-to"), null, e.detail === 0); });
+  els.hubList.addEventListener("click", function (e) {
+    var row = e.target.closest(".card[data-to]");
+    if (row) go(row.getAttribute("data-to"), row.querySelector("h2"), e.detail === 0);
+  });
+  els.menuBack.addEventListener("click", function (e) { showShelf(GAMES.globeism.parent, { kbd: e.detail === 0 }); });
+  els.backToMenu.addEventListener("click", function () { showMenu(); });
+  els.endMenuBtn.addEventListener("click", function () { showMenu(); });
   els.playBtn.addEventListener("click", startGame);
   els.replayBtn.addEventListener("click", resetGame);
   els.pauseBtn.addEventListener("click", function () {
@@ -667,8 +864,11 @@
 
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
+    go: go, SHELVES: SHELVES, GAMES: GAMES, get place() { return place; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   setLook(load("look", null));
-  showMenu();
+  renderRecords();
+  ensureMenuGlobe();
+  showShelf("home");
 })(window);

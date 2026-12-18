@@ -10,7 +10,7 @@
 </head>
 <body>
   <header class="topbar">
-    <button class="brand" id="brandHome" type="button" aria-label="Boredism, back to menu">
+    <button class="brand" id="brandHome" type="button" aria-label="Boredism, home">
       <!-- the mark: a globe inside a triangle inside a square -->
       <svg class="logo" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.5">
           <!-- the triangle's three tips touch the square, and the globe sits
@@ -29,10 +29,40 @@
   </header>
 
   <main>
-    <!-- Menu -->
-    <section id="menu" class="screen">
+    <!-- Launcher: the home screen and each genre's shelf (Geographism., ...).
+         Its heading and rows are filled in from SHELVES in js/game.js. -->
+    <section id="hub" class="screen">
       <div class="menu-layout">
         <div class="menu-text">
+          <button id="hubBack" class="link-btn back-link" type="button" hidden></button>
+          <div class="hero">
+            <h1 id="hubTitle">Pick Something To Play.</h1>
+          </div>
+          <div id="hubList" class="cards"></div>
+        </div>
+        <div class="hub-art" aria-hidden="true">
+          <!-- the Boredism mark, large; Globeism's globe pops out of its circle -->
+          <svg id="hubMark" class="hub-mark" viewBox="0 0 240 240" fill="none">
+            <defs>
+              <pattern id="hubDots" width="3" height="3" patternUnits="userSpaceOnUse">
+                <circle cx=".75" cy=".75" r=".42"/><circle cx="2.25" cy="2.25" r=".42"/>
+              </pattern>
+            </defs>
+            <circle class="hub-sea" cx="120" cy="165.53" r="73.67"/>
+            <rect x=".8" y=".8" width="238.4" height="238.4"/>
+            <path d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
+            <circle id="hubGlobe" cx="120" cy="165.53" r="73.67"/>
+            <path class="hub-lines" d="M120 91.86c-29.84 23.87-29.84 123.47 0 147.34M120 91.86c29.84 23.87 29.84 123.47 0 147.34M46.33 165.53h147.34"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Globeism: name every country, in three modes -->
+    <section id="menu" class="screen" hidden>
+      <div class="menu-layout">
+        <div class="menu-text">
+          <button id="menuBack" class="link-btn back-link" type="button">&larr; Geographism.</button>
           <div class="hero">
             <h1>Name Every Country On Earth.</h1>
           </div>
@@ -58,7 +88,7 @@
     <!-- Game -->
     <section id="game" class="screen" hidden>
       <div class="game-head">
-        <button id="backToMenu" class="link-btn" type="button">&larr; Menu</button>
+        <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globeism</button>
         <h1 id="gameTitle">Default Mode</h1>
         <p id="gameDesc"></p>
       </div>
