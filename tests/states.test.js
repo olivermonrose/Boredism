@@ -67,8 +67,8 @@ test("every country and state has a flag with its own proportions", () => {
     // only a viewBox is added, and only where the file has none
     assert.equal(FLAGS.states[id], /<svg\b[^>]*viewBox=/.test(raw) ? raw : raw.replace(/<svg\b/, (t) => FLAGS.states[id].match(/<svg viewBox="[^"]*"/)[0]), id);
   }
-  // written names are covered by masks: most states, and only Paraguay among countries
-  assert.deepEqual(Object.keys(FLAGS.masks.countries), ["PRY"]);
+  // written names are covered by masks on state flags; country flags keep theirs
+  assert.deepEqual(Object.keys(FLAGS.masks.countries), []);
   for (const id of ["MT", "KS", "FL", "CA", "WI", "OK"]) assert.ok(FLAGS.masks.states[id] && FLAGS.masks.states[id].length, id);
   for (const kind of ["countries", "states"]) for (const [id, shapes] of Object.entries(FLAGS.masks[kind])) {
     for (const m of shapes) assert.match(m.c, /^#[0-9a-f]{6}$/, id);

@@ -14,8 +14,8 @@
 // from Wikimedia Commons (Flag_of_<State>.svg, public domain).
 //
 // tools/flag-masks.json: boxes the page lays over a flag to hide a written
-// state or country name (Oliver's call: most state flags, Paraguay only for
-// countries). Shapes are fractions of the flag's width/height:
+// state name (Oliver's call: most state flags; country flags keep their
+// words, Paraguay's included). Shapes are fractions of the flag's width/height:
 //   r: [x, y, w, h]   p: [x1, y1, x2, y2, ...]
 //   e: [cx, cy, rx, ry, thickness] (a ring, for seals with lettered rims)
 // c is the colour around the words, so the box blends in.

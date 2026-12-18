@@ -912,3 +912,20 @@ body::after {
   .hide-keys svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .answer-field #answer { padding-right: 48px; }
 }
+
+/* Phones, Flag Mode while playing: everything on one screen, no scrolling.
+   The flag sits right under the answer box (so it stays in sight above the
+   keyboard), then Previous/Next, and the globe takes what's left at the
+   bottom. The numbered squares come back after the game. */
+@media (max-width: 760px) {
+  #game[data-play][data-mode="flag"] .board {
+    flex: 1 1 auto; height: auto; min-height: 0;
+    display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  }
+  #game[data-play][data-mode="flag"] .flag-panel { order: 0; gap: 6px; flex: none; }
+  #game[data-play][data-mode="flag"] .flag-frame { order: -1; margin-top: 6px; height: min(190px, calc((100vw - 32px) / 1.5)); place-items: center; }
+  #game[data-play][data-mode="flag"] .flag-name { font-size: 18px; min-height: 0; }
+  #game[data-play][data-mode="flag"] .flag-strip { display: none; }
+  #game[data-play][data-mode="flag"] .flag-head .ghost-btn { padding: 6px 12px; font-size: 14px; }
+  #game[data-play][data-mode="flag"] .map-board { order: 1; flex: 1 1 0; height: auto; min-height: 0; }
+}

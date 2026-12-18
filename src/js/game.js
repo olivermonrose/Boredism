@@ -288,7 +288,7 @@
     // phones: while a globe game is on, the screen becomes a compact bar
     // (score, timer, answer box) over a globe that fills the rest (css)
     if (els.game) els.game.toggleAttribute("data-ended", status === "ended");
-    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click"));
+    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click" || game.mode === "flag"));
     els.answer.disabled = status === "paused";
     els.answer.readOnly = false;
     if (caret) caret.update();

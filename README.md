@@ -27,7 +27,7 @@ The same three modes for the 50 states, on the same globe with the same zoom and
 
 ## Flag Mode
 
-A fourth row on both menus. Every flag (197 countries, or the 50 states) comes up in a random order that stays fixed for the game. Type the name of the one showing to move on to the next; Next or Esc skips, Previous goes back, and the numbered squares jump to any flag. The globe sits beside the flag and turns to each one you name, filling it in as in Default Mode. Flags are the published files, unaltered (svg-country-flags, region-flags, plus the current Utah, Minnesota and Mississippi flags from Wikimedia Commons in `tools/flags/`), shown slightly transparent. Where a flag spells out its state's name (MONTANA, a seal's lettered rim) or, among countries, Paraguay's, a box in the surrounding colour is laid over the words; the shapes are in `tools/flag-masks.json`. After the game, click a country or state on the globe to bring up its flag. Default times: 15:00 for countries, 8:00 for states.
+A fourth row on both menus. Every flag (197 countries, or the 50 states) comes up in a random order that stays fixed for the game. Type the name of the one showing to move on to the next; Next or Esc skips, Previous goes back, and the numbered squares jump to any flag. The globe sits beside the flag and turns to each one you name, filling it in as in Default Mode. Flags are the published files, unaltered (svg-country-flags, region-flags, plus the current Utah, Minnesota and Mississippi flags from Wikimedia Commons in `tools/flags/`), shown slightly transparent. Where a state flag spells out the state's name (MONTANA, a seal's lettered rim), a box in the surrounding colour is laid over the words; the shapes are in `tools/flag-masks.json`. After the game, click a country or state on the globe to bring up its flag. Default times: 15:00 for countries, 8:00 for states.
 
 ## Gameism.
 
@@ -39,7 +39,7 @@ Both games are black and white with the same e-paper look, and keep their best r
 
 ## Phones
 
-While Default or Location Mode is running on a phone, the game fills the visible screen (the part above the keyboard when it's open): score, pause and timer in a slim row, the answer box under them, and the globe taking the rest. The desktop layout doesn't change. On phones and tablets a button at the end of the answer box hides the keyboard (handy in Blind Mode) until you tap the box again, and the end screen is a single column that fits the width.
+While Default or Location Mode is running on a phone, the game fills the visible screen (the part above the keyboard when it's open): score, pause and timer in a slim row, the answer box under them, and the globe taking the rest. The desktop layout doesn't change. On phones and tablets a button at the end of the answer box hides the keyboard (handy in Blind Mode) until you tap the box again, and the end screen is a single column that fits the width. Flag Mode on a phone works the same way, with the flag right under the answer box, then Previous/Next, and the globe filling the rest at the bottom; the numbered squares come back after the game.
 
 ## Play
 

@@ -1455,6 +1455,20 @@ check(!(await page.evaluate(() => document.getElementById("game").hasAttribute("
   const end = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, stats: getComputedStyle(document.querySelector(".stats")).display, btn: Math.round(document.getElementById("endMenuBtn").getBoundingClientRect().right) }));
   check(end.sw <= end.w && end.btn <= end.w && end.stats === "none", "on a phone the end screen fits the width, with no sideways scrolling " + JSON.stringify(end));
 }
+// phones: Flag Mode keeps the flag right under the answer box and the globe at the bottom, with no scrolling
+await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+await page.click("#endMenuBtn"); await sleep(1500);
+await page.click('.card[data-mode="flag"]'); await sleep(2500);
+await page.click("#playBtn"); await sleep(1500);
+{
+  const fl = await page.evaluate(() => {
+    const r = (id) => document.getElementById(id).getBoundingClientRect();
+    return { answer: Math.round(r("answer").bottom), flagTop: Math.round(r("flagBox").top), flagBottom: Math.round(r("flagBox").bottom), next: Math.round(r("flagNext").bottom), globeTop: Math.round(r("mapBoard").top), globeBottom: Math.round(r("mapBoard").bottom), vh: innerHeight, scroll: document.documentElement.scrollHeight > innerHeight + 1 && getComputedStyle(document.documentElement).overflow !== "hidden" };
+  });
+  check(fl.flagTop >= fl.answer && fl.flagTop - fl.answer < 30 && fl.next < 460 && fl.globeTop >= fl.next && fl.globeBottom <= fl.vh + 1 && !fl.scroll, "on a phone Flag Mode shows the flag under the answer box and the globe at the bottom, all on one screen " + JSON.stringify(fl));
+}
+await page.screenshot({ path: SHOTS + "46-flag-phone.png" });
+await page.click("#giveUp"); await sleep(300);
 await page.setViewport({ width: 1366, height: 900 });
 await page.evaluate(() => localStorage.clear());
 }
