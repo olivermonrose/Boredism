@@ -1159,6 +1159,11 @@
   }
 
   function onMapSelect(id) {
+    // Flag Mode, once the game is over: click a place to see its flag
+    if (game.mode === "flag") {
+      if (game.status === "ended" && id && game.order.indexOf(id) >= 0) showFlag(game.order.indexOf(id));
+      return;
+    }
     if (game.mode !== "click") return;
     if (game.status !== "playing") return;
     if (!id) return;
@@ -1278,6 +1283,8 @@
     els.flagName.className = "flag-name" + (over && !named ? " missed" : "");
     var cells = els.flagStrip.children;
     for (var k = 0; k < cells.length; k++) cells[k].classList.toggle("current", k === game.cursor);
+    // after the game, the flag showing is marked on the globe too
+    if (over && mapView) mapView.select(id);
   }
   // To the next (dir 1) or previous (-1) flag not named yet.
   function stepFlag(dir) {
@@ -1297,6 +1304,8 @@
     for (var k = 0; k < cells.length; k++) {
       if (!game.found.has(game.order[k])) cells[k].classList.add("missed");
     }
+    // review: clicking a country or state on the globe brings up its flag
+    if (mapView) mapView.setSelectable(true);
     showFlag(game.cursor);
   }
 

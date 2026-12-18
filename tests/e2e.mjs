@@ -1211,6 +1211,14 @@ check(fs1.missed === 196 && fs1.name.endsWith("(missed)"), "giving up shows the 
 check((await text("#endDetail")).startsWith("1 of 197 flags in "), "the end screen counts flags");
 await page.click("#flagNext");
 check((await flagState()).cursor === 8, "and you can still flip through them to review");
+// after the game, clicking a country on the globe brings up its flag
+const reviewId = "BRA", reviewAt = fs1.order.indexOf("BRA");
+await page.evaluate((id) => window.Boredism.mapView.focus(id), reviewId);
+await sleep(2200);
+await clickCountry(reviewId, true);
+await sleep(100);
+const rv = await flagState();
+check(rv.cursor === reviewAt && rv.name.startsWith(await flagNameOf(reviewId)) && (await page.evaluate(() => window.Boredism.mapView.selected)) === reviewId, "after the game, clicking Brazil on the globe shows its flag, #" + (reviewAt + 1) + " " + JSON.stringify({ cursor: rv.cursor, name: rv.name, sel: await page.evaluate(() => [window.Boredism.mapView.selected, window.Boredism.mapView.selectable, document.elementFromPoint(0, 0) && 0]) }));
 await page.evaluate(() => window.Boredism.setLook("slate"));
 check(parseFloat((await flagState()).opacity) < 1, "dark look: the flag is still transparent");
 await page.screenshot({ path: SHOTS + "30-flagism.png" });
@@ -1242,6 +1250,19 @@ for (let k = 0; k < 50; k++) {
 }
 await sleep(300);
 check((await text("#endPct")) === "You got 100%" && (await text("#endMsg")) === "Perfect! You named all 50 states." && (await text("#endBest")) === "New personal best!", "all 50 state flags: a perfect game");
+{
+  const order = await page.evaluate(() => window.Boredism.game.order.slice());
+  await page.evaluate(() => window.Boredism.mapView.focus("TX"));
+  await sleep(2200);
+  const tx = await page.evaluate(() => {
+    const v = window.Boredism.mapView; v.applyView();
+    const r = v.stage.getBoundingClientRect(), p = v.proj(window.GEO_US.meta.TX.l);
+    return { x: r.left + p[0], y: r.top + p[1] };
+  });
+  await page.mouse.click(tx.x, tx.y);
+  await sleep(100);
+  check((await page.evaluate(() => window.Boredism.game.cursor)) === order.indexOf("TX") && (await text("#flagCount")) === "Flag " + (order.indexOf("TX") + 1) + " of 50" && (await text("#flagName")) === "Texas", "after the game, clicking Texas on the globe shows Texas's flag and number");
+}
 await page.click("#endMenuBtn");
 check(await page.evaluate(() => localStorage.getItem("boredism:best:americanism:flag") !== null && document.querySelector('[data-best="flag"] .record-score').textContent.startsWith("50/50")), "the record lands on Americanism.'s Flag Mode row");
 await page.evaluate(() => localStorage.clear());
