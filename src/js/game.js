@@ -342,6 +342,10 @@
     var c = centreOf(els.menuGlobe);
     return { cx: c.x, cy: c.y, r: menuGlobe.R(), t: 1, lon: menuGlobe.lon, lat: menuGlobe.lat, land: 1, grid: 0, outline: 1 };
   }
+  function gameDisc() {
+    var c = centreOf(mapView.stage);
+    return { cx: c.x, cy: c.y, r: mapView.R(), t: 1, lon: mapView.lon, lat: mapView.lat, land: 1, grid: 0, outline: 1 };
+  }
   // What's showing now, measured before the screen changes.
   function artView() {
     if (!root.GeoWorldMap || reduceMotion) return null;
@@ -393,6 +397,7 @@
     els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
     els.hubMap.style.visibility = "";
     els.menuGlobe.style.visibility = "";
+    els.mapBoard.style.visibility = "";
     if (SHELVES[place]) setArt(SHELVES[place].art);
   }
 
@@ -407,8 +412,10 @@
   var MORPH_MS = 480;
   var MARK_MS = 760;
   var CURL_MS = 1250;
-  var SPIN_MS = 2000;
-  var SPIN_BOOST = 520; // extra degrees per second as the globe comes up
+  var GLIDE_MS = 800;
+  var SPIN_MS = 2200;
+  var SPIN_RAMP_MS = 450;
+  var SPIN_BOOST = 300; // extra degrees per second at the fastest
 
   function currentHeading() {
     if (place === "game") return els.gameTitle;
@@ -466,8 +473,12 @@
   function stopMorph() {
     if (morphJob) morphJob.finish();
   }
-  function runMorph(from, to, ms, pop) {
+  // follow: turn with the target as it spins (the globe), rather than
+  // easing towards where it is, so the map never swings back the other way.
+  function runMorph(from, to, ms, follow, onDone) {
     stopMorph();
+    var turned = null; // the target's longitude, unwrapped, while following
+    var lastLon = null;
     var layer = els.morphLayer;
     var t0 = performance.now();
     var raf = 0;
@@ -478,6 +489,7 @@
         cancelAnimationFrame(raf);
         layer.hidden = true;
         settleArt();
+        if (onDone) onDone();
       },
     };
     layer.hidden = false;
@@ -488,16 +500,18 @@
       var p = Math.min(1, (now - t0) / ms);
       var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; // ease in and out
       var b = typeof to === "function" ? to() : to;
-      var er = e;
-      if (pop) { // a little overshoot as the globe comes up
-        var c1 = 1.4, c3 = c1 + 1, q = p - 1;
-        er = 1 + c3 * q * q * q + c1 * q * q;
+      var lon;
+      if (follow) {
+        turned = lastLon === null ? from.lon + wrap180(b.lon - from.lon) : turned + wrap180(b.lon - lastLon);
+        lastLon = b.lon;
+        lon = turned;
+      } else {
+        lon = from.lon + wrap180(b.lon - from.lon) * e;
       }
-      var dLon = ((b.lon - from.lon) % 360 + 540) % 360 - 180;
       var f = root.GeoWorldMap.fit(layer);
       worldMap.render(f.ctx, {
-        cx: lerp(from.cx, b.cx, e), cy: lerp(from.cy, b.cy, e), r: lerp(from.r, b.r, er),
-        t: lerp(from.t, b.t, e), lon: from.lon + dLon * e, lat: lerp(from.lat, b.lat, e),
+        cx: lerp(from.cx, b.cx, e), cy: lerp(from.cy, b.cy, e), r: lerp(from.r, b.r, e),
+        t: lerp(from.t, b.t, e), lon: lon, lat: lerp(from.lat, b.lat, e),
         land: quarter(lerp(from.land, b.land, p)), grid: quarter(lerp(from.grid, b.grid, p)),
         outline: lerp(from.outline, b.outline, e),
       }, f.dpr);
@@ -507,14 +521,25 @@
     frame(t0);
   }
 
-  // The globe spins fast as it comes up, then slows to its usual turn.
+  function wrap180(d) { return ((d % 360) + 540) % 360 - 180; }
+
+  // The globe spins up as it comes up, then slows to its usual turn: a
+  // smooth climb to full speed, then a long ease back down, never reversing.
   function spinUp() {
     var t0 = performance.now();
     (function spin(now) {
       if (place !== "globeism") return;
-      var t = Math.min(1, (now - t0) / SPIN_MS);
-      menuGlobe.autoSpin = MENU_SPIN + SPIN_BOOST * Math.pow(1 - t, 3);
-      if (t < 1) requestAnimationFrame(spin);
+      var ms = now - t0;
+      var g;
+      if (ms < SPIN_RAMP_MS) {
+        var u = ms / SPIN_RAMP_MS;
+        g = u * u * (3 - 2 * u);
+      } else {
+        g = Math.pow(1 - Math.min(1, (ms - SPIN_RAMP_MS) / (SPIN_MS - SPIN_RAMP_MS)), 3);
+      }
+      menuGlobe.autoSpin = MENU_SPIN + SPIN_BOOST * g;
+      if (ms < SPIN_MS) requestAnimationFrame(spin);
+      else menuGlobe.autoSpin = MENU_SPIN;
     })(t0);
   }
 
@@ -550,6 +575,9 @@
     var cfg = MODES[mode];
     var from = snap(modeRow(mode));
     stopMorph();
+    // Default and Location Mode: the menu's globe glides down into the game's.
+    var glide = cfg.board === "map" && place === "globeism" && menuGlobe && !reduceMotion && root.GeoWorldMap && ensureWorldMap()
+      ? globeDisc() : null;
     game.mode = mode;
     place = "game";
     showScreen("game");
@@ -581,7 +609,16 @@
     var settings = load("timer:" + mode, { type: "countdown", limitMs: cfg.defaultMin * 60 * 1000 });
     setTimerSettings(settings.type, settings.limitMs);
     resetGame();
-    arrive(els.game, from, els.gameTitle);
+    if (glide) {
+      mapView.flyTo(glide.lon, glide.lat, 1, 0); // pick up where the menu globe was facing
+      els.mapBoard.style.visibility = "hidden";
+      runMorph(glide, gameDisc, GLIDE_MS, false, function () {
+        // then the dots, labels and zoom buttons step in on the real globe
+        if (place !== "game") return;
+        develop(els.mapBoard, [mapView.stage.querySelector("canvas")], 0);
+      });
+    }
+    arrive(els.game, from, els.gameTitle, glide ? els.mapBoard : null);
   }
 
   function view() {

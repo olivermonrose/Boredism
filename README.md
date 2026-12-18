@@ -7,7 +7,7 @@ A home for quick games, grouped by genre. It opens on a launcher:
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen.
 
-Screens change like an e-paper page: the new one develops in a few quick steps and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globeism.'s globe (a blend of the two projections), which spins up and settles. Going back runs each one in reverse. With reduced motion turned on, screens just switch.
+Screens change like an e-paper page: the new one develops in a few quick steps and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globeism.'s globe (a blend of the two projections), turning with it as it spins up and settles. Opening Default or Location Mode, the menu's globe glides down into the game's globe, still facing the same way. Going back runs each one in reverse. With reduced motion turned on, screens just switch.
 
 ## Globeism.
 

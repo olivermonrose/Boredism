@@ -214,6 +214,15 @@ check(art.lum.mean < paperLum - 80, "the map turns charcoal in the dark look " +
 await page.screenshot({ path: SHOTS + "00-geographism-dark.png" });
 await page.evaluate(() => window.Boredism.setLook("paper"));
 await page.screenshot({ path: SHOTS + "00-geographism.png" });
+// record how the morph layer turns the map, frame by frame
+await page.evaluate(() => {
+  const wm = window.Boredism.worldMap, orig = wm.render.bind(wm);
+  window.__curl = [];
+  wm.render = function (ctx, v, dpr) {
+    if (ctx.canvas.id === "morphLayer") window.__curl.push(v.lon);
+    return orig(ctx, v, dpr);
+  };
+});
 await page.click('#hubList .card[data-to="globeism"]');
 await sleep(150);
 const popped = await page.evaluate(() => ({ spin: window.Boredism.menuGlobe.autoSpin, place: window.Boredism.place, title: document.title, back: document.getElementById("menuBack").textContent,
@@ -227,6 +236,13 @@ check(popped.spin > 100, "which spins fast as it comes up " + popped.spin);
 await sleep(2200);
 const settled = await page.evaluate(() => ({ spin: window.Boredism.menuGlobe.autoSpin, layer: !document.getElementById("morphLayer").hidden, globe: getComputedStyle(document.getElementById("menuGlobe")).visibility }));
 check(settled.spin === 7 && !settled.layer && settled.globe === "visible", "then the real globe takes over and settles into its slow turn " + JSON.stringify(settled));
+const curl = await page.evaluate(() => {
+  const l = window.__curl, back = [];
+  for (let i = 1; i < l.length; i++) if (l[i] < l[i - 1] - 0.01) back.push([i, l[i - 1], l[i]]);
+  delete window.Boredism.worldMap.render; // back to the prototype's
+  return { frames: l.length, first: l[0], last: l[l.length - 1], back };
+});
+check(curl.frames > 10 && curl.first === 12 && curl.back.length === 0, "the map turns one way only as it curls into the globe, never jumping back " + JSON.stringify(curl));
 await page.screenshot({ path: SHOTS + "01-menu.png" });
 await page.click("#menuBack");
 hs = await hubState();
@@ -269,6 +285,24 @@ check(await page.evaluate(() => document.getElementById("gameTitle").getAnimatio
 check((await text("#backToMenu")) === "\u2190 Globeism.", "the game's back link says where it goes");
 await page.click("#backToMenu");
 check(await page.evaluate(() => window.Boredism.place === "globeism" && document.querySelector('.card[data-mode="list"] h2').getAnimations().length === 1), "and settles back into its row on the way out");
+// Default and Location Mode: the menu's globe glides into the game's globe
+for (const mode of ["map", "click"]) {
+  await page.evaluate(() => window.Boredism.go("globeism"));
+  await sleep(2600);
+  const lon0 = await page.evaluate(() => window.Boredism.menuGlobe.lon);
+  await page.click(`.card[data-mode="${mode}"]`);
+  const mid = await page.evaluate(() => ({ layer: !document.getElementById("morphLayer").hidden, board: getComputedStyle(document.getElementById("mapBoard")).visibility }));
+  check(mid.layer && mid.board === "hidden", `the menu globe glides down into the ${mode} game's globe ` + JSON.stringify(mid));
+  await sleep(1200);
+  const end = await page.evaluate(() => ({ layer: !document.getElementById("morphLayer").hidden, board: getComputedStyle(document.getElementById("mapBoard")).visibility,
+    lon: window.Boredism.mapView.lon, lat: window.Boredism.mapView.lat, k: window.Boredism.mapView.k }));
+  const dLon = Math.abs(((end.lon - lon0) % 360 + 540) % 360 - 180);
+  check(!end.layer && end.board === "visible" && dLon < 3 && end.k === 1, "and the game's globe takes over facing the same way " + JSON.stringify({ lon0, ...end }));
+  await page.click("#backToMenu");
+}
+await page.click('.card[data-mode="list"]');
+check(await page.evaluate(() => document.getElementById("morphLayer").hidden), "Blind Mode has no globe, so nothing glides");
+await page.click("#backToMenu");
 // the logo goes home from anywhere, and stops a game in progress
 await play("map");
 await page.click("#brandHome");
