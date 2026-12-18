@@ -27,6 +27,13 @@
     };
   }
 
+  function rgb(c) { var n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  // a colour partway to another (both #rrggbb)
+  function mix(a, b, t) {
+    var x = rgb(a), y = rgb(b);
+    return "rgb(" + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t); }).join() + ")";
+  }
+
   // Colours come from the page's CSS, the same ones the globe uses.
   var KEYS = { ocean: "--globe-ocean", dots: "--globe-dots", land: "--globe-land", neutral: "--globe-neutral",
     border: "--globe-border", outline: "--globe-outline", found: "--globe-found" };
@@ -133,42 +140,46 @@
       ctx.globalAlpha = land;
       ctx.lineWidth = 0.6;
       ctx.strokeStyle = col.border;
-      ctx.beginPath();
-      path(this.neutral);
-      ctx.fillStyle = col.neutral;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      path(this.land);
-      ctx.fillStyle = col.land;
-      ctx.fill();
-      ctx.stroke();
-    }
-    if (land > 0 && us > 0) {
-      // the rest of the world in solid ink, the Great Lakes open as water,
-      // and the states with their borders
-      ctx.globalAlpha = land * us;
-      ctx.beginPath();
-      path(this.neutral);
-      path(this.others);
-      ctx.fillStyle = col.found;
-      ctx.strokeStyle = col.found;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      path(this.lakes);
-      ctx.fillStyle = col.ocean;
-      ctx.fill();
-      if (dots) {
-        ctx.fillStyle = dots;
+      if (us > 0) {
+        // the world apart from the states goes to solid ink: each colour
+        // moves towards the ink in a single pass (no double drawing)
+        ctx.beginPath();
+        path(this.neutral);
+        ctx.fillStyle = mix(col.neutral, col.found, us);
+        ctx.strokeStyle = mix(col.border, col.found, us);
         ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        path(this.others);
+        ctx.fillStyle = mix(col.land, col.found, us);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        path(this.lakes);
+        ctx.fillStyle = col.ocean;
+        ctx.fill();
+        if (dots) {
+          ctx.fillStyle = dots;
+          ctx.fill();
+        }
+        ctx.beginPath();
+        path(this.states);
+        ctx.fillStyle = col.land;
+        ctx.strokeStyle = col.border;
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        path(this.neutral);
+        ctx.fillStyle = col.neutral;
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        path(this.land);
+        ctx.fillStyle = col.land;
+        ctx.fill();
+        ctx.stroke();
       }
-      ctx.beginPath();
-      path(this.states);
-      ctx.fillStyle = col.land;
-      ctx.strokeStyle = col.border;
-      ctx.fill();
-      ctx.stroke();
     }
     ctx.globalAlpha = 1;
     ctx.beginPath();

@@ -686,7 +686,7 @@
         cx: lerp(from.cx, b.cx, e), cy: lerp(from.cy, b.cy, e), r: lerp(from.r, b.r, e),
         t: lerp(from.t, b.t, e), lon: lon, lat: lerp(from.lat, b.lat, e),
         land: quarter(lerp(from.land, b.land, p)), grid: quarter(lerp(from.grid, b.grid, p)),
-        us: quarter(lerp(from.us || 0, b.us || 0, p)),
+        us: smooth((p - 0.15) / 0.7, from.us || 0, b.us || 0), // eases in over the middle of the move, not in steps
         outline: lerp(from.outline, b.outline, e), clip: clip,
       }, f.dpr);
       if (p < 1) raf = requestAnimationFrame(frame);
@@ -695,6 +695,7 @@
     frame(t0);
   }
 
+  function smooth(x, a, b) { x = Math.max(0, Math.min(1, x)); return a + (b - a) * x * x * (3 - 2 * x); }
   function wrap180(d) { return ((d % 360) + 540) % 360 - 180; }
   function square(v) {
     var pad = (v.outline || 1) + 2;
