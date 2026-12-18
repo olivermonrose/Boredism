@@ -47,7 +47,7 @@
     "timerLabel", "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
-    "menuBack",
+    "hubMark", "hubMap", "menuBack", "menuTitle", "morphLayer", "hubArt",
   ].forEach(function (id) { els[id] = $(id); });
 
   var matcher = new root.GeoAnswers.Matcher(COUNTRIES);
@@ -161,17 +161,19 @@
   // Boredism is a set of shelves. Home lists the genres, a genre's shelf
   // lists its games, and picking a game opens that game's own screen.
   // To add a genre or a game, add it here (and give a new game an opener).
+  // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism"] },
-    geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism"] },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism"], art: "mark" },
+    geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism"], art: "map" },
   };
   var GAMES = {
-    globeism: { name: "Globeism", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ pop: true, kbd: kbd }); } },
+    globeism: { name: "Globeism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, "globeism" or "game"
   var MENU_SPIN = 7; // degrees per second for the globe beside the menu
 
   function nameOf(id) { return (SHELVES[id] || GAMES[id]).name; }
+  function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
   function countGames(id) {
     if (GAMES[id]) return 1;
     return SHELVES[id].items.reduce(function (n, x) { return n + countGames(x); }, 0);
@@ -203,6 +205,8 @@
     var shelf = SHELVES[id];
     var cameFrom = place;
     var from = snap(opts.from || currentHeading());
+    var art0 = artView(); // the mark's circle, the map or the globe, as it is now
+    stopMorph();
     leaveGame();
     place = id;
     els.hubTitle.textContent = shelf.title;
@@ -227,13 +231,15 @@
       els.hubList.appendChild(b);
     });
     showScreen("hub");
+    setArt(shelf.art);
     document.title = id === "home" ? "Boredism" : shelf.name + " | Boredism";
     // The name you picked becomes the heading; going back, the heading
     // settles into its row again.
     var target = null;
     if (opts.from) target = els.hubTitle;
-    else if (cameFrom && SHELVES[cameFrom] && SHELVES[cameFrom].parent === id) target = rowFor(cameFrom);
-    arrive(els.hub, target ? from : null, target);
+    else if (cameFrom && parentOf(cameFrom) === id) target = rowFor(cameFrom);
+    var art = cameFrom ? moveArt(art0, shelf.art) : false;
+    arrive(els.hub, target ? from : null, target, art ? els.hubArt : null);
     if (opts.kbd) focusFirst(els.hub);
   }
 
@@ -242,22 +248,28 @@
     opts = opts || {};
     var cameFrom = place;
     var lastMode = game.mode;
-    var from = snap(currentHeading());
-    var circle = opts.pop && !els.hub.hidden ? els.hubGlobe.getBoundingClientRect() : null;
+    var from = snap(opts.from || currentHeading());
+    var art0 = artView();
+    stopMorph();
     leaveGame();
     place = "globeism";
     renderRecords();
     ensureMenuGlobe();
     showScreen("menu");
     menuGlobe.resize();
-    document.title = "Globeism | Boredism";
-    if (opts.pop) {
-      // The globe spins up out of the circle in the Boredism mark.
-      arrive(els.menu, null, null, els.menuGlobe);
-      popGlobe(circle);
-    } else {
-      arrive(els.menu, cameFrom === "game" ? from : null, cameFrom === "game" && lastMode ? modeRow(lastMode) : null);
+    document.title = "Globeism. | Boredism";
+    var target = opts.from ? els.menuTitle : cameFrom === "game" && lastMode ? modeRow(lastMode) : null;
+    // From Geographism.: the flat map curls up into the globe, which spins
+    // up and settles into its slow turn.
+    var curl = art0 && art0.kind === "map" && !reduceMotion;
+    if (curl) {
+      menuGlobe.lon = root.GeoWorldMap.FLAT_LON;
+      menuGlobe.lat = 20;
+      els.menuGlobe.style.visibility = "hidden";
+      spinUp();
+      runMorph(art0.view, globeDisc, CURL_MS, true);
     }
+    arrive(els.menu, target ? from : null, target, curl ? els.menuGlobe : null);
     if (opts.kbd) focusFirst(els.menu);
   }
 
@@ -281,21 +293,126 @@
     else if (GAMES[id]) GAMES[id].open(from, kbd);
   }
 
+  // ---------- the art beside the lists: the mark, the map, the globe ----------
+  var worldMap = null;
+  var mapCanvas = els.hubMap.querySelector("canvas");
+  var MARK_PARTS = "#hubMark > rect, #hubMark > path";
+  var MARK_CIRCLE = "#hubGlobe, #hubMark .hub-sea";
+  var MARK_UNITS = 240; // the large mark's viewBox
+  var MARK_STROKE = 1.6;
+  var MAP_OUTLINE = 2;
+
+  function ensureWorldMap() {
+    if (!worldMap && root.GeoWorldMap) {
+      worldMap = new root.GeoWorldMap(GLOBE);
+      worldMap.readColors();
+    }
+    return worldMap;
+  }
+
+  function setArt(kind) {
+    els.hubMark.toggleAttribute("hidden", kind !== "mark"); // an <svg>: no .hidden property
+    els.hubMap.hidden = kind !== "map";
+    if (kind === "map") drawHubMap();
+  }
+
+  function drawHubMap() {
+    if (els.hubMap.hidden || !ensureWorldMap()) return;
+    var f = root.GeoWorldMap.fit(mapCanvas);
+    if (!f.w) return;
+    worldMap.render(f.ctx, { cx: f.w / 2, cy: f.h / 2, r: f.w / 2 - MAP_OUTLINE / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, outline: MAP_OUTLINE }, f.dpr);
+  }
+  root.addEventListener("resize", drawHubMap);
+
+  // Each piece of art as a disc on screen, so one can turn into another.
+  function centreOf(el) {
+    var r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+  }
+  function markDisc() {
+    var c = centreOf(els.hubGlobe);
+    var scale = els.hubMark.getBoundingClientRect().width / MARK_UNITS;
+    return { cx: c.x, cy: c.y, r: c.w / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, land: 0, grid: 0, outline: MARK_STROKE * scale };
+  }
+  function mapDisc() {
+    var c = centreOf(mapCanvas);
+    return { cx: c.x, cy: c.y, r: c.w / 2 - MAP_OUTLINE / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, land: 1, grid: 1, outline: MAP_OUTLINE };
+  }
+  function globeDisc() {
+    var c = centreOf(els.menuGlobe);
+    return { cx: c.x, cy: c.y, r: menuGlobe.R(), t: 1, lon: menuGlobe.lon, lat: menuGlobe.lat, land: 1, grid: 0, outline: 1 };
+  }
+  // What's showing now, measured before the screen changes.
+  function artView() {
+    if (!root.GeoWorldMap || reduceMotion) return null;
+    if (place === "globeism" && menuGlobe && !els.menu.hidden) return { kind: "globe", view: globeDisc() };
+    if (!els.hub.hidden && !els.hubMap.hidden) return { kind: "map", view: mapDisc() };
+    if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
+    return null;
+  }
+
+  // Turn the art that was showing into the new shelf's art. Returns true if
+  // it's animating (so the screen's own fade-in leaves it alone).
+  function moveArt(art0, kind) {
+    if (!art0 || !ensureWorldMap()) return false;
+    var parts = document.querySelectorAll(MARK_PARTS);
+    var circle = document.querySelectorAll(MARK_CIRCLE);
+    if (art0.kind === "mark" && kind === "map") {
+      // The circle in the mark grows into the map; the rest of the mark
+      // steps away.
+      els.hubMark.removeAttribute("hidden");
+      els.hubMap.style.visibility = "hidden";
+      fadeAll(circle, 0, 0, MARK_MS);
+      fadeAll(parts, 1, 0, DEVELOP_MS + 60);
+      runMorph(art0.view, mapDisc(), MARK_MS);
+      return true;
+    }
+    if (art0.kind === "map" && kind === "mark") {
+      // The map shrinks back into the circle as the mark steps back in.
+      fadeAll(circle, 0, 0, MARK_MS);
+      fadeAll(parts, 0, 1, DEVELOP_MS + 60, MARK_MS - DEVELOP_MS - 60);
+      runMorph(art0.view, markDisc(), MARK_MS);
+      return true;
+    }
+    if (art0.kind === "globe" && kind === "map") {
+      // The globe flattens back out into the map.
+      els.hubMap.style.visibility = "hidden";
+      runMorph(art0.view, mapDisc(), CURL_MS);
+      return true;
+    }
+    return false;
+  }
+  function fadeAll(list, a, b, ms, delay) {
+    Array.prototype.forEach.call(list, function (el) {
+      el.animate([{ opacity: a }, { opacity: b }], { duration: ms, delay: delay || 0, easing: "steps(4, end)", fill: "both" });
+    });
+  }
+
+  // Put the art back to how it rests (after a morph, or when one is cut short).
+  function settleArt() {
+    els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
+    els.hubMap.style.visibility = "";
+    els.menuGlobe.style.visibility = "";
+    if (SHELVES[place]) setArt(SHELVES[place].art);
+  }
+
   // ---------- transitions ----------
   // Screens change like an e-paper page: the new one develops in a few quick
   // steps rather than a smooth fade. What you clicked carries over: a row's
   // name grows into the next screen's heading (and shrinks back going back),
-  // and Globeism's globe spins up out of the circle in the mark.
+  // the mark's circle grows into Geographism.'s map, and the map curls up
+  // into Globeism.'s globe.
   var reduceMotion = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var DEVELOP_MS = 280;
   var MORPH_MS = 480;
-  var POP_MS = 1100;
-  var SPIN_MS = 1800;
-  var SPIN_BOOST = 620; // extra degrees per second when the globe pops up
+  var MARK_MS = 760;
+  var CURL_MS = 1250;
+  var SPIN_MS = 2000;
+  var SPIN_BOOST = 520; // extra degrees per second as the globe comes up
 
   function currentHeading() {
     if (place === "game") return els.gameTitle;
-    if (place === "globeism") return null;
+    if (place === "globeism") return els.menuTitle;
     return place ? els.hubTitle : null;
   }
   function rowFor(id) { return els.hubList.querySelector('.card[data-to="' + id + '"] h2'); }
@@ -342,22 +459,56 @@
     });
   }
 
-  function popGlobe(circle) {
-    if (reduceMotion || !els.menuGlobe.animate) return;
-    var c = els.menuGlobe.getBoundingClientRect();
-    var R = menuGlobe.R();
-    var from = "scale(.3)";
-    if (circle && circle.width && R) {
-      var dx = circle.left + circle.width / 2 - (c.left + c.width / 2);
-      var dy = circle.top + circle.height / 2 - (c.top + c.height / 2);
-      from = "translate(" + dx + "px," + dy + "px) scale(" + (circle.width / 2 / R) + ")";
+  // Draw a disc on the morph layer going from one view to another: the
+  // mark's circle, the flat map or the globe. `to` may be a function, for a
+  // target that moves (the globe keeps turning underneath).
+  var morphJob = null;
+  function stopMorph() {
+    if (morphJob) morphJob.finish();
+  }
+  function runMorph(from, to, ms, pop) {
+    stopMorph();
+    var layer = els.morphLayer;
+    var t0 = performance.now();
+    var raf = 0;
+    var job = morphJob = {
+      finish: function () {
+        if (morphJob !== job) return;
+        morphJob = null;
+        cancelAnimationFrame(raf);
+        layer.hidden = true;
+        settleArt();
+      },
+    };
+    layer.hidden = false;
+    function lerp(a, b, e) { return a + (b - a) * e; }
+    function quarter(x) { return Math.round(Math.max(0, Math.min(1, x)) * 4) / 4; } // e-paper steps
+    function frame(now) {
+      if (morphJob !== job) return;
+      var p = Math.min(1, (now - t0) / ms);
+      var e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; // ease in and out
+      var b = typeof to === "function" ? to() : to;
+      var er = e;
+      if (pop) { // a little overshoot as the globe comes up
+        var c1 = 1.4, c3 = c1 + 1, q = p - 1;
+        er = 1 + c3 * q * q * q + c1 * q * q;
+      }
+      var dLon = ((b.lon - from.lon) % 360 + 540) % 360 - 180;
+      var f = root.GeoWorldMap.fit(layer);
+      worldMap.render(f.ctx, {
+        cx: lerp(from.cx, b.cx, e), cy: lerp(from.cy, b.cy, e), r: lerp(from.r, b.r, er),
+        t: lerp(from.t, b.t, e), lon: from.lon + dLon * e, lat: lerp(from.lat, b.lat, e),
+        land: quarter(lerp(from.land, b.land, p)), grid: quarter(lerp(from.grid, b.grid, p)),
+        outline: lerp(from.outline, b.outline, e),
+      }, f.dpr);
+      if (p < 1) raf = requestAnimationFrame(frame);
+      else job.finish();
     }
-    els.menuGlobe.animate([
-      { transform: from, easing: "cubic-bezier(.25,.8,.35,1)" },
-      { transform: "scale(1.08)", offset: 0.5, easing: "cubic-bezier(.45,0,.55,1)" },
-      { transform: "scale(.985)", offset: 0.78, easing: "cubic-bezier(.45,0,.55,1)" },
-      { transform: "none" },
-    ], { duration: POP_MS });
+    frame(t0);
+  }
+
+  // The globe spins fast as it comes up, then slows to its usual turn.
+  function spinUp() {
     var t0 = performance.now();
     (function spin(now) {
       if (place !== "globeism") return;
@@ -385,6 +536,10 @@
       b.setAttribute("aria-pressed", String(b.getAttribute("data-look") === look));
     });
     [mapView, menuGlobe].forEach(function (v) { if (v) v.readColors(); });
+    if (worldMap) {
+      worldMap.readColors();
+      drawHubMap();
+    }
   }
   els.lookSwitch.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-look]");
@@ -394,6 +549,7 @@
   function openMode(mode) {
     var cfg = MODES[mode];
     var from = snap(modeRow(mode));
+    stopMorph();
     game.mode = mode;
     place = "game";
     showScreen("game");
@@ -864,7 +1020,7 @@
 
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
-    go: go, SHELVES: SHELVES, GAMES: GAMES, get place() { return place; },
+    go: go, SHELVES: SHELVES, GAMES: GAMES, get place() { return place; }, get worldMap() { return worldMap; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   setLook(load("look", null));

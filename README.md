@@ -2,14 +2,14 @@
 
 A home for quick games, grouped by genre. It opens on a launcher:
 
-- **Geographism.** (geography)
-  - **Globeism**: name all 197 countries of the world.
+- **Geographism.** (geography): shown beside a round world map centred on the North Pole (an azimuthal equidistant projection, like the UN flag's, out to 60°S), drawn by `src/js/worldmap.js`.
+  - **Globeism.**: name all 197 countries of the world.
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen.
 
-Screens change like an e-paper page: the new one develops in a few quick steps, the name you picked grows into the next heading, and Globeism's globe spins up out of the circle in the Boredism mark. With reduced motion turned on, screens just switch.
+Screens change like an e-paper page: the new one develops in a few quick steps and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globeism.'s globe (a blend of the two projections), which spins up and settles. Going back runs each one in reverse. With reduced motion turned on, screens just switch.
 
-## Globeism
+## Globeism.
 
 Three ways to play:
 

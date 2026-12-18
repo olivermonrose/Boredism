@@ -139,11 +139,12 @@ check(!(await page.evaluate(() => document.body.innerText)).includes("193 UN"), 
 const menuText = await page.evaluate(() => ({
   h1: document.querySelector("#menu .hero h1").textContent,
   sub: document.querySelectorAll("#menu .hero p").length,
+  subText: document.querySelector("#menu .hero p").textContent,
   titles: [...document.querySelectorAll("#menu .card h2")].map((h) => h.textContent),
   desc: document.querySelectorAll("#menu .card p").length,
   record: document.querySelector('[data-best="map"]').textContent,
 }));
-check(menuText.h1 === "Name Every Country On Earth." && menuText.sub === 0, "menu heading is in title case with no line under it: " + JSON.stringify(menuText));
+check(menuText.h1 === "Globeism." && menuText.sub === 1 && menuText.subText === "Name Every Country On Earth.", "Globeism.'s heading has Name Every Country On Earth. under it: " + JSON.stringify(menuText));
 check(menuText.titles.join("|") === "Default Mode|Blind Mode|Location Mode" && menuText.desc === 0, "modes are Default Mode, Blind Mode and Location Mode with no descriptions: " + JSON.stringify(menuText));
 check(menuText.record === "No personal best yet", "a mode with no record says so: " + JSON.stringify(menuText.record));
 // bests saved while the game was called Geographism carry over
@@ -169,44 +170,103 @@ check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the
 check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|1 game", "home lists Geographism. with its game count " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
+const artState = () => page.evaluate(() => {
+  const map = document.querySelector("#hubMap canvas");
+  let lum = null;
+  if (!document.getElementById("hubMap").hidden && map.width) {
+    const d = map.getContext("2d").getImageData(0, 0, map.width, map.height).data;
+    let sum = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4 * 97) if (d[i + 3] > 200) { sum += (d[i] + d[i + 1] + d[i + 2]) / 3; n++; }
+    lum = { mean: Math.round(sum / n), coverage: +(n / (d.length / 4 / 97)).toFixed(2) };
+  }
+  return {
+    mark: !document.getElementById("hubMark").hasAttribute("hidden"),
+    map: !document.getElementById("hubMap").hidden && getComputedStyle(document.getElementById("hubMap")).visibility === "visible",
+    layer: !document.getElementById("morphLayer").hidden,
+    globe: getComputedStyle(document.getElementById("menuGlobe")).visibility,
+    lum,
+  };
+});
 await page.click('#hubList .card[data-to="geographism"]');
 const morphed = await page.evaluate(() => document.getElementById("hubTitle").getAnimations().length);
 const eases = await page.evaluate(() => document.getAnimations().map((a) => a.effect.getTiming().easing));
+let art = await artState();
 check(eases.some((e) => /^steps\(4(, end)?\)$/.test(e)), "the new screen develops in e-paper steps, not a smooth fade " + JSON.stringify(eases));
+check(art.layer && art.mark && !art.map, "the circle in the mark grows into the map while the rest of the mark steps away " + JSON.stringify(art));
 hs = await hubState();
-check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globeism|3 modes" && hs.title === "Geographism. | Boredism", "Geographism. lists Globeism " + JSON.stringify(hs));
+check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globeism.|3 modes" && hs.title === "Geographism. | Boredism", "Geographism. lists Globeism. " + JSON.stringify(hs));
 check(morphed === 1, "the name you picked grows into the heading");
-await sleep(600);
+await sleep(1000);
+art = await artState();
+check(!art.layer && !art.mark && art.map && art.lum && art.lum.coverage > 0.7, "then Geographism. shows the round world map on its own " + JSON.stringify(art));
+const flat = await page.evaluate(() => {
+  // the last drawing was the map, so its projection is the flat one
+  const pr = window.Boredism.worldMap.proj, c = document.querySelector("#hubMap canvas"), w = c.getBoundingClientRect().width;
+  const pole = pr([0, 90]), equator = pr([12, 0]), rim = pr([12, -60]);
+  return { pole: pole.map((v) => +(v / w).toFixed(3)), equator: +((equator[1] - pole[1]) / w).toFixed(3), rim: +((rim[1] - pole[1]) / w).toFixed(3) };
+});
+check(flat.pole[0] === 0.5 && flat.pole[1] === 0.5 && Math.abs(flat.equator - 0.3) < 0.005 && Math.abs(flat.rim - 0.5) < 0.005,
+  "the map is the UN-style one: North Pole in the middle, distances true from it, out to 60°S at the rim " + JSON.stringify(flat));
+const paperLum = art.lum.mean;
+await page.evaluate(() => window.Boredism.setLook("slate"));
+art = await artState();
+check(art.lum.mean < paperLum - 80, "the map turns charcoal in the dark look " + JSON.stringify([paperLum, art.lum.mean]));
+await page.screenshot({ path: SHOTS + "00-geographism-dark.png" });
+await page.evaluate(() => window.Boredism.setLook("paper"));
+await page.screenshot({ path: SHOTS + "00-geographism.png" });
 await page.click('#hubList .card[data-to="globeism"]');
 await sleep(150);
-const popped = await page.evaluate(() => {
-  const a = document.getElementById("menuGlobe").getAnimations()[0];
-  const first = a && a.effect.getKeyframes()[0].transform;
-  return { first, spin: window.Boredism.menuGlobe.autoSpin, place: window.Boredism.place, title: document.title, back: document.getElementById("menuBack").textContent,
-    hub: !document.getElementById("hub").hidden, menu: !document.getElementById("menu").hidden };
-});
-const startScale = popped.first ? +(/scale\(([\d.]+)\)/.exec(popped.first) || [])[1] : NaN;
-check(popped.place === "globeism" && popped.menu && !popped.hub && popped.title === "Globeism | Boredism" && popped.back === "\u2190 Geographism.", "Globeism opens the globe page with its three modes " + JSON.stringify(popped));
-check(/translate/.test(popped.first) && startScale > 0.3 && startScale < 0.9, "the globe pops up out of the circle in the mark " + JSON.stringify(popped.first));
-check(popped.spin > 100, "and spins fast as it pops up " + popped.spin);
-await sleep(2000);
-const settled = await page.evaluate(() => ({ spin: window.Boredism.menuGlobe.autoSpin, anims: document.getElementById("menuGlobe").getAnimations().length }));
-check(settled.spin === 7 && settled.anims === 0, "then settles into its slow turn " + JSON.stringify(settled));
+const popped = await page.evaluate(() => ({ spin: window.Boredism.menuGlobe.autoSpin, place: window.Boredism.place, title: document.title, back: document.getElementById("menuBack").textContent,
+  hub: !document.getElementById("hub").hidden, menu: !document.getElementById("menu").hidden, h1: document.getElementById("menuTitle").textContent,
+  sub: document.querySelector("#menu .hero-sub").textContent, titleMorph: document.getElementById("menuTitle").getAnimations().length }));
+art = await artState();
+check(popped.place === "globeism" && popped.menu && !popped.hub && popped.title === "Globeism. | Boredism" && popped.back === "\u2190 Geographism.", "Globeism. opens the globe page with its three modes " + JSON.stringify(popped));
+check(popped.h1 === "Globeism." && popped.sub === "Name Every Country On Earth." && popped.titleMorph === 1, "its heading is Globeism. with Name Every Country On Earth. underneath, grown from the row " + JSON.stringify(popped));
+check(art.layer && art.globe === "hidden", "the flat map curls up into the globe " + JSON.stringify(art));
+check(popped.spin > 100, "which spins fast as it comes up " + popped.spin);
+await sleep(2200);
+const settled = await page.evaluate(() => ({ spin: window.Boredism.menuGlobe.autoSpin, layer: !document.getElementById("morphLayer").hidden, globe: getComputedStyle(document.getElementById("menuGlobe")).visibility }));
+check(settled.spin === 7 && !settled.layer && settled.globe === "visible", "then the real globe takes over and settles into its slow turn " + JSON.stringify(settled));
 await page.screenshot({ path: SHOTS + "01-menu.png" });
 await page.click("#menuBack");
 hs = await hubState();
-check(hs.place === "geographism" && hs.hub && !hs.menu, "back from Globeism goes to Geographism. " + JSON.stringify(hs));
+art = await artState();
+check(hs.place === "geographism" && hs.hub && !hs.menu && art.layer && !art.map, "back from Globeism. flattens the globe back into the map " + JSON.stringify([hs.place, art]));
 check(await page.evaluate(() => window.Boredism.menuGlobe.autoSpin === 0), "the menu globe stops turning when it's out of sight");
+await sleep(1500);
+art = await artState();
+check(art.map && !art.layer && !art.mark, "and the map is left on its own " + JSON.stringify(art));
 await page.click("#hubBack");
 hs = await hubState();
+art = await artState();
 const settledRow = await page.evaluate(() => document.querySelector('#hubList .card[data-to="geographism"] h2').getAnimations().length);
-check(hs.place === "home" && settledRow === 1, "back to home, where the heading settles into its row again " + JSON.stringify(hs));
+check(hs.place === "home" && settledRow === 1 && art.layer && art.mark, "back home, the heading settles into its row and the map shrinks into the mark's circle " + JSON.stringify(art));
+await sleep(1000);
+art = await artState();
+const markOpacity = await page.evaluate(() => [...document.querySelectorAll("#hubMark > *")].map((e) => getComputedStyle(e).opacity).join());
+check(art.mark && !art.map && !art.layer && !/0\./.test(markOpacity) && !markOpacity.split(",").includes("0"), "and the whole mark is back " + markOpacity);
+// cutting a transition short leaves nothing half done
+await page.click('#hubList .card[data-to="geographism"]');
+await sleep(80);
+await page.click("#hubBack");
+await sleep(60);
+await page.click('#hubList .card[data-to="geographism"]');
+await sleep(300);
+await page.click('#hubList .card[data-to="globeism"]');
+await sleep(100);
+await page.click("#menuBack");
+await sleep(1600);
+art = await artState();
+hs = await hubState();
+check(hs.place === "geographism" && art.map && !art.mark && !art.layer && art.globe === "visible", "quick clicks mid-transition still end on a clean screen " + JSON.stringify(art));
+await page.click("#hubBack");
+await sleep(900);
 // a mode's name carries into the game screen and back
 await page.evaluate(() => window.Boredism.go("globeism"));
 await sleep(300);
 await page.click('.card[data-mode="list"]');
 check(await page.evaluate(() => document.getElementById("gameTitle").getAnimations().length === 1), "a mode's name grows into the game's title");
-check((await text("#backToMenu")) === "\u2190 Globeism", "the game's back link says where it goes");
+check((await text("#backToMenu")) === "\u2190 Globeism.", "the game's back link says where it goes");
 await page.click("#backToMenu");
 check(await page.evaluate(() => window.Boredism.place === "globeism" && document.querySelector('.card[data-mode="list"] h2').getAnimations().length === 1), "and settles back into its row on the way out");
 // the logo goes home from anywhere, and stops a game in progress
@@ -219,7 +279,7 @@ await page.focus('#hubList .card[data-to="geographism"]');
 await page.keyboard.press("Enter");
 check(await page.evaluate(() => window.Boredism.place === "geographism" && document.activeElement.getAttribute("data-to") === "globeism"), "Enter opens a row, and the focus moves to the next screen's first row");
 await page.keyboard.press("Enter");
-check(await page.evaluate(() => window.Boredism.place === "globeism" && document.activeElement.getAttribute("data-mode") === "map"), "Enter on Globeism lands on Default Mode");
+check(await page.evaluate(() => window.Boredism.place === "globeism" && document.activeElement.getAttribute("data-mode") === "map"), "Enter on Globeism. lands on Default Mode");
 // reduced motion: screens just switch
 const rm = await browser.newPage();
 await rm.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);

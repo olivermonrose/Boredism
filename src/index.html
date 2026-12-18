@@ -40,7 +40,7 @@
           </div>
           <div id="hubList" class="cards"></div>
         </div>
-        <div class="hub-art" aria-hidden="true">
+        <div id="hubArt" class="hub-art" aria-hidden="true">
           <!-- the Boredism mark, large; Globeism's globe pops out of its circle -->
           <svg id="hubMark" class="hub-mark" viewBox="0 0 240 240" fill="none">
             <defs>
@@ -54,6 +54,8 @@
             <circle id="hubGlobe" cx="120" cy="165.53" r="73.67"/>
             <path class="hub-lines" d="M120 91.86c-29.84 23.87-29.84 123.47 0 147.34M120 91.86c29.84 23.87 29.84 123.47 0 147.34M46.33 165.53h147.34"/>
           </svg>
+          <!-- Geographism.'s flat, round world map (js/worldmap.js) -->
+          <div id="hubMap" class="hub-map" hidden><canvas></canvas></div>
         </div>
       </div>
     </section>
@@ -64,7 +66,8 @@
         <div class="menu-text">
           <button id="menuBack" class="link-btn back-link" type="button">&larr; Geographism.</button>
           <div class="hero">
-            <h1>Name Every Country On Earth.</h1>
+            <h1 id="menuTitle">Globeism.</h1>
+            <p class="hero-sub">Name Every Country On Earth.</p>
           </div>
           <div class="cards">
             <button class="card" type="button" data-mode="map">
@@ -88,7 +91,7 @@
     <!-- Game -->
     <section id="game" class="screen" hidden>
       <div class="game-head">
-        <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globeism</button>
+        <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globeism.</button>
         <h1 id="gameTitle">Default Mode</h1>
         <p id="gameDesc"></p>
       </div>
@@ -166,6 +169,9 @@
     </section>
   </main>
 
+  <!-- the flat map bends into the globe on this layer, above the page -->
+  <canvas id="morphLayer" class="morph-layer" aria-hidden="true" hidden></canvas>
+
   <script src="data/countries.js"></script>
   <script src="data/globe.js"></script>
   <script src="js/vendor/d3-array.min.js"></script>
@@ -175,6 +181,7 @@
   <script src="js/globeview.js"></script>
   <script src="js/listview.js"></script>
   <script src="js/caret.js"></script>
+  <script src="js/worldmap.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

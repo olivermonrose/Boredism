@@ -226,12 +226,26 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
 .back-link { display: inline-block; margin: 0 0 14px; }
 .card-meta { grid-column: 2; grid-row: 1; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card:hover .card-meta, .card:focus-visible .card-meta { color: var(--faint); }
-.hub-art { display: flex; align-items: center; justify-content: center; }
-.hub-mark {
+.hub-art { display: grid; place-items: center; }
+.hub-art > * { grid-area: 1 / 1; }
+.hub-mark, .hub-map {
   width: min(100%, calc(100vh - 220px));
   max-width: 560px;
   aspect-ratio: 1;
   overflow: visible;
+}
+.hub-map canvas { display: block; width: 100%; height: 100%; }
+.hub-mark[hidden] { display: none; } /* svg doesn't get the hidden rule for free */
+.morph-layer { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 30; }
+.morph-layer[hidden] { display: none; }
+#menu .hero h1 { margin-bottom: 14px; }
+.hero-sub {
+  margin: 0 0 40px;
+  font-size: clamp(22px, 2.5vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  color: var(--muted);
 }
 .hub-mark rect, .hub-mark path, .hub-mark #hubGlobe { stroke: var(--fg); stroke-width: 1.6; }
 .hub-mark .hub-lines { stroke-width: 1.1; }
@@ -600,7 +614,7 @@ button.stat-label:hover { color: var(--fg); }
   .menu-layout { grid-template-columns: 1fr; min-height: 0; gap: 8px; }
   .menu-globe { order: -1; max-width: 420px; margin: 0 auto; }
   .hub-art { order: -1; }
-  .hub-mark { width: min(100%, 300px); margin: 8px 0 24px; }
+  .hub-mark, .hub-map { width: min(100%, 300px); margin: 8px 0 24px; }
   .controls { flex-direction: column; align-items: stretch; gap: 20px; }
   .stats { justify-content: space-between; }
   .list-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
