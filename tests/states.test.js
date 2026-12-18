@@ -55,6 +55,6 @@ test("every country and state has a flag with its own proportions", () => {
   const COUNTRIES = require("../src/data/countries.js");
   for (const c of COUNTRIES) assert.match(FLAGS.countries[c.id] || "", /^<svg[^>]*viewBox="/, c.id);
   for (const s of STATES) assert.match(FLAGS.states[s.id] || "", /^<svg[^>]*viewBox="/, s.id);
-  assert.match(FLAGS.countries.SYR, /#ce1126/, "Syria: the 2025 flag with red stars");
-  assert.ok(!/#0073cf/i.test(FLAGS.countries.HND), "Honduras: navy");
+  // flags are the published files, not redrawn: Honduras keeps its blue
+  assert.match(FLAGS.countries.HND, /#0073cf/i, "Honduras: as published");
 });

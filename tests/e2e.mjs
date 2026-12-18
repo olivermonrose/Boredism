@@ -1152,7 +1152,7 @@ const flagState = () => page.evaluate(() => {
   return {
     order: B.game.order.slice(), cursor: B.game.cursor, cur: B.game.order[B.game.cursor],
     count: document.getElementById("flagCount").textContent, name: document.getElementById("flagName").textContent,
-    src: img.getAttribute("src") || "", alt: img.alt, shown: !img.hidden, filter: getComputedStyle(img).filter,
+    src: img.getAttribute("src") || "", alt: img.alt, shown: !img.hidden, opacity: getComputedStyle(img).opacity,
     strip: !document.getElementById("flagStrip").hidden, named: document.querySelectorAll(".flag-cell.named").length,
     missed: document.querySelectorAll(".flag-cell.missed").length,
   };
@@ -1173,7 +1173,7 @@ await page.click("#playBtn");
 fs0 = await flagState();
 check(fs0.order.length === 197 && new Set(fs0.order).size === 197 && fs0.cursor === 0 && fs0.count === "Flag 1 of 197", "Play deals all 197 flags in a random order " + fs0.count);
 check(fs0.shown && fs0.src.startsWith("data:image/svg+xml") && fs0.alt === "Flag 1" && fs0.name === "", "the firstFlag flag shows, without giving its name away");
-check(/url\(.*#flagPaper/.test(fs0.filter), "the flag is printed in the paper look " + fs0.filter);
+check(parseFloat(fs0.opacity) < 1, "the flag is slightly transparent, so the page shows through " + fs0.opacity);
 const otherFlag = fs0.order[5];
 await typeSlow((await flagNameOf(otherFlag)).toLowerCase());
 check((await found()).length === 0, "another country's name doesn't count");
@@ -1207,7 +1207,7 @@ check((await text("#endDetail")).startsWith("1 of 197 flags in "), "the end scre
 await page.click("#flagNext");
 check((await flagState()).cursor === 8, "and you can still flip through them to review");
 await page.evaluate(() => window.Boredism.setLook("slate"));
-check(/url\(.*#flagSlate/.test((await flagState()).filter), "dark look: the flags are printed for the dark page");
+check(parseFloat((await flagState()).opacity) < 1, "dark look: the flag is still transparent");
 await page.screenshot({ path: SHOTS + "30-flagism.png" });
 await page.evaluate(() => window.Boredism.setLook("paper"));
 await page.click("#endMenuBtn");

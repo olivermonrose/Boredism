@@ -4,12 +4,11 @@
 // Sources (flags are public domain):
 //   countries: svg-country-flags (accurate renders from Wikimedia Commons)
 //   states:    region-flags (Wikipedia's SVGs)
-//   fixes:     tools/flags/ (see tools/flags/SOURCES.md): newer flags for
-//              Syria, Minnesota, Mississippi and Utah; Honduras's navy blue
-// Each is cleaned up with SVGO, keeping its own proportions.
+// Every flag is the file as published, cleaned up with SVGO (which only
+// tidies the markup). Nothing is redrawn or recoloured.
 //
 //   node tools/build-flags.mjs
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { iso31661 } from "iso-3166";
 import { optimize } from "svgo";
@@ -19,11 +18,6 @@ const COUNTRIES = require("../src/data/countries.js");
 const STATES = require("../src/data/states.js");
 const alpha2 = new Map(iso31661.map((c) => [c.alpha3, c.alpha2]));
 alpha2.set("XKX", "XK"); // Kosovo: not in ISO 3166, uses XK
-
-function fixFile(name) {
-  const f = `tools/flags/${name}.svg`;
-  return existsSync(f) ? readFileSync(f, "utf8") : null;
-}
 
 function clean(svg, id) {
   const out = optimize(svg, {
@@ -42,13 +36,12 @@ const countries = {};
 for (const c of COUNTRIES) {
   const a2 = alpha2.get(c.id);
   if (!a2) throw new Error(`no ISO code for ${c.id}`);
-  let svg = fixFile(a2) || readFileSync(`node_modules/svg-country-flags/svg/${a2.toLowerCase()}.svg`, "utf8");
-  if (a2 === "HN") svg = svg.replace(/#0073cf/gi, "#14286e"); // navy since February 2026
+  const svg = readFileSync(`node_modules/svg-country-flags/svg/${a2.toLowerCase()}.svg`, "utf8");
   countries[c.id] = clean(svg, c.id);
 }
 const states = {};
 for (const s of STATES) {
-  const svg = fixFile(`US-${s.id}`) || readFileSync(`node_modules/region-flags/svg/US-${s.id}.svg`, "utf8");
+  const svg = readFileSync(`node_modules/region-flags/svg/US-${s.id}.svg`, "utf8");
   states[s.id] = clean(svg, s.id);
 }
 

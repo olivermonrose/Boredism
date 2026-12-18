@@ -188,13 +188,6 @@
   </main>
 
   <!-- the flat map bends into the globe on this layer, above the page -->
-  <!-- Flagism.'s flags are printed onto the page: white becomes the paper,
-       black the ink, and the colours are toned down (a light and a dark set) -->
-  <svg class="flag-filters" width="0" height="0" aria-hidden="true">
-    <filter id="flagPaper" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".68"/><feComponentTransfer><feFuncR type="linear" slope=".81" intercept=".11"/><feFuncG type="linear" slope=".804" intercept=".11"/><feFuncB type="linear" slope=".789" intercept=".102"/></feComponentTransfer></filter>
-    <filter id="flagSlate" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".68"/><feComponentTransfer><feFuncR type="linear" slope=".76" intercept=".09"/><feFuncG type="linear" slope=".752" intercept=".09"/><feFuncB type="linear" slope=".735" intercept=".085"/></feComponentTransfer></filter>
-  </svg>
-
   <canvas id="morphLayer" class="morph-layer" aria-hidden="true" hidden></canvas>
 
   <script src="data/countries.js"></script>
