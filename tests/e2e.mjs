@@ -1087,10 +1087,10 @@ await typeSlow("texas");
 check(await page.evaluate(() => document.querySelector('#listBoard [data-id="ME"]').textContent === "Maine"), "a named state drops into its slot");
 await page.click("#giveUp");
 const regions = await page.evaluate(() => [...document.querySelectorAll('#listBoard [data-quiz="americanism"] .continent-filter button')].map((b) => b.textContent));
-check(regions.join() === "Northeast1/9,Midwest0/12,South1/16,West0/13", "the review buttons are the four regions, with counts " + JSON.stringify(regions));
+check(regions.join() === "Northeast1/11,Midwest0/14,South1/11,West0/14", "the review buttons are the four regions, with counts " + JSON.stringify(regions));
 await page.click('#listBoard [data-quiz="americanism"] .continent-filter button[data-cont="South"]');
 const south = await page.evaluate(() => document.querySelectorAll('#listBoard [data-quiz="americanism"] .slot.cont-hi').length);
-check(south === 16, "South greys out its 16 states");
+check(south === 11, "South greys out its 11 states");
 await page.click("#endMenuBtn");
 
 // Location Mode

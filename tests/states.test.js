@@ -12,10 +12,11 @@ test("exactly 50 states with unique ids, names and FIPS codes", () => {
   assert.ok(!STATES.find((s) => s.id === "DC" || s.id === "PR"), "no D.C. or territories");
 });
 
-test("every state is in one of the four Census regions", () => {
+test("four regions; the South is the 11 states that seceded", () => {
   const count = {};
   for (const s of STATES) count[s.cont] = (count[s.cont] || 0) + 1;
-  assert.deepStrictEqual(count, { South: 16, West: 13, Northeast: 9, Midwest: 12 });
+  assert.deepStrictEqual(count, { South: 11, West: 14, Northeast: 11, Midwest: 14 });
+  assert.deepStrictEqual(STATES.filter((s) => s.cont === "South").map((s) => s.id).sort(), ["AL", "AR", "FL", "GA", "LA", "MS", "NC", "SC", "TN", "TX", "VA"]);
 });
 
 test("every state has an outline at both levels of detail, and globe data", () => {

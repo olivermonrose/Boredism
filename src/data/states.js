@@ -5,7 +5,9 @@
  *   id      USPS postal code
  *   name    full name (Blind Mode, and map labels when zoomed in)
  *   short   map label when zoomed out (the postal code)
- *   cont    Census region (Blind Mode's review buttons)
+ *   cont    region (Blind Mode's review buttons): the Census regions, except
+ *           that South is the 11 states that seceded (Oliver's call); DE and
+ *           MD count as Northeast, KY and WV as Midwest, OK as West
  *   alt     extra accepted answers. Postal codes are not accepted: "ma",
  *           "mi", "ne" and others are the start of other states' names.
  *   fips    Census FIPS code (matches the map data)
@@ -19,7 +21,7 @@
     { id: "CA", fips: "06", name: "California", cont: "West" },
     { id: "CO", fips: "08", name: "Colorado", cont: "West" },
     { id: "CT", fips: "09", name: "Connecticut", cont: "Northeast" },
-    { id: "DE", fips: "10", name: "Delaware", cont: "South" },
+    { id: "DE", fips: "10", name: "Delaware", cont: "Northeast" },
     { id: "FL", fips: "12", name: "Florida", cont: "South" },
     { id: "GA", fips: "13", name: "Georgia", cont: "South" },
     { id: "HI", fips: "15", name: "Hawaii", cont: "West", alt: ["hawai'i"] },
@@ -28,10 +30,10 @@
     { id: "IN", fips: "18", name: "Indiana", cont: "Midwest" },
     { id: "IA", fips: "19", name: "Iowa", cont: "Midwest" },
     { id: "KS", fips: "20", name: "Kansas", cont: "Midwest" },
-    { id: "KY", fips: "21", name: "Kentucky", cont: "South" },
+    { id: "KY", fips: "21", name: "Kentucky", cont: "Midwest" },
     { id: "LA", fips: "22", name: "Louisiana", cont: "South" },
     { id: "ME", fips: "23", name: "Maine", cont: "Northeast" },
-    { id: "MD", fips: "24", name: "Maryland", cont: "South" },
+    { id: "MD", fips: "24", name: "Maryland", cont: "Northeast" },
     { id: "MA", fips: "25", name: "Massachusetts", cont: "Northeast" },
     { id: "MI", fips: "26", name: "Michigan", cont: "Midwest" },
     { id: "MN", fips: "27", name: "Minnesota", cont: "Midwest" },
@@ -47,7 +49,7 @@
     { id: "NC", fips: "37", name: "North Carolina", cont: "South" },
     { id: "ND", fips: "38", name: "North Dakota", cont: "Midwest" },
     { id: "OH", fips: "39", name: "Ohio", cont: "Midwest" },
-    { id: "OK", fips: "40", name: "Oklahoma", cont: "South" },
+    { id: "OK", fips: "40", name: "Oklahoma", cont: "West" },
     { id: "OR", fips: "41", name: "Oregon", cont: "West" },
     { id: "PA", fips: "42", name: "Pennsylvania", cont: "Northeast" },
     { id: "RI", fips: "44", name: "Rhode Island", cont: "Northeast" },
@@ -59,7 +61,7 @@
     { id: "VT", fips: "50", name: "Vermont", cont: "Northeast" },
     { id: "VA", fips: "51", name: "Virginia", cont: "South" },
     { id: "WA", fips: "53", name: "Washington", cont: "West", alt: ["washington state"] },
-    { id: "WV", fips: "54", name: "West Virginia", cont: "South" },
+    { id: "WV", fips: "54", name: "West Virginia", cont: "Midwest" },
     { id: "WI", fips: "55", name: "Wisconsin", cont: "Midwest" },
     { id: "WY", fips: "56", name: "Wyoming", cont: "West" }
   ];
