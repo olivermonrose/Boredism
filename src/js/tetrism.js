@@ -5,7 +5,7 @@
  *   - 10 x 20 well (plus 2 hidden rows above it where pieces appear)
  *   - the seven four-block pieces, dealt from shuffled bags of seven
  *   - rotation with wall kicks (the standard kick tables)
- *   - ghost piece, hold (once per piece), three pieces of preview
+ *   - ghost piece and three pieces of preview (no hold)
  *   - half a second to slide a piece once it lands (up to 15 moves)
  *   - level up every 7 lines; each level moves 1.5 levels along the standard
  *     speed curve up to level 5, then 0.75
@@ -104,8 +104,6 @@
     for (var y = 0; y < ROWS; y++) this.board.push(new Array(COLS).fill(""));
     this.bag = [];
     this.queue = [];
-    this.hold = null;
-    this.canHold = true;
     this.score = 0;
     this.lines = 0;
     this.level = 1;
@@ -161,7 +159,6 @@
   Engine.prototype.next = function () {
     var t = this.queue.shift();
     this.fill();
-    this.canHold = true;
     return this.spawn(t);
   };
 
@@ -224,21 +221,6 @@
     this.score += 2 * n;
     this.lock();
     return n;
-  };
-
-  Engine.prototype.doHold = function () {
-    if (!this.playable() || !this.canHold) return false;
-    var t = this.cur.t;
-    if (this.hold) {
-      var h = this.hold;
-      this.hold = t;
-      this.spawn(h);
-    } else {
-      this.hold = t;
-      this.next();
-    }
-    this.canHold = false;
-    return true;
   };
 
   Engine.prototype.playable = function () { return !this.over && !this.clearing && !!this.cur; };
@@ -345,11 +327,6 @@
     // ----- layout -----
     var wrap = el("div", "tet");
     var left = el("div", "tet-side tet-left");
-    var holdBox = el("div", "tet-box");
-    holdBox.appendChild(el("div", "tet-label", "Hold"));
-    var holdC = el("canvas", "tet-mini");
-    holdBox.appendChild(holdC);
-    left.appendChild(holdBox);
     var stats = el("div", "tet-stats");
     function stat(label) {
       var s = el("div", "tet-stat");
@@ -387,23 +364,22 @@
     var nextC = el("canvas", "tet-mini tet-next");
     nextBox.appendChild(nextC);
     right.appendChild(nextBox);
-    var keys = el("dl", "tet-keys");
-    [["\u2190 \u2192", "Move"], ["\u2191 or X", "Turn right"], ["Z", "Turn left"], ["\u2193", "Drop faster"], ["Space", "Drop"], ["C or Shift", "Hold"], ["P or Esc", "Pause"]].forEach(function (k) {
-      keys.appendChild(el("dt", null, k[0]));
-      keys.appendChild(el("dd", null, k[1]));
-    });
-    right.appendChild(keys);
     var pauseBtn = el("button", "ghost-btn tet-pause", "Pause");
     pauseBtn.type = "button";
     right.appendChild(pauseBtn);
 
+    // the well, with the arrow keys under it
+    var center = el("div", "tet-center");
+    center.appendChild(well);
     wrap.appendChild(left);
-    wrap.appendChild(well);
+    wrap.appendChild(center);
     wrap.appendChild(right);
     container.appendChild(wrap);
 
-    // touch: arrow keys laid out like a keyboard's (an upside-down T), with
-    // turn on the up key; tap down twice quickly to drop. Hold sits apart.
+    // The controls, the same on a keyboard and on a touch screen: arrow keys
+    // laid out like a keyboard's (an upside-down T), with turn on the up key.
+    // Down drops faster; down twice quickly drops the piece. Keyboard presses
+    // light up the matching key here.
     var ICONS = {
       left: '<path d="M15 6 9 12l6 6"/>',
       right: '<path d="M9 6l6 6-6 6"/>',
@@ -411,7 +387,7 @@
       rotate: '<path d="M18.5 12a6.5 6.5 0 1 1-2.2-4.9"/><path d="M17.5 3.5v4h-4"/>',
     };
     var pad = el("div", "tet-pad");
-    [["hold", "Hold", "Hold"], ["rotate", "", "Turn"], ["left", "", "Move left"], ["down", "", "Drop faster (tap twice to drop)"], ["right", "", "Move right"]].forEach(function (b) {
+    [["rotate", "", "Turn"], ["left", "", "Move left"], ["down", "", "Drop faster (tap twice to drop)"], ["right", "", "Move right"]].forEach(function (b) {
       var btn = el("button", "tet-pad-btn tet-pad-" + b[0], b[1]);
       btn.type = "button";
       btn.setAttribute("data-act", b[0]);
@@ -419,14 +395,14 @@
       if (ICONS[b[0]]) btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[b[0]] + "</svg>";
       pad.appendChild(btn);
     });
-    container.appendChild(pad);
+    center.appendChild(pad);
 
     // ----- drawing -----
     function readColors() {
       colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), wash: css("--wash") };
     }
     function size() {
-      var avail = Math.min(root.innerHeight - 250, 700);
+      var avail = Math.min(root.innerHeight - 380, 700);
       var byWidth = (Math.min(container.clientWidth || 800, 1100) - 40) / 10;
       var mini = 0;
       if (root.innerWidth < 760) {
@@ -437,7 +413,6 @@
       cell = Math.max(14, Math.floor(Math.min(avail / 20, byWidth, 34)));
       fitCanvas(wellC, cell * COLS, cell * (ROWS - HIDDEN));
       mini = root.innerWidth < 760 ? Math.max(8, Math.floor(cell * 0.4)) : Math.max(10, Math.round(cell * 0.62));
-      fitCanvas(holdC, mini * 4.6, mini * 3);
       fitCanvas(nextC, mini * 4.6, mini * 3 * 3);
       draw();
     }
@@ -445,7 +420,7 @@
     function drawPiece(g, t, r, ox, oy, s, ink) {
       ROT[t][r].forEach(function (b) { drawBlock(g, t, ox + b[0] * s, oy + b[1] * s, s, ink || colors.ink, colors.paper); });
     }
-    // a piece centred in a box (hold and next)
+    // a piece centred in a box (next)
     function drawMini(g, t, w, top, h, s, dim) {
       if (!t) return;
       var cells = ROT[t][0];
@@ -498,11 +473,8 @@
         drawPiece(g, cur.t, cur.r, cur.x * cell, (cur.y - HIDDEN) * cell, cell);
         g.restore();
       }
-      // hold and next
-      var mini = parseFloat(holdC.style.width) / 4.6;
-      var hg = holdC.getContext("2d");
-      hg.clearRect(0, 0, holdC.width, holdC.height);
-      drawMini(hg, eng.hold, mini * 4.6, 0, mini * 3, mini, !eng.canHold);
+      // next
+      var mini = parseFloat(nextC.style.width) / 4.6;
       var ng = nextC.getContext("2d");
       ng.clearRect(0, 0, nextC.width, nextC.height);
       for (var i = 0; i < 3; i++) drawMini(ng, eng.queue[i], mini * 4.6, i * mini * 3, mini * 3, mini, false);
@@ -623,9 +595,9 @@
       else if (a === "rotateL") eng.rotate(-1);
       else if (a === "down") { eng.fall(true); fallMs = 0; }
       else if (a === "drop") { eng.hardDrop(); afterLock(); }
-      else if (a === "hold") eng.doHold();
       draw();
     }
+    var lastDownTap = 0, DOUBLE_TAP_MS = 280;
     function startDas(dir) {
       das.dir = dir; das.t = performance.now(); das.rep = das.t + DAS_MS;
     }
@@ -641,21 +613,34 @@
       switch (k) {
         case "ArrowLeft": if (!e.repeat) { act("left"); startDas(-1); held.left = 1; } break;
         case "ArrowRight": if (!e.repeat) { act("right"); startDas(1); held.right = 1; } break;
-        case "ArrowDown": if (!e.repeat) { held.down = true; act("down"); } break;
-        case "ArrowUp": case "x": case "X": if (!e.repeat) act("rotate"); break;
-        case "z": case "Z": if (!e.repeat) act("rotateL"); break;
+        case "ArrowDown":
+          if (!e.repeat) {
+            // down twice quickly drops the piece, as on the touch keys
+            var now = performance.now();
+            if (now - lastDownTap < DOUBLE_TAP_MS) { lastDownTap = 0; held.down = false; act("drop"); break; }
+            lastDownTap = now;
+            held.down = true; act("down");
+          }
+          break;
+        case "ArrowUp": if (!e.repeat) act("rotate"); break;
         case " ": if (!e.repeat) act("drop"); break;
-        case "c": case "C": case "Shift": if (!e.repeat) act("hold"); break;
         case "p": case "P": case "Escape": pause(); break;
         default: used = false;
       }
       if (used) e.preventDefault();
+      light(k, true);
+    }
+    var KEY_ACT = { ArrowLeft: "left", ArrowRight: "right", ArrowDown: "down", ArrowUp: "rotate" };
+    function light(k, on) {
+      var b = KEY_ACT[k] && pad.querySelector('[data-act="' + KEY_ACT[k] + '"]');
+      if (b) b.classList.toggle("on", on);
     }
     function onKeyUp(e) {
       if (!active) return;
       if (e.key === "ArrowLeft") { held.left = 0; if (das.dir === -1) { if (held.right) startDas(1); else das.dir = 0; } }
       if (e.key === "ArrowRight") { held.right = 0; if (das.dir === 1) { if (held.left) startDas(-1); else das.dir = 0; } }
       if (e.key === "ArrowDown") held.down = false;
+      light(e.key, false);
     }
     document.addEventListener("keydown", onKey);
     document.addEventListener("keyup", onKeyUp);
@@ -663,7 +648,7 @@
     pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else pause(); });
     wellC.tabIndex = 0;
     // touch buttons: tap, and hold to repeat moves and soft drop
-    var padTimer = null, lastDownTap = 0, DOUBLE_TAP_MS = 280;
+    var padTimer = null;
     pad.addEventListener("pointerdown", function (e) {
       var b = e.target.closest(".tet-pad-btn");
       if (!b) return;

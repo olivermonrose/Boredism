@@ -72,17 +72,10 @@ test("Tetrism levels up every 7 lines and each level falls a lot faster", () => 
   for (let l = 1; l < 20; l++) assert.ok(Engine.gravityMs(l + 1) <= Engine.gravityMs(l));
 });
 
-test("Tetrism hold swaps once per piece", () => {
-  const e = new Engine({ random: seeded(4) });
-  const first = e.cur.t, second = e.queue[0];
-  assert.ok(e.doHold());
-  assert.equal(e.hold, first);
-  assert.equal(e.cur.t, second);
-  assert.ok(!e.doHold(), "only once until the piece is down");
-  e.hardDrop();
-  if (e.clearing) e.collapse();
-  assert.ok(e.doHold());
-  assert.equal(e.cur.t, first);
+test("Tetrism has no hold", () => {
+  const e = new Engine({ random: seeded(5) });
+  assert.equal(e.doHold, undefined);
+  assert.equal(e.hold, undefined);
 });
 
 test("Tetrism ends when a new piece has no room", () => {

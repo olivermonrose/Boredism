@@ -1312,6 +1312,24 @@ await page.keyboard.press("Space");
 await sleep(30);
 const t2 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine; return { score: e.score, filled: e.board.flat().filter(Boolean).length, score_ui: document.querySelector(".tet-stat-value").textContent }; });
 check(t2.score > 0 && t2.filled === 4 && t2.score_ui === String(t2.score), "Space drops the piece hard and scores 2 a row " + JSON.stringify(t2));
+{
+  // PC uses the same arrow-key layout as phones, under the well; no hold
+  const ui = await page.evaluate(() => {
+    const well = document.querySelector(".tet-canvas").getBoundingClientRect(), pad = document.querySelector(".tet-pad");
+    const r = pad.getBoundingClientRect();
+    return { pad: getComputedStyle(pad).display, below: r.top >= well.bottom, keys: pad.querySelectorAll(".tet-pad-btn").length, hold: [...document.querySelectorAll("#tetrismPanel *")].some((e) => /hold/i.test(e.textContent) && !e.children.length), list: !!document.querySelector(".tet-keys") };
+  });
+  check(ui.pad === "grid" && ui.below && ui.keys === 4 && !ui.hold && !ui.list, "on PC Tetrism shows the arrow keys under the well, with no hold and no key list " + JSON.stringify(ui));
+  await page.keyboard.down("ArrowLeft");
+  const lit = await page.evaluate(() => document.querySelector(".tet-pad-left").classList.contains("on"));
+  await page.keyboard.up("ArrowLeft");
+  const unlit = await page.evaluate(() => !document.querySelector(".tet-pad-left").classList.contains("on"));
+  check(lit && unlit, "pressing an arrow key lights up its key on screen");
+  const before = await page.evaluate(() => window.Boredism.tetrism.engine.board.flat().filter(Boolean).length);
+  await page.keyboard.press("ArrowDown"); await sleep(40); await page.keyboard.press("ArrowDown"); await sleep(40);
+  const after = await page.evaluate(() => window.Boredism.tetrism.engine.board.flat().filter(Boolean).length);
+  check(after === before + 4, "down twice quickly drops the piece on a keyboard too " + JSON.stringify([before, after]));
+}
 await page.keyboard.press("p");
 const paused = await page.evaluate(() => window.Boredism.tetrism.status);
 await page.keyboard.press("p");
@@ -1378,7 +1396,7 @@ await page.click('#hubList .card[data-to="tetrism"]'); await sleep(900);
 const phone = await page.evaluate(() => { const w = document.querySelector(".tet-canvas").getBoundingClientRect(), n = document.querySelector(".tet-next").getBoundingClientRect(), p = document.querySelector(".tet-pad").getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth + 1, pad: getComputedStyle(document.querySelector(".tet-pad")).display, left: Math.round(w.left), right: Math.round(w.right), next: Math.round(n.left), nextW: Math.round(n.width), padBottom: Math.round(p.bottom) }; });
 check(!phone.over && phone.left >= 0 && phone.next > phone.right && phone.nextW > 0 && phone.pad !== "none" && phone.padBottom <= 844 + 60, "on a phone Tetrism fits the screen with the next pieces beside the well and touch buttons below " + JSON.stringify(phone));
 {
-  // the pad: an upside-down T of arrow keys with turn on top, Hold apart
+  // the pad: an upside-down T of arrow keys with turn on top
   const keys = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".tet-pad-btn")].map((b) => { const r = b.getBoundingClientRect(); return [b.getAttribute("data-act"), [Math.round(r.left), Math.round(r.top)]]; })));
   check(keys.rotate[0] === keys.down[0] && keys.rotate[1] < keys.down[1] && keys.left[1] === keys.down[1] && keys.right[1] === keys.down[1] && keys.left[0] < keys.down[0] && keys.down[0] < keys.right[0] && !keys.drop, "Tetrism's touch keys sit like arrow keys, with turn on the up key " + JSON.stringify(keys));
   await page.tap(".tet-overlay .play-btn, .tet-overlay button");
