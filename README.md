@@ -5,10 +5,13 @@ A home for quick games, grouped by genre. It opens on a launcher:
 - **Geographism.** (geography): shown beside a round world map centred on the North Pole (an azimuthal equidistant projection, like the UN flag's, out to 60°S), drawn by `src/js/worldmap.js`.
   - **Globeism.**: name all 197 countries of the world.
   - **Americanism.**: name all 50 U.S. states, on the same globe with the rest of the world blacked out.
+- **Gameism.** (arcade): shown beside an arcade cabinet.
+  - **Tetrism**: a falling-blocks puzzle (`src/js/tetrism.js`).
+  - **Mineism**: find 40 mines on an 18 by 14 board (`src/js/mineism.js`).
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen. Globeism. and Americanism. are both entries in `QUIZZES` (their answers, globe data, wording, default times and where their globes face), so another name-them-all quiz on the globe is mostly a new entry there plus its data file.
 
-Screens change like an e-paper page: the new one develops in a few quick steps and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globeism.'s globe (a blend of the two projections), turning with it as it spins up and settles. For Americanism. the map instead turns to face the U.S. while the rest of the world goes dark in steps. Opening Default or Location Mode, the menu's globe glides down into the game's globe, still facing the same way (Americanism.'s zooms in to show all 50 states). Going back runs each one in reverse. With reduced motion turned on, screens just switch.
+Screens change like an e-paper page: the new one develops in a few quick steps and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globeism.'s globe (a blend of the two projections), turning with it as it spins up and settles. For Americanism. the map instead turns to face the U.S. while the rest of the world goes dark in steps. Opening Default or Location Mode, the menu's globe glides down into the game's globe, still facing the same way (Americanism.'s zooms in to show all 50 states). For Gameism. the mark's square shrinks into the screen of an arcade cabinet that draws itself around it, with blocks falling on the screen; opening a game grows that screen into the game's board. Going back runs each one in reverse. With reduced motion turned on, screens just switch.
 
 ## Globeism.
 
@@ -25,6 +28,14 @@ The same three modes for the 50 states, on the same globe with the same zoom and
 ## Flag Mode
 
 A fourth row on both menus. Every flag (197 countries, or the 50 states) comes up in a random order that stays fixed for the game. Type the name of the one showing to move on to the next; Next or Esc skips, Previous goes back, and the numbered squares jump to any flag. The globe sits beside the flag and turns to each one you name, filling it in as in Default Mode. Flags are the published files, unaltered (svg-country-flags, region-flags, plus the current Utah, Minnesota and Mississippi flags from Wikimedia Commons in `tools/flags/`), shown slightly transparent. Where a flag spells out its state's name (MONTANA, a seal's lettered rim) or, among countries, Paraguay's, a box in the surrounding colour is laid over the words; the shapes are in `tools/flag-masks.json`. After the game, click a country or state on the globe to bring up its flag. Default times: 15:00 for countries, 8:00 for states.
+
+## Gameism.
+
+Both games are black and white with the same e-paper look, and keep their best result with the date.
+
+**Tetrism.** Seven pieces, each with its own pattern, dealt from a shuffled bag of all seven. Pieces turn with the standard rotation system and its wall kicks, can be held once per turn, and show a dashed outline where they will land, with three pieces of preview. A piece locks half a second after it lands, and moving or turning it resets that up to 15 times. Every ten lines is a level, and each level falls faster (the standard curve). Scoring: 100, 300, 500 or 800 times the level for one to four lines, 50 times the combo times the level for clears in a row, half again for back-to-back fours, and 1 a row for soft drops and 2 a row for hard drops. Keys: arrows to move and turn, Z to turn left, Space to drop, C or Shift to hold, P or Esc to pause. Phones get touch buttons.
+
+**Mineism.** 18 by 14 with 40 mines, laid after your first dig so that square and its neighbours are always clear. Click to dig; right-click, long-press or switch on Flag to flag; click a number whose mines are flagged to open the squares around it. Arrows, Space and F work too. On a narrow screen the board stands on its side.
 
 ## Play
 
@@ -55,7 +66,7 @@ The 197 are the 193 UN member states plus Vatican City, Palestine, Kosovo and Ta
 npm install
 npm run build:map     # rebuild src/data/globe.js from Natural Earth (optional)
 npm run build:states  # rebuild src/data/usgeo.js from the Census outlines (optional)
-npm run build:flags   # rebuild src/data/flags.js (optional)
+npm run build:flags   # rebuild src/data/flags.js, gzipped (optional)
 npm run build       # bundle src/ into dist/boredism.html
 npm test            # answer-matching and data tests
 npm run test:e2e    # browser tests of the built game (headless Chrome)
@@ -63,6 +74,8 @@ npm run test:e2e    # browser tests of the built game (headless Chrome)
 
 `src/index.html` also runs directly from the `src` folder without building.
 
-Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas). State outlines: U.S. Census Bureau cartographic boundaries, 2017 (public domain), via [us-atlas](https://github.com/topojson/us-atlas); the Great Lakes from Natural Earth 1:10m lakes. Flags (public domain, used as published): countries from [svg-country-flags](https://github.com/hampusborgos/country-flags), states from [region-flags](https://github.com/behdad/region-flags),  (flags are not redrawn or recoloured). The globe uses [d3-geo](https://github.com/d3/d3-geo), [d3-array](https://github.com/d3/d3-array) and [topojson-client](https://github.com/topojson/topojson-client) (ISC licence), copied into `src/js/vendor/`.
+The flag files are stored gzipped and base64-encoded in `src/data/flags.js` (about half the size of the raw SVG text) and unpacked in the browser with `DecompressionStream`; the files themselves are unchanged.
+
+Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas). State outlines: U.S. Census Bureau cartographic boundaries, 2017 (public domain), via [us-atlas](https://github.com/topojson/us-atlas); the Great Lakes from Natural Earth 1:10m lakes. Flags (public domain, used as published): countries from [svg-country-flags](https://github.com/hampusborgos/country-flags), states from [region-flags](https://github.com/behdad/region-flags), Utah, Minnesota and Mississippi from Wikimedia Commons (flags are not redrawn or recoloured). The globe uses [d3-geo](https://github.com/d3/d3-geo), [d3-array](https://github.com/d3/d3-array) and [topojson-client](https://github.com/topojson/topojson-client) (ISC licence), copied into `src/js/vendor/`.
 
 Font: Latin subsets of [TeX Gyre Heros](https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros) by the GUST e-foundry, renamed "Boredism Sans" as its licence requests for changed copies (GUST Font License, in `src/fonts/`).

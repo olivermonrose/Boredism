@@ -120,6 +120,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -311,12 +312,17 @@
   // To add a genre or a game, add it here (and give a new game an opener).
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism"], art: "mark" },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism"], art: "cabinet" },
   };
   var GAMES = {
     globeism: { name: "Globeism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
     americanism: { name: "Americanism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
+    tetrism: { name: "Tetrism", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : "Falling blocks"; },
+      open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
+    mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : "18 \u00d7 14, 40 mines"; },
+      open: function (from, kbd) { showArcade("mineism", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -328,13 +334,14 @@
     return SHELVES[id].items.reduce(function (n, x) { return n + countGames(x); }, 0);
   }
   function metaOf(id) {
-    if (GAMES[id]) return GAMES[id].meta;
+    if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
     var n = countGames(id);
     return n + (n === 1 ? " game" : " games");
   }
 
   // Stop whatever game was going (a trip home from mid-game ends it).
   function leaveGame() {
+    hideArcade();
     stopTimer();
     clearPending();
     setStatus("menu");
@@ -345,6 +352,7 @@
     els.hub.hidden = id !== "hub";
     els.menu.hidden = id !== "menu";
     els.game.hidden = id !== "game";
+    els.arcade.hidden = id !== "arcade";
     if (menuGlobe) menuGlobe.autoSpin = id === "menu" ? quiz.spin : 0;
     window.scrollTo(0, 0);
   }
@@ -355,6 +363,7 @@
     var cameFrom = place;
     var from = snap(opts.from || currentHeading());
     var art0 = artView(); // the mark's circle, the map or the globe, as it is now
+    var board0 = ARCADE[place] && !els.arcade.hidden ? arcadeBoard(place) : null; // leaving a game for its cabinet
     stopMorph();
     leaveGame();
     place = id;
@@ -388,6 +397,11 @@
     if (opts.from) target = els.hubTitle;
     else if (cameFrom && parentOf(cameFrom) === id) target = rowFor(cameFrom);
     var art = cameFrom ? moveArt(art0, shelf.art) : false;
+    if (board0 && shelf.art === "cabinet" && !reduceMotion) {
+      // the game's board shrinks back into the cabinet's screen
+      growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubScreen);
+      art = true;
+    }
     arrive(els.hub, target ? from : null, target, art ? els.hubArt : null);
     if (opts.kbd) focusFirst(els.hub);
   }
@@ -456,6 +470,118 @@
     else if (GAMES[id]) GAMES[id].open(from, kbd);
   }
 
+  // ---------- Gameism.: Tetrism and Mineism ----------
+  // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
+  // time it's opened, and keeps it, so a game left half-way is still there.
+  var ARCADE = {
+    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Each level falls a little faster.", ctl: null },
+    mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 40 mines. The first square you dig is always safe.", ctl: null },
+  };
+  function arcadeCtl(id) {
+    var a = ARCADE[id];
+    if (!a.ctl && root[a.module]) {
+      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate });
+    }
+    return a.ctl;
+  }
+  function arcadeBoard(id) {
+    var c = ARCADE[id].ctl;
+    return c && c.frame ? c.frame.getBoundingClientRect() : null;
+  }
+  function hideArcade() {
+    for (var id in ARCADE) if (ARCADE[id].ctl) ARCADE[id].ctl.hide();
+  }
+  function showArcade(id, opts) {
+    opts = opts || {};
+    var from = snap(opts.from || currentHeading());
+    var art0 = artView();
+    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : null;
+    stopMorph();
+    leaveGame();
+    place = id;
+    els.arcadeTitle.textContent = GAMES[id].name;
+    els.arcadeDesc.textContent = ARCADE[id].desc;
+    els.arcadeBack.textContent = "\u2190 " + nameOf(GAMES[id].parent);
+    for (var k in ARCADE) els[ARCADE[k].panel].hidden = k !== id;
+    showScreen("arcade");
+    var ctl = arcadeCtl(id);
+    if (ctl) ctl.show();
+    document.title = GAMES[id].name + " | Boredism";
+    arrive(els.arcade, opts.from ? from : null, opts.from ? els.arcadeTitle : null, null);
+    // the cabinet's screen grows into the board
+    if (screen0 && ctl && ctl.frame && !reduceMotion) growBox(screen0, ctl.frame.getBoundingClientRect());
+    if (opts.kbd) {
+      var first = els[ARCADE[id].panel].querySelector(".play-btn:not([hidden]), canvas");
+      if (first) first.focus({ preventScroll: true });
+    }
+  }
+
+  // A box that grows from one rectangle to another (the cabinet's screen and
+  // a game's board), then steps away like the rest of the e-paper.
+  var growAnim = null;
+  function growBox(a, b, hideDuring) {
+    if (!a || !b || !a.width || !b.width) return;
+    var box = els.screenGrow;
+    if (growAnim) growAnim.cancel();
+    box.hidden = false;
+    if (hideDuring) hideDuring.style.visibility = "hidden";
+    function frame(r) { return { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }; }
+    growAnim = box.animate([frame(a), frame(b)], { duration: GROW_MS, easing: "cubic-bezier(.3,.7,.2,1)", fill: "both" });
+    var anim = growAnim;
+    anim.onfinish = function () {
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DEVELOP_MS, easing: "steps(4, end)", fill: "both" }).onfinish = function () {
+        if (growAnim !== anim) return;
+        box.hidden = true;
+        box.getAnimations().forEach(function (x) { x.cancel(); });
+        growAnim = null;
+      };
+      if (hideDuring) hideDuring.style.visibility = "";
+    };
+    anim.oncancel = function () { if (hideDuring) hideDuring.style.visibility = ""; };
+  }
+
+  // The mark's square slides down into the cabinet's screen as the triangle
+  // and globe step away; then the cabinet draws itself in around it, like a
+  // pen plotter, and the screen lights up. Going back runs it the other way.
+  var CAB_SQUARE = "translate(71.678px, 55.678px) scale(0.40268)";
+  var CAB_STROKE = 3.973;
+  var cabTimer = 0;
+  function cabParts() {
+    return {
+      only: els.hubMark.querySelectorAll(".mk-only"),
+      lines: els.hubMark.querySelectorAll("#hubCab .cab-line"),
+      fills: els.hubMark.querySelectorAll("#hubCab .cab-fill, #hubScreen"),
+    };
+  }
+  function drawLines(list, a, b, ms, delay) {
+    Array.prototype.forEach.call(list, function (el, i) {
+      el.animate([{ strokeDasharray: "1 1", strokeDashoffset: a }, { strokeDasharray: "1 1", strokeDashoffset: b }],
+        { duration: ms, delay: delay + i * 22, easing: "steps(10, end)", fill: "both" });
+    });
+  }
+  function cabinetIn() {
+    var p = cabParts();
+    els.hubMark.classList.add("cab-in");
+    fadeAll(p.only, 1, 0, DEVELOP_MS);
+    els.hubSquare.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: CAB_SQUARE, strokeWidth: CAB_STROKE }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    drawLines(p.lines, 1, 0, 520, CAB_MS * 0.45);
+    fadeAll(p.fills, 0, 1, DEVELOP_MS, CAB_MS * 0.45 + 520);
+    clearTimeout(cabTimer);
+    cabTimer = setTimeout(settleArt, CAB_MS * 0.45 + 520 + DEVELOP_MS + 40);
+  }
+  function cabinetOut() {
+    var p = cabParts();
+    els.hubMark.classList.add("cab-out");
+    fadeAll(p.fills, 1, 0, DEVELOP_MS);
+    drawLines(p.lines, 0, 1, 420, 60);
+    els.hubSquare.animate([{ transform: CAB_SQUARE, strokeWidth: CAB_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.only, 0, 1, DEVELOP_MS + 60, 300 + CAB_MS - DEVELOP_MS);
+    clearTimeout(cabTimer);
+    cabTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
+  }
+
   // ---------- the art beside the lists: the mark, the map, the globe ----------
   var worldMap = null;
   var mapCanvas = els.hubMap.querySelector("canvas");
@@ -474,7 +600,9 @@
   }
 
   function setArt(kind) {
-    els.hubMark.toggleAttribute("hidden", kind !== "mark"); // an <svg>: no .hidden property
+    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet"); // an <svg>: no .hidden property
+    if (kind === "cabinet") els.hubMark.setAttribute("data-art", "cabinet");
+    else els.hubMark.removeAttribute("data-art");
     els.hubMap.hidden = kind !== "map";
     if (kind === "map") drawHubMap();
   }
@@ -518,6 +646,7 @@
     if (!root.GeoWorldMap || reduceMotion) return null;
     if (atMenu() && menuGlobe && !els.menu.hidden) return { kind: "globe", view: globeDisc() };
     if (!els.hub.hidden && !els.hubMap.hidden) return { kind: "map", view: mapDisc() };
+    if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "cabinet") return { kind: "cabinet" };
     if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
     return null;
   }
@@ -545,6 +674,8 @@
       runMorph(art0.view, markDisc(), MARK_MS);
       return true;
     }
+    if (art0.kind === "mark" && kind === "cabinet") { cabinetIn(); return true; }
+    if (art0.kind === "cabinet" && kind === "mark") { cabinetOut(); return true; }
     if (art0.kind === "globe" && kind === "map") {
       // The globe flattens back out into the map.
       els.hubMap.style.visibility = "hidden";
@@ -561,7 +692,9 @@
 
   // Put the art back to how it rests (after a morph, or when one is cut short).
   function settleArt() {
-    els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
+    els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
+    els.hubMark.classList.remove("cab-in", "cab-out");
+    clearTimeout(cabTimer);
     els.hubMap.style.visibility = "";
     els.menuGlobe.style.visibility = "";
     els.mapBoard.style.visibility = "";
@@ -580,12 +713,15 @@
   var MARK_MS = 760;
   var CURL_MS = 1250;
   var GLIDE_MS = 800;
+  var CAB_MS = 760;
+  var GROW_MS = 560;
   var SPIN_MS = 2200;
   var SPIN_RAMP_MS = 450;
   var SPIN_BOOST = 300; // extra degrees per second at the fastest
 
   function currentHeading() {
     if (place === "game") return els.gameTitle;
+    if (ARCADE[place]) return els.arcadeTitle;
     if (atMenu()) return els.menuTitle;
     return place ? els.hubTitle : null;
   }
@@ -744,6 +880,7 @@
       if (QUIZZES[id] !== quiz) views.push(QUIZZES[id].mapView, QUIZZES[id].menuGlobe);
     }
     views.forEach(function (v) { if (v) v.readColors(); });
+    for (var a in ARCADE) if (ARCADE[a].ctl) ARCADE[a].ctl.readColors();
     if (worldMap) {
       worldMap.readColors();
       drawHubMap();
@@ -1330,6 +1467,7 @@
     if (row) go(row.getAttribute("data-to"), row.querySelector("h2"), e.detail === 0);
   });
   els.menuBack.addEventListener("click", function (e) { showShelf(GAMES[quiz.id].parent, { kbd: e.detail === 0 }); });
+  els.arcadeBack.addEventListener("click", function (e) { showShelf(GAMES[place] ? GAMES[place].parent : "gameism", { kbd: e.detail === 0 }); });
   els.backToMenu.addEventListener("click", function () { showMenu(); });
   els.endMenuBtn.addEventListener("click", function () { showMenu(); });
   els.playBtn.addEventListener("click", startGame);
@@ -1439,6 +1577,7 @@
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

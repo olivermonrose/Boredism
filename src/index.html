@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boredism</title>
-  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A second quiz, Americanism., asks for all 50 U.S. states on the same globe. A country- and state-naming trivia game with typing answers, shortcuts and personal bests.">
+  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A second quiz, Americanism., asks for all 50 U.S. states on the same globe. Gameism. has two arcade games: Tetrism, a falling-blocks puzzle, and Mineism, a mine-finding puzzle. A country- and state-naming trivia game with typing answers, shortcuts and personal bests.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -48,11 +48,42 @@
                 <circle cx=".75" cy=".75" r=".42"/><circle cx="2.25" cy="2.25" r=".42"/>
               </pattern>
             </defs>
-            <circle class="hub-sea" cx="120" cy="165.53" r="73.67"/>
-            <rect x=".8" y=".8" width="238.4" height="238.4"/>
-            <path d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
-            <circle id="hubGlobe" cx="120" cy="165.53" r="73.67"/>
-            <path class="hub-lines" d="M120 91.86c-29.84 23.87-29.84 123.47 0 147.34M120 91.86c29.84 23.87 29.84 123.47 0 147.34M46.33 165.53h147.34"/>
+            <circle class="hub-sea mk-only" cx="120" cy="165.53" r="73.67"/>
+            <rect id="hubSquare" x=".8" y=".8" width="238.4" height="238.4"/>
+            <path class="mk-only" d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
+            <circle id="hubGlobe" class="mk-only" cx="120" cy="165.53" r="73.67"/>
+            <path class="hub-lines mk-only" d="M120 91.86c-29.84 23.87-29.84 123.47 0 147.34M120 91.86c29.84 23.87 29.84 123.47 0 147.34M46.33 165.53h147.34"/>
+            <!-- Gameism.: the mark's square becomes the screen of an arcade
+                 cabinet, which draws itself in around it (js/game.js) -->
+            <g id="hubScreen" class="cab cab-screen">
+              <rect class="cab-dots" x="72" y="56" width="96" height="96"/>
+              <g class="cab-stack">
+                <rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/>
+                <rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/>
+                <rect x="157.5" y="141.5" width="9" height="9"/>
+                <rect x="73.5" y="129.5" width="9" height="9"/><rect x="85.5" y="129.5" width="9" height="9"/><rect x="145.5" y="129.5" width="9" height="9"/>
+                <rect x="157.5" y="129.5" width="9" height="9"/><rect x="73.5" y="117.5" width="9" height="9"/>
+              </g>
+              <g class="cab-fall">
+                <rect x="97.5" y="57.5" width="9" height="9"/><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/>
+                <rect x="109.5" y="69.5" width="9" height="9"/>
+              </g>
+            </g>
+            <g id="hubCab" class="cab">
+              <path class="cab-line" pathLength="1" d="M48 4H192V166L204 196V236H36V196L48 166Z" stroke-linejoin="round"/>
+              <path class="cab-line" pathLength="1" d="M48 42H192"/>
+              <path class="cab-line" pathLength="1" d="M48 166H192M36 196H204"/>
+              <rect class="cab-line" pathLength="1" x="62" y="47" width="116" height="114"/>
+              <path class="cab-line" pathLength="1" d="M120 12 131 34H109Z" stroke-linejoin="round"/>
+              <circle class="cab-line" pathLength="1" cx="120" cy="27.2" r="6.8"/>
+              <ellipse class="cab-line" pathLength="1" cx="88" cy="186" rx="9" ry="3"/>
+              <path class="cab-line" pathLength="1" d="M88 186V176"/>
+              <circle class="cab-fill" cx="88" cy="172" r="4.5"/>
+              <circle class="cab-fill" cx="142" cy="184" r="4.5"/>
+              <circle class="cab-line" pathLength="1" cx="160" cy="180" r="4.5"/>
+              <rect class="cab-line" pathLength="1" x="104" y="206" width="32" height="22"/>
+              <path class="cab-line" pathLength="1" d="M114 211v9M126 211v9"/>
+            </g>
           </svg>
           <!-- Geographism.'s flat, round world map (js/worldmap.js) -->
           <div id="hubMap" class="hub-map" hidden><canvas></canvas></div>
@@ -185,7 +216,22 @@
         <span class="map-help">Drag to spin the globe. Scroll or pinch to zoom.</span>
       </div>
     </section>
+
+    <!-- Gameism.'s games: Tetrism and Mineism (js/tetrism.js, js/mineism.js
+         build their own boards inside their panels) -->
+    <section id="arcade" class="screen" hidden>
+      <div class="game-head">
+        <button id="arcadeBack" class="link-btn back-link" type="button">&larr; Gameism.</button>
+        <h1 id="arcadeTitle">Tetrism</h1>
+        <p id="arcadeDesc"></p>
+      </div>
+      <div id="tetrismPanel" class="arcade-panel" hidden></div>
+      <div id="mineismPanel" class="arcade-panel" hidden></div>
+    </section>
   </main>
+
+  <!-- the cabinet's screen grows into a game's board on this box -->
+  <div id="screenGrow" class="screen-grow" aria-hidden="true" hidden></div>
 
   <!-- the flat map bends into the globe on this layer, above the page -->
   <canvas id="morphLayer" class="morph-layer" aria-hidden="true" hidden></canvas>
@@ -203,6 +249,8 @@
   <script src="js/listview.js"></script>
   <script src="js/caret.js"></script>
   <script src="js/worldmap.js"></script>
+  <script src="js/tetrism.js"></script>
+  <script src="js/mineism.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

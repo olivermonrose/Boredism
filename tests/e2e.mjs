@@ -172,7 +172,7 @@ const hubState = () => page.evaluate(() => ({
 }));
 let hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
-check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|2 games", "home lists Geographism. with its game count " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|2 games,Gameism.|2 games", "home lists Geographism. and Gameism. with their game counts " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
 const artState = () => page.evaluate(() => {
@@ -264,7 +264,7 @@ const settledRow = await page.evaluate(() => document.querySelector('#hubList .c
 check(hs.place === "home" && settledRow === 1 && art.layer && art.mark, "back home, the heading settles into its row and the map shrinks into the mark's circle " + JSON.stringify(art));
 await sleep(1000);
 art = await artState();
-const markOpacity = await page.evaluate(() => [...document.querySelectorAll("#hubMark > *")].map((e) => getComputedStyle(e).opacity).join());
+const markOpacity = await page.evaluate(() => [...document.querySelectorAll("#hubMark > .mk-only, #hubSquare")].map((e) => getComputedStyle(e).opacity).join());
 check(art.mark && !art.map && !art.layer && !/0\./.test(markOpacity) && !markOpacity.split(",").includes("0"), "and the whole mark is back " + markOpacity);
 // cutting a transition short leaves nothing half done
 await page.click('#hubList .card[data-to="geographism"]');
@@ -1266,6 +1266,119 @@ check((await text("#endPct")) === "You got 100%" && (await text("#endMsg")) === 
 await page.click("#endMenuBtn");
 check(await page.evaluate(() => localStorage.getItem("boredism:best:americanism:flag") !== null && document.querySelector('[data-best="flag"] .record-score').textContent.startsWith("50/50")), "the record lands on Americanism.'s Flag Mode row");
 await page.evaluate(() => localStorage.clear());
+
+// ---------------------------------------------------------------- Gameism.
+console.log("Gameism.: Tetrism and Mineism");
+{
+await fresh();
+await page.click('#hubList .card[data-to="gameism"]');
+await sleep(250);
+const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
+await sleep(1200);
+hs = await hubState();
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 2 && hs.rows[0].startsWith("Tetrism|") && hs.rows[1].startsWith("Mineism|") && hs.title === "Gameism. | Boredism", "Gameism. lists Tetrism and Mineism " + JSON.stringify(hs));
+const cab = await page.evaluate(() => {
+  const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
+  return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
+});
+check(cabMid.art === "cabinet" && cabMid.anims > 0 && cab.art === "cabinet" && cab.sqW < 240 && cab.screen === "1" && cab.cab === "1" && cab.tri === "none", "the logo's square shrinks into the screen of an arcade cabinet " + JSON.stringify([cabMid, cab]));
+await page.screenshot({ path: SHOTS + "40-gameism.png" });
+
+// Tetrism
+await page.click('#hubList .card[data-to="tetrism"]');
+await sleep(900);
+let tet = await page.evaluate(() => ({ place: window.Boredism.place, arcade: !document.getElementById("arcade").hidden, title: document.getElementById("arcadeTitle").textContent, panel: !document.getElementById("tetrismPanel").hidden, mine: document.getElementById("mineismPanel").hidden, grow: document.getElementById("screenGrow").hidden, status: window.Boredism.tetrism.status }));
+check(tet.place === "tetrism" && tet.arcade && tet.title === "Tetrism" && tet.panel && tet.mine && tet.grow && tet.status === "ready", "Tetrism opens ready to play " + JSON.stringify(tet));
+await page.keyboard.press("Enter");
+await sleep(50);
+const t0 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine; return { st: window.Boredism.tetrism.status, x: e.cur.x, r: e.cur.r, t: e.cur.t }; });
+await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowUp");
+const t1 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine; return { x: e.cur.x, r: e.cur.r }; });
+check(t0.st === "playing" && (t1.x !== t0.x || t0.t === "O") && (t1.r !== t0.r || t0.t === "O"), "Enter starts; arrows move and turn the piece " + JSON.stringify([t0, t1]));
+await page.keyboard.press("Space");
+await sleep(30);
+const t2 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine; return { score: e.score, filled: e.board.flat().filter(Boolean).length, score_ui: document.querySelector(".tet-stat-value").textContent }; });
+check(t2.score > 0 && t2.filled === 4 && t2.score_ui === String(t2.score), "Space drops the piece hard and scores 2 a row " + JSON.stringify(t2));
+await page.keyboard.press("p");
+const paused = await page.evaluate(() => window.Boredism.tetrism.status);
+await page.keyboard.press("p");
+check(paused === "paused" && (await page.evaluate(() => window.Boredism.tetrism.status)) === "playing", "P pauses and resumes");
+// four rows ready with an I-shaped gap, then an I piece: a four-row clear
+await page.evaluate(() => {
+  const e = window.Boredism.tetrism.engine, R = e.board.length;
+  for (let r = 0; r < R; r++) e.board[r] = e.board[r].map(() => 0);
+  for (let r = R - 4; r < R; r++) for (let c = 0; c < 10; c++) if (c !== 0) e.board[r][c] = "Z";
+  e.score = 0; e.cur = { t: "I", r: 1, x: -2, y: 0 };
+});
+await page.keyboard.press("Space");
+const clear4 = await page.evaluate(() => ({ clearing: (window.Boredism.tetrism.engine.clearing || []).length }));
+await sleep(600);
+const after4 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine; return { lines: e.lines, left: e.board.flat().filter(Boolean).length }; });
+check(clear4.clearing === 4 && after4.lines === 4 && after4.left === 0, "a full set of four rows flashes and clears " + JSON.stringify([clear4, after4]));
+await page.screenshot({ path: SHOTS + "41-tetrism.png" });
+// top out
+await page.evaluate(() => { const e = window.Boredism.tetrism.engine; for (let r = 2; r < e.board.length; r++) for (let c = 0; c < 9; c++) e.board[r][c] = "J"; e.cur = { t: "O", r: 0, x: 4, y: 0 }; });
+await page.keyboard.press("Space");
+await sleep(100);
+const over = await page.evaluate(() => ({ st: window.Boredism.tetrism.status, best: JSON.parse(localStorage.getItem("boredism:best:tetrism") || "null") }));
+check(over.st === "over" && over.best && over.best.score > 0 && over.best.date, "the game ends when blocks reach the top, and the best score is kept " + JSON.stringify(over));
+await page.click("#arcadeBack");
+await sleep(1300);
+hs = await hubState();
+check(hs.place === "gameism" && /^Tetrism\|Best \d/.test(hs.rows[0]), "back on Gameism., Tetrism's row shows the best score " + JSON.stringify(hs.rows));
+
+// Mineism
+await page.click('#hubList .card[data-to="mineism"]');
+await sleep(900);
+let mi = await page.evaluate(() => ({ place: window.Boredism.place, title: document.getElementById("arcadeTitle").textContent, panel: !document.getElementById("mineismPanel").hidden, b: window.Boredism.mineism.board }));
+check(mi.place === "mineism" && mi.title === "Mineism" && mi.panel && mi.b.cols === 18 && mi.b.rows === 14 && mi.b.mines === 40, "Mineism opens an 18 by 14 board with 40 mines " + JSON.stringify({ ...mi, b: undefined }));
+let c = await page.evaluate(() => window.Boredism.mineism.cellCentre(8 + 18 * 6));
+await page.mouse.click(c.x, c.y);
+await sleep(50);
+const dug = await page.evaluate(() => { const b = window.Boredism.mineism.board; return { st: b.status, opened: b.opened, mineNear: [-19, -18, -17, -1, 0, 1, 17, 18, 19].some((d) => b.mine[116 + d]) }; });
+check(dug.st === "playing" && dug.opened >= 9 && !dug.mineNear, "the first dig is safe and opens an area " + JSON.stringify(dug));
+const hid = await page.evaluate(() => window.Boredism.mineism.board.state.indexOf(0));
+c = await page.evaluate((i) => window.Boredism.mineism.cellCentre(i), hid);
+await page.mouse.click(c.x, c.y, { button: "right" });
+await sleep(50);
+const flg = await page.evaluate((i) => ({ s: window.Boredism.mineism.board.state[i], flags: window.Boredism.mineism.board.flags }), hid);
+check(flg.flags === 1 && flg.s !== 0, "right-click puts a flag on a square " + JSON.stringify(flg));
+await page.screenshot({ path: SHOTS + "42-mineism.png" });
+// clear every safe square
+await page.evaluate(() => { const M = window.Boredism.mineism, b = M.board; for (let i = 0; i < b.mine.length; i++) if (!b.mine[i] && b.state[i] !== 1) { if (b.state[i] === 2) M.flag(i); M.dig(i); } });
+await sleep(100);
+const won = await page.evaluate(() => ({ st: window.Boredism.mineism.board.status, note: !document.querySelector(".mine-note").hidden, best: JSON.parse(localStorage.getItem("boredism:best:mineism") || "null") }));
+check(won.st === "won" && won.note && won.best && won.best.ms >= 0, "opening every safe square wins and keeps the best time " + JSON.stringify(won));
+await page.click("#arcadeBack");
+await sleep(1300);
+hs = await hubState();
+check(/^Mineism\|Best \d+:\d\d/.test(hs.rows[1]), "Mineism's row shows the best time " + JSON.stringify(hs.rows));
+// back home: the cabinet folds back into the logo
+await page.click("#hubBack");
+await sleep(1400);
+const home = await page.evaluate(() => ({ place: window.Boredism.place, art: document.getElementById("hubMark").getAttribute("data-art"), tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).opacity, cab: getComputedStyle(document.getElementById("hubCab")).display, sqW: Math.round(document.getElementById("hubSquare").getBoundingClientRect().width) }));
+check(home.place === "home" && home.tri === "1" && home.cab === "none" && home.sqW > 300, "back home, the cabinet folds back into the Boredism mark " + JSON.stringify(home));
+// phone size
+await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+await page.click('#hubList .card[data-to="gameism"]'); await sleep(1300);
+await page.click('#hubList .card[data-to="tetrism"]'); await sleep(900);
+const phone = await page.evaluate(() => { const w = document.querySelector(".tet-canvas").getBoundingClientRect(), n = document.querySelector(".tet-next").getBoundingClientRect(), p = document.querySelector(".tet-pad").getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth + 1, pad: getComputedStyle(document.querySelector(".tet-pad")).display, left: Math.round(w.left), right: Math.round(w.right), next: Math.round(n.left), nextW: Math.round(n.width), padBottom: Math.round(p.bottom) }; });
+check(!phone.over && phone.left >= 0 && phone.next > phone.right && phone.nextW > 0 && phone.pad !== "none" && phone.padBottom <= 844 + 60, "on a phone Tetrism fits the screen with the next pieces beside the well and touch buttons below " + JSON.stringify(phone));
+await page.screenshot({ path: SHOTS + "43-tetrism-phone.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+await page.click('#hubList .card[data-to="mineism"]'); await sleep(900);
+{
+  const mp = await page.evaluate(() => { const c = document.querySelector(".mine-canvas").getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth + 1, w: Math.round(c.width), h: Math.round(c.height), left: Math.round(c.left) }; });
+  check(!mp.over && mp.left >= 0 && mp.h > mp.w && mp.w / 14 >= 24, "on a phone Mineism stands the board on its side with big squares " + JSON.stringify(mp));
+  const c0 = await page.evaluate(() => { window.Boredism.mineism.newGame(); return window.Boredism.mineism.cellCentre(3 + 18 * 10); });
+  await page.mouse.click(c0.x, c0.y);
+  const ph = await page.evaluate(() => { const b = window.Boredism.mineism.board; return { st: b.status, open: b.state[3 + 18 * 10] }; });
+  check(ph.st === "playing" && ph.open === 1, "tapping a square on the turned board digs that square " + JSON.stringify(ph));
+}
+await page.screenshot({ path: SHOTS + "44-mineism-phone.png" });
+await page.setViewport({ width: 1366, height: 900 });
+await page.evaluate(() => localStorage.clear());
+}
 
 check(errors.length === 0, "no JavaScript errors" + (errors.length ? ": " + errors.join(" | ") : ""));
 await browser.close();

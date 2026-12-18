@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boredism</title>
-  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A second quiz, Americanism., asks for all 50 U.S. states on the same globe. A country- and state-naming trivia game with typing answers, shortcuts and personal bests.">
+  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A second quiz, Americanism., asks for all 50 U.S. states on the same globe. Gameism. has two arcade games: Tetrism, a falling-blocks puzzle, and Mineism, a mine-finding puzzle. A country- and state-naming trivia game with typing answers, shortcuts and personal bests.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <style>
 /* Boredism: an e-paper look. Bold Helvetica (a bundled clone), soft ink on
@@ -715,6 +715,107 @@ body::after {
 .look-switch,
 .look-switch button,
 .map-toast { border-radius: 6px; }
+
+/* ---------- Gameism. ---------- */
+/* The cabinet: the mark's square, shrunk into a screen, with the cabinet
+   drawn around it in the mark's line. */
+#hubSquare { transform-box: view-box; transform-origin: 0 0; }
+.hub-mark .cab { display: none; }
+.hub-mark[data-art="cabinet"] .cab, .hub-mark.cab-out .cab { display: inline; }
+.hub-mark[data-art="cabinet"] .mk-only { display: none; }
+.hub-mark.cab-in .mk-only { display: inline; }
+.hub-mark[data-art="cabinet"] #hubSquare { transform: translate(71.678px, 55.678px) scale(.40268); stroke-width: 3.973; }
+.hub-mark .cab-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+.hub-mark .cab-fill { fill: var(--fg); stroke: none; }
+.hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
+.hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
+.hub-mark .cab-fall { transform-box: view-box; animation: cab-fall 3s infinite; }
+@keyframes cab-fall {
+  0% { transform: translateY(0); animation-timing-function: steps(5, end); }
+  70%, 100% { transform: translateY(60px); }
+}
+@media (prefers-reduced-motion: reduce) { .hub-mark .cab-fall { animation: none; transform: translateY(60px); } }
+
+/* the screen growing into a game's board */
+.screen-grow { position: fixed; z-index: 30; pointer-events: none; border: 1.6px solid var(--fg); }
+
+/* ---------- Tetrism ---------- */
+.tet {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) auto minmax(150px, 1fr);
+  gap: 36px;
+  align-items: start;
+  justify-content: center;
+}
+.tet-side { display: flex; flex-direction: column; gap: 22px; }
+.tet-left { align-items: flex-end; text-align: right; }
+.tet-right { align-items: flex-start; }
+.tet-box { display: flex; flex-direction: column; gap: 8px; }
+.tet-left .tet-box { align-items: flex-end; }
+.tet-label { font-size: 13px; color: var(--muted); }
+.tet-mini { display: block; border: 1px solid var(--rule); }
+.tet-stats { display: flex; flex-direction: column; gap: 14px; align-items: flex-end; }
+.tet-stat { display: flex; flex-direction: column; align-items: inherit; }
+.tet-stat-value { font-size: 40px; font-weight: 480; line-height: .95; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.tet-stat-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.tet-best { font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tet-well { position: relative; outline: 1.6px solid var(--fg); outline-offset: 0; }
+.tet-canvas { display: block; outline: none; }
+.tet-callout {
+  position: absolute; left: 0; right: 0; top: 18%;
+  text-align: center; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
+  pointer-events: none;
+  text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg);
+}
+.tet-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px; text-align: center;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+.tet-over-title { margin: 0; font-size: 34px; font-weight: 640; letter-spacing: -0.035em; }
+.tet-over-text { margin: 0 0 8px; color: var(--muted); font-size: 15px; line-height: 1.35; max-width: 16em; }
+.tet-over-text:empty { display: none; }
+.tet-keys { display: grid; grid-template-columns: auto auto; gap: 6px 14px; margin: 0; font-size: 14px; }
+.tet-keys dt { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tet-keys dd { margin: 0; color: var(--muted); }
+.tet-pause[disabled] { opacity: .4; cursor: default; }
+.tet-pad { display: none; }
+@media (pointer: coarse), (max-width: 760px) {
+  .tet-pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .tet-pad-btn { border: 1px solid var(--fg); background: none; border-radius: 12px; padding: 14px 0; font-size: 20px; font-weight: 700; }
+  .tet-pad-btn:active { background: var(--fg); color: var(--bg); }
+  .tet-keys { display: none; }
+}
+@media (max-width: 760px) {
+  .tet { grid-template-columns: auto auto; grid-template-rows: auto 1fr; gap: 12px 14px; }
+  .tet-well { grid-column: 1; grid-row: 1 / span 2; }
+  .tet-side { gap: 12px; }
+  .tet-left { grid-column: 2; grid-row: 1; align-items: flex-start; text-align: left; }
+  .tet-right { grid-column: 2; grid-row: 2; }
+  .tet-left .tet-box, .tet-stats { align-items: flex-start; }
+  .tet-stats { gap: 8px; }
+  .tet-stat-value { font-size: 24px; }
+  .tet-best { font-size: 12px; max-width: 90px; }
+  .tet-pause { padding: 8px 12px; }
+}
+
+/* ---------- Mineism ---------- */
+.mine { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.mine-bar { display: flex; align-items: flex-end; gap: 36px; flex-wrap: wrap; justify-content: center; }
+.mine-bar .tet-stat { align-items: flex-start; min-width: 96px; }
+.mine-tools { display: flex; gap: 10px; }
+.mine-flag[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.mine-field { position: relative; outline: 1.6px solid var(--fg); }
+.mine-canvas { display: block; outline: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.mine-note {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: var(--bg); border: 1.6px solid var(--fg);
+  padding: 22px 28px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  min-width: 260px;
+}
+.mine-note-text { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.mine-help, .mine-best { margin: 0; color: var(--muted); font-size: 14px; text-align: center; max-width: 44em; }
 </style>
 </head>
 <body>
@@ -757,11 +858,42 @@ body::after {
                 <circle cx=".75" cy=".75" r=".42"/><circle cx="2.25" cy="2.25" r=".42"/>
               </pattern>
             </defs>
-            <circle class="hub-sea" cx="120" cy="165.53" r="73.67"/>
-            <rect x=".8" y=".8" width="238.4" height="238.4"/>
-            <path d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
-            <circle id="hubGlobe" cx="120" cy="165.53" r="73.67"/>
-            <path class="hub-lines" d="M120 91.86c-29.84 23.87-29.84 123.47 0 147.34M120 91.86c29.84 23.87 29.84 123.47 0 147.34M46.33 165.53h147.34"/>
+            <circle class="hub-sea mk-only" cx="120" cy="165.53" r="73.67"/>
+            <rect id="hubSquare" x=".8" y=".8" width="238.4" height="238.4"/>
+            <path class="mk-only" d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
+            <circle id="hubGlobe" class="mk-only" cx="120" cy="165.53" r="73.67"/>
+            <path class="hub-lines mk-only" d="M120 91.86c-29.84 23.87-29.84 123.47 0 147.34M120 91.86c29.84 23.87 29.84 123.47 0 147.34M46.33 165.53h147.34"/>
+            <!-- Gameism.: the mark's square becomes the screen of an arcade
+                 cabinet, which draws itself in around it (js/game.js) -->
+            <g id="hubScreen" class="cab cab-screen">
+              <rect class="cab-dots" x="72" y="56" width="96" height="96"/>
+              <g class="cab-stack">
+                <rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/>
+                <rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/>
+                <rect x="157.5" y="141.5" width="9" height="9"/>
+                <rect x="73.5" y="129.5" width="9" height="9"/><rect x="85.5" y="129.5" width="9" height="9"/><rect x="145.5" y="129.5" width="9" height="9"/>
+                <rect x="157.5" y="129.5" width="9" height="9"/><rect x="73.5" y="117.5" width="9" height="9"/>
+              </g>
+              <g class="cab-fall">
+                <rect x="97.5" y="57.5" width="9" height="9"/><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/>
+                <rect x="109.5" y="69.5" width="9" height="9"/>
+              </g>
+            </g>
+            <g id="hubCab" class="cab">
+              <path class="cab-line" pathLength="1" d="M48 4H192V166L204 196V236H36V196L48 166Z" stroke-linejoin="round"/>
+              <path class="cab-line" pathLength="1" d="M48 42H192"/>
+              <path class="cab-line" pathLength="1" d="M48 166H192M36 196H204"/>
+              <rect class="cab-line" pathLength="1" x="62" y="47" width="116" height="114"/>
+              <path class="cab-line" pathLength="1" d="M120 12 131 34H109Z" stroke-linejoin="round"/>
+              <circle class="cab-line" pathLength="1" cx="120" cy="27.2" r="6.8"/>
+              <ellipse class="cab-line" pathLength="1" cx="88" cy="186" rx="9" ry="3"/>
+              <path class="cab-line" pathLength="1" d="M88 186V176"/>
+              <circle class="cab-fill" cx="88" cy="172" r="4.5"/>
+              <circle class="cab-fill" cx="142" cy="184" r="4.5"/>
+              <circle class="cab-line" pathLength="1" cx="160" cy="180" r="4.5"/>
+              <rect class="cab-line" pathLength="1" x="104" y="206" width="32" height="22"/>
+              <path class="cab-line" pathLength="1" d="M114 211v9M126 211v9"/>
+            </g>
           </svg>
           <!-- Geographism.'s flat, round world map (js/worldmap.js) -->
           <div id="hubMap" class="hub-map" hidden><canvas></canvas></div>
@@ -894,7 +1026,22 @@ body::after {
         <span class="map-help">Drag to spin the globe. Scroll or pinch to zoom.</span>
       </div>
     </section>
+
+    <!-- Gameism.'s games: Tetrism and Mineism (js/tetrism.js, js/mineism.js
+         build their own boards inside their panels) -->
+    <section id="arcade" class="screen" hidden>
+      <div class="game-head">
+        <button id="arcadeBack" class="link-btn back-link" type="button">&larr; Gameism.</button>
+        <h1 id="arcadeTitle">Tetrism</h1>
+        <p id="arcadeDesc"></p>
+      </div>
+      <div id="tetrismPanel" class="arcade-panel" hidden></div>
+      <div id="mineismPanel" class="arcade-panel" hidden></div>
+    </section>
   </main>
+
+  <!-- the cabinet's screen grows into a game's board on this box -->
+  <div id="screenGrow" class="screen-grow" aria-hidden="true" hidden></div>
 
   <!-- the flat map bends into the globe on this layer, above the page -->
   <canvas id="morphLayer" class="morph-layer" aria-hidden="true" hidden></canvas>
@@ -3119,6 +3266,1208 @@ body::after {
 
 </script>
   <script>
+/* Tetrism: falling blocks, drawn in ink on e-paper.
+ *
+ * Rules follow the modern standard for the genre, so it handles the way
+ * players expect:
+ *   - 10 x 20 well (plus 2 hidden rows above it where pieces appear)
+ *   - the seven four-block pieces, dealt from shuffled bags of seven
+ *   - rotation with wall kicks (the standard kick tables)
+ *   - ghost piece, hold (once per piece), three pieces of preview
+ *   - half a second to slide a piece once it lands (up to 15 moves)
+ *   - level up every 10 lines; each level falls faster
+ *   - 100 / 300 / 500 / 800 points x level for 1 to 4 lines, a bonus
+ *     for clearing lines on back-to-back drops (combos), 1.5x for back-to-back
+ *     4-line clears, 1 point a row for soft drops and 2 for hard drops
+ *
+ * Engine is the rules alone (no DOM), so it can be tested under Node.
+ * mount() builds the screen in a container and runs a game in it.
+ */
+(function (root) {
+  "use strict";
+
+  var COLS = 10, ROWS = 22, HIDDEN = 2; // rows 0-1 are above the visible well
+  var TYPES = ["I", "J", "L", "O", "S", "T", "Z"];
+  var SHAPES = {
+    I: [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]],
+    J: [[1, 0, 0], [1, 1, 1], [0, 0, 0]],
+    L: [[0, 0, 1], [1, 1, 1], [0, 0, 0]],
+    O: [[1, 1], [1, 1]],
+    S: [[0, 1, 1], [1, 1, 0], [0, 0, 0]],
+    T: [[0, 1, 0], [1, 1, 1], [0, 0, 0]],
+    Z: [[1, 1, 0], [0, 1, 1], [0, 0, 0]],
+  };
+  // Wall kicks, [dx, dy] with y pointing up as the standard tables write them.
+  // Keyed by "from>to" rotation (0, 1 = right, 2, 3 = left).
+  var KICKS = {
+    "0>1": [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+    "1>0": [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+    "1>2": [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]],
+    "2>1": [[0, 0], [-1, 0], [-1, 1], [0, -2], [-1, -2]],
+    "2>3": [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+    "3>2": [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+    "3>0": [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]],
+    "0>3": [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]],
+  };
+  var KICKS_I = {
+    "0>1": [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
+    "1>0": [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
+    "1>2": [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
+    "2>1": [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
+    "2>3": [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]],
+    "3>2": [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]],
+    "3>0": [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]],
+    "0>3": [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]],
+  };
+  var LINE_POINTS = [0, 100, 300, 500, 800];
+  var LOCK_MS = 500, LOCK_MOVES = 15;
+
+  function rotateCW(m) {
+    var n = m.length, out = [];
+    for (var y = 0; y < n; y++) {
+      out.push([]);
+      for (var x = 0; x < n; x++) out[y].push(m[n - 1 - x][y]);
+    }
+    return out;
+  }
+  // Each piece's four rotations, as lists of [x, y] blocks.
+  var ROT = {};
+  TYPES.forEach(function (t) {
+    var m = SHAPES[t];
+    ROT[t] = [];
+    for (var r = 0; r < 4; r++) {
+      var cells = [];
+      for (var y = 0; y < m.length; y++) for (var x = 0; x < m.length; x++) if (m[y][x]) cells.push([x, y]);
+      ROT[t].push(cells);
+      m = rotateCW(m);
+    }
+  });
+
+  // Seconds per row at a level (the standard curve), in ms.
+  function gravityMs(level) {
+    var l = Math.min(level, 20) - 1;
+    return Math.pow(0.8 - l * 0.007, l) * 1000;
+  }
+
+  function Engine(opts) {
+    opts = opts || {};
+    this.random = opts.random || Math.random;
+    this.reset();
+  }
+  Engine.COLS = COLS;
+  Engine.ROWS = ROWS;
+  Engine.HIDDEN = HIDDEN;
+  Engine.ROT = ROT;
+  Engine.gravityMs = gravityMs;
+
+  Engine.prototype.reset = function () {
+    this.board = [];
+    for (var y = 0; y < ROWS; y++) this.board.push(new Array(COLS).fill(""));
+    this.bag = [];
+    this.queue = [];
+    this.hold = null;
+    this.canHold = true;
+    this.score = 0;
+    this.lines = 0;
+    this.level = 1;
+    this.combo = -1;
+    this.b2b = false;
+    this.over = false;
+    this.clearing = null; // full rows waiting to be cleared (shown flashing)
+    this.last = null; // what the last lock did, for the screen to show
+    this.lockMs = 0;
+    this.lockMoves = 0;
+    this.lowest = 0;
+    this.fill();
+    this.spawn(this.queue.shift());
+  };
+
+  // Keep at least 7 pieces queued, from shuffled bags of all seven.
+  Engine.prototype.fill = function () {
+    while (this.queue.length < 7) {
+      if (!this.bag.length) {
+        this.bag = TYPES.slice();
+        for (var i = this.bag.length - 1; i > 0; i--) {
+          var j = Math.floor(this.random() * (i + 1));
+          var t = this.bag[i]; this.bag[i] = this.bag[j]; this.bag[j] = t;
+        }
+      }
+      this.queue.push(this.bag.pop());
+    }
+  };
+
+  Engine.prototype.fits = function (t, r, x, y) {
+    var cells = ROT[t][r];
+    for (var i = 0; i < 4; i++) {
+      var cx = x + cells[i][0], cy = y + cells[i][1];
+      if (cx < 0 || cx >= COLS || cy >= ROWS) return false;
+      if (cy >= 0 && this.board[cy][cx]) return false;
+    }
+    return true;
+  };
+
+  Engine.prototype.spawn = function (t) {
+    var x = t === "O" ? 4 : 3;
+    var y = t === "I" ? 0 : 0; // the hidden rows
+    this.cur = { t: t, r: 0, x: x, y: y };
+    this.lockMs = 0;
+    this.lockMoves = 0;
+    this.lowest = y;
+    if (!this.fits(t, 0, x, y)) { this.over = true; return false; }
+    // straight into view if there's room, as the standard has it
+    if (this.fits(t, 0, x, y + 1)) { this.cur.y++; this.lowest = this.cur.y; }
+    return true;
+  };
+
+  Engine.prototype.next = function () {
+    var t = this.queue.shift();
+    this.fill();
+    this.canHold = true;
+    return this.spawn(t);
+  };
+
+  Engine.prototype.canFall = function () {
+    var c = this.cur;
+    return !!c && this.fits(c.t, c.r, c.x, c.y + 1);
+  };
+
+  // A move or turn on the ground gives back the time to slide (15 times).
+  Engine.prototype.moved = function () {
+    if (!this.canFall() && this.lockMoves < LOCK_MOVES) { this.lockMs = 0; this.lockMoves++; }
+  };
+
+  Engine.prototype.move = function (dx) {
+    if (!this.playable()) return false;
+    var c = this.cur;
+    if (!this.fits(c.t, c.r, c.x + dx, c.y)) return false;
+    c.x += dx;
+    this.moved();
+    return true;
+  };
+
+  Engine.prototype.rotate = function (dir) {
+    if (!this.playable()) return false;
+    var c = this.cur;
+    if (c.t === "O") return false;
+    var to = (c.r + (dir > 0 ? 1 : 3)) % 4;
+    var kicks = (c.t === "I" ? KICKS_I : KICKS)[c.r + ">" + to];
+    for (var i = 0; i < kicks.length; i++) {
+      var x = c.x + kicks[i][0], y = c.y - kicks[i][1];
+      if (this.fits(c.t, to, x, y)) {
+        c.r = to; c.x = x; c.y = y;
+        this.moved();
+        return true;
+      }
+    }
+    return false;
+  };
+
+  // One row down. soft: the player pushed it (a point a row).
+  Engine.prototype.fall = function (soft) {
+    if (!this.playable() || !this.canFall()) return false;
+    this.cur.y++;
+    if (this.cur.y > this.lowest) { this.lowest = this.cur.y; this.lockMoves = 0; }
+    this.lockMs = 0;
+    if (soft) this.score += 1;
+    return true;
+  };
+
+  Engine.prototype.ghostY = function () {
+    var c = this.cur, y = c.y;
+    while (this.fits(c.t, c.r, c.x, y + 1)) y++;
+    return y;
+  };
+
+  Engine.prototype.hardDrop = function () {
+    if (!this.playable()) return 0;
+    var g = this.ghostY(), n = g - this.cur.y;
+    this.cur.y = g;
+    this.score += 2 * n;
+    this.lock();
+    return n;
+  };
+
+  Engine.prototype.doHold = function () {
+    if (!this.playable() || !this.canHold) return false;
+    var t = this.cur.t;
+    if (this.hold) {
+      var h = this.hold;
+      this.hold = t;
+      this.spawn(h);
+    } else {
+      this.hold = t;
+      this.next();
+    }
+    this.canHold = false;
+    return true;
+  };
+
+  Engine.prototype.playable = function () { return !this.over && !this.clearing && !!this.cur; };
+
+  // Time on the ground; locks once the half second is up.
+  Engine.prototype.groundTick = function (ms) {
+    if (!this.playable() || this.canFall()) return false;
+    this.lockMs += ms;
+    if (this.lockMs >= LOCK_MS) { this.lock(); return true; }
+    return false;
+  };
+
+  // Put the piece down. Full rows wait in `clearing` until collapse().
+  Engine.prototype.lock = function () {
+    var c = this.cur, cells = ROT[c.t][c.r], above = true;
+    for (var i = 0; i < 4; i++) {
+      var y = c.y + cells[i][1];
+      if (y >= 0) this.board[y][c.x + cells[i][0]] = c.t;
+      if (y >= HIDDEN) above = false;
+    }
+    this.cur = null;
+    if (above) { this.over = true; return; } // locked entirely out of sight
+    var full = [];
+    for (var r = 0; r < ROWS; r++) if (this.board[r].every(Boolean)) full.push(r);
+    if (full.length) this.clearing = full;
+    else { this.score_(0); this.next(); }
+  };
+
+  Engine.prototype.collapse = function () {
+    var full = this.clearing || [];
+    this.clearing = null;
+    for (var i = 0; i < full.length; i++) {
+      this.board.splice(full[i], 1);
+      this.board.unshift(new Array(COLS).fill(""));
+    }
+    this.score_(full.length);
+    this.next();
+  };
+
+  Engine.prototype.score_ = function (n) {
+    var lvl = this.level, pts = 0, b2b = false;
+    if (n) {
+      pts = LINE_POINTS[n] * lvl;
+      if (n === 4 && this.b2b) { pts = Math.round(pts * 1.5); b2b = true; }
+      this.b2b = n === 4;
+      this.combo++;
+      if (this.combo > 0) pts += 50 * this.combo * lvl;
+      this.lines += n;
+      this.level = 1 + Math.floor(this.lines / 10);
+    } else {
+      this.combo = -1;
+    }
+    this.score += pts;
+    this.last = { lines: n, points: pts, combo: Math.max(0, this.combo), b2b: b2b, levelUp: this.level > lvl };
+  };
+
+  // ---------------------------------------------------------------- screen
+  var DAS_MS = 170, ARR_MS = 50, CLEAR_MS = 300;
+
+  // The seven pieces, told apart in black and white by their texture.
+  function drawBlock(g, t, x, y, s, ink, paper) {
+    var gap = Math.max(1, Math.round(s / 14));
+    var a = x + gap, b = y + gap, w = s - 2 * gap;
+    g.fillStyle = ink;
+    var k;
+    switch (t) {
+      case "I": // solid
+        g.fillRect(a, b, w, w);
+        break;
+      case "O": // ink with a paper window
+        g.fillRect(a, b, w, w);
+        g.fillStyle = paper;
+        k = Math.round(w * 0.3);
+        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
+        break;
+      case "T": // frame around a dot screen
+        g.fillRect(a, b, w, w);
+        k = Math.max(2, Math.round(w * 0.16));
+        g.fillStyle = paper;
+        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
+        g.fillStyle = ink;
+        var step = Math.max(3, Math.round(w / 6));
+        for (var yy0 = b + k + step / 2; yy0 < b + w - k; yy0 += step)
+          for (var xx0 = a + k + step / 2; xx0 < a + w - k; xx0 += step) g.fillRect(xx0 - 0.75, yy0 - 0.75, 1.5, 1.5);
+        break;
+      case "S": // diagonal hatching
+        g.save();
+        g.beginPath(); g.rect(a, b, w, w); g.clip();
+        g.fillRect(a, b, w, w);
+        g.strokeStyle = paper;
+        g.lineWidth = Math.max(1, w / 9);
+        for (var d = -w; d < w * 2; d += w / 3.2) { g.beginPath(); g.moveTo(a + d, b + w); g.lineTo(a + d + w, b); g.stroke(); }
+        g.restore();
+        break;
+      case "Z": // ink with a paper dot
+        g.fillRect(a, b, w, w);
+        g.fillStyle = paper;
+        g.beginPath(); g.arc(a + w / 2, b + w / 2, w * 0.18, 0, Math.PI * 2); g.fill();
+        break;
+      case "J": // a square in a square
+        g.fillRect(a, b, w, w);
+        k = Math.max(2, Math.round(w * 0.14));
+        g.fillStyle = paper;
+        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
+        g.fillStyle = ink;
+        var k2 = Math.round(w * 0.32);
+        g.fillRect(a + k2, b + k2, w - 2 * k2, w - 2 * k2);
+        break;
+      case "L": // stripes across
+        g.fillRect(a, b, w, w);
+        g.fillStyle = paper;
+        var sh = Math.max(1, Math.round(w / 9));
+        for (var yy = b + Math.round(w / 4); yy < b + w - sh; yy += Math.round(w / 4)) g.fillRect(a, yy - sh / 2, w, sh);
+        break;
+    }
+  }
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function fitCanvas(c, w, h) {
+    var dpr = root.devicePixelRatio || 1;
+    c.style.width = w + "px";
+    c.style.height = h + "px";
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    var g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return g;
+  }
+
+  function num(n) { return n.toLocaleString("en-US"); }
+
+  // opts: load(key, fallback), save(key, value), fmtDate(ms), onRecord()
+  function mount(container, opts) {
+    opts = opts || {};
+    var BEST = "best:tetrism";
+    var eng = new Engine();
+    var status = "ready"; // ready | playing | paused | over
+    var active = false;
+    var cell = 28;
+    var colors = {};
+    var raf = 0, lastT = 0, fallMs = 0, clearT = 0;
+    var held = { left: 0, right: 0, down: false }, das = { dir: 0, t: 0, rep: 0 };
+    var toast = null;
+
+    // ----- layout -----
+    var wrap = el("div", "tet");
+    var left = el("div", "tet-side tet-left");
+    var holdBox = el("div", "tet-box");
+    holdBox.appendChild(el("div", "tet-label", "Hold"));
+    var holdC = el("canvas", "tet-mini");
+    holdBox.appendChild(holdC);
+    left.appendChild(holdBox);
+    var stats = el("div", "tet-stats");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      stats.appendChild(s);
+      return v;
+    }
+    var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines");
+    left.appendChild(stats);
+    var bestEl = el("div", "tet-best");
+    left.appendChild(bestEl);
+
+    var well = el("div", "tet-well");
+    var wellC = el("canvas", "tet-canvas");
+    wellC.setAttribute("aria-label", "Tetrism well");
+    well.appendChild(wellC);
+    var callout = el("div", "tet-callout");
+    callout.setAttribute("aria-live", "polite");
+    well.appendChild(callout);
+    var over = el("div", "tet-overlay");
+    var overTitle = el("p", "tet-over-title");
+    var overText = el("p", "tet-over-text");
+    var playBtn = el("button", "play-btn small", "Play");
+    playBtn.type = "button";
+    over.appendChild(overTitle);
+    over.appendChild(overText);
+    over.appendChild(playBtn);
+    well.appendChild(over);
+
+    var right = el("div", "tet-side tet-right");
+    var nextBox = el("div", "tet-box");
+    nextBox.appendChild(el("div", "tet-label", "Next"));
+    var nextC = el("canvas", "tet-mini tet-next");
+    nextBox.appendChild(nextC);
+    right.appendChild(nextBox);
+    var keys = el("dl", "tet-keys");
+    [["\u2190 \u2192", "Move"], ["\u2191 or X", "Turn right"], ["Z", "Turn left"], ["\u2193", "Drop faster"], ["Space", "Drop"], ["C or Shift", "Hold"], ["P or Esc", "Pause"]].forEach(function (k) {
+      keys.appendChild(el("dt", null, k[0]));
+      keys.appendChild(el("dd", null, k[1]));
+    });
+    right.appendChild(keys);
+    var pauseBtn = el("button", "ghost-btn tet-pause", "Pause");
+    pauseBtn.type = "button";
+    right.appendChild(pauseBtn);
+
+    wrap.appendChild(left);
+    wrap.appendChild(well);
+    wrap.appendChild(right);
+    container.appendChild(wrap);
+
+    // touch: a row of buttons under the well
+    var pad = el("div", "tet-pad");
+    [["left", "\u2190", "Move left"], ["rotate", "\u21bb", "Turn"], ["right", "\u2192", "Move right"], ["down", "\u2193", "Drop faster"], ["drop", "\u2913", "Drop"], ["hold", "Hold", "Hold"]].forEach(function (b) {
+      var btn = el("button", "tet-pad-btn", b[1]);
+      btn.type = "button";
+      btn.setAttribute("data-act", b[0]);
+      btn.setAttribute("aria-label", b[2]);
+      pad.appendChild(btn);
+    });
+    container.appendChild(pad);
+
+    // ----- drawing -----
+    function readColors() {
+      colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), wash: css("--wash") };
+    }
+    function size() {
+      var avail = Math.min(root.innerHeight - 250, 700);
+      var byWidth = (Math.min(container.clientWidth || 800, 1100) - 40) / 10;
+      var mini = 0;
+      if (root.innerWidth < 760) {
+        // phone: the well, with a narrow column of stats beside it and the touch buttons below
+        byWidth = (container.clientWidth - 104) / 10;
+        avail = root.innerHeight - 330;
+      }
+      cell = Math.max(14, Math.floor(Math.min(avail / 20, byWidth, 34)));
+      fitCanvas(wellC, cell * COLS, cell * (ROWS - HIDDEN));
+      mini = root.innerWidth < 760 ? Math.max(8, Math.floor(cell * 0.4)) : Math.max(10, Math.round(cell * 0.62));
+      fitCanvas(holdC, mini * 4.6, mini * 3);
+      fitCanvas(nextC, mini * 4.6, mini * 3 * 3);
+      draw();
+    }
+
+    function drawPiece(g, t, r, ox, oy, s, ink) {
+      ROT[t][r].forEach(function (b) { drawBlock(g, t, ox + b[0] * s, oy + b[1] * s, s, ink || colors.ink, colors.paper); });
+    }
+    // a piece centred in a box (hold and next)
+    function drawMini(g, t, w, top, h, s, dim) {
+      if (!t) return;
+      var cells = ROT[t][0];
+      var xs = cells.map(function (c) { return c[0]; }), ys = cells.map(function (c) { return c[1]; });
+      var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+      var ox = (w - (maxX - minX + 1) * s) / 2 - minX * s;
+      var oy = top + (h - (maxY - minY + 1) * s) / 2 - minY * s;
+      drawPiece(g, t, 0, ox, oy, s, dim ? colors.faint : colors.ink);
+    }
+
+    function draw() {
+      if (!colors.ink) readColors();
+      var g = wellC.getContext("2d");
+      var W = cell * COLS, H = cell * (ROWS - HIDDEN);
+      g.clearRect(0, 0, W, H);
+      g.fillStyle = colors.paper;
+      g.fillRect(0, 0, W, H);
+      // a fine dot at each cell corner, like graph paper
+      g.fillStyle = colors.rule;
+      for (var y = 1; y < ROWS - HIDDEN; y++) for (var x = 1; x < COLS; x++) g.fillRect(x * cell - 1, y * cell - 1, 2, 2);
+      var flashOn = eng.clearing && Math.floor((performance.now() - clearT) / (CLEAR_MS / 4)) % 2 === 0;
+      for (var r = HIDDEN; r < ROWS; r++) {
+        var clearingRow = eng.clearing && eng.clearing.indexOf(r) >= 0;
+        if (clearingRow) {
+          // full rows flash, e-paper style: ink, then paper
+          if (flashOn) { g.fillStyle = colors.ink; g.fillRect(0, (r - HIDDEN) * cell, W, cell); }
+          continue;
+        }
+        for (var c = 0; c < COLS; c++) {
+          var t = eng.board[r][c];
+          if (t) drawBlock(g, t, c * cell, (r - HIDDEN) * cell, cell, status === "over" ? colors.muted : colors.ink, colors.paper);
+        }
+      }
+      if (eng.cur && (status === "playing" || status === "paused")) {
+        var cur = eng.cur, gy = eng.ghostY();
+        // ghost: a dashed outline where the piece will land
+        if (gy !== cur.y) {
+          g.save();
+          g.strokeStyle = colors.faint;
+          g.lineWidth = 1.5;
+          g.setLineDash([3, 3]);
+          ROT[cur.t][cur.r].forEach(function (b) {
+            var yy = gy + b[1] - HIDDEN;
+            if (yy >= 0) g.strokeRect((cur.x + b[0]) * cell + 3, yy * cell + 3, cell - 6, cell - 6);
+          });
+          g.restore();
+        }
+        g.save();
+        g.beginPath(); g.rect(0, 0, W, H); g.clip();
+        drawPiece(g, cur.t, cur.r, cur.x * cell, (cur.y - HIDDEN) * cell, cell);
+        g.restore();
+      }
+      // hold and next
+      var mini = parseFloat(holdC.style.width) / 4.6;
+      var hg = holdC.getContext("2d");
+      hg.clearRect(0, 0, holdC.width, holdC.height);
+      drawMini(hg, eng.hold, mini * 4.6, 0, mini * 3, mini, !eng.canHold);
+      var ng = nextC.getContext("2d");
+      ng.clearRect(0, 0, nextC.width, nextC.height);
+      for (var i = 0; i < 3; i++) drawMini(ng, eng.queue[i], mini * 4.6, i * mini * 3, mini * 3, mini, false);
+      scoreEl.textContent = num(eng.score);
+      levelEl.textContent = eng.level;
+      linesEl.textContent = eng.lines;
+    }
+
+    // ----- records -----
+    function best() { return opts.load ? opts.load(BEST, null) : null; }
+    function showBest() {
+      var b = best();
+      bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
+    }
+
+    // ----- flow -----
+    function setStatus(s) {
+      status = s;
+      wrap.setAttribute("data-status", s);
+      over.hidden = s === "playing";
+      pauseBtn.textContent = s === "paused" ? "Resume" : "Pause";
+      pauseBtn.disabled = s === "ready" || s === "over";
+      if (s === "ready") { overTitle.textContent = "Tetrism"; overText.textContent = "Fill rows to clear them. Don't let the blocks reach the top."; playBtn.textContent = "Play"; }
+      if (s === "paused") { overTitle.textContent = "Paused"; overText.textContent = ""; playBtn.textContent = "Resume"; }
+    }
+    function start() {
+      eng.reset();
+      fallMs = 0;
+      held.left = held.right = 0; held.down = false; das.dir = 0;
+      callout.textContent = "";
+      setStatus("playing");
+      lastT = performance.now();
+      loop();
+      wellC.focus({ preventScroll: true });
+    }
+    function pause() {
+      if (status !== "playing") return;
+      setStatus("paused");
+      cancelAnimationFrame(raf);
+      draw();
+    }
+    function resume() {
+      if (status !== "paused") return;
+      setStatus("playing");
+      lastT = performance.now();
+      loop();
+    }
+    function gameOver() {
+      setStatus("over");
+      cancelAnimationFrame(raf);
+      var b = best(), isBest = eng.score > 0 && (!b || eng.score > b.score);
+      if (isBest && opts.save) opts.save(BEST, { score: eng.score, lines: eng.lines, level: eng.level, date: Date.now() });
+      overTitle.textContent = "Game over";
+      overText.textContent = num(eng.score) + " points, " + eng.lines + (eng.lines === 1 ? " line" : " lines") + ", level " + eng.level + "." +
+        (isBest ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
+      playBtn.textContent = "Play again";
+      showBest();
+      if (isBest && opts.onRecord) opts.onRecord();
+      draw();
+    }
+
+    function say(text) {
+      callout.textContent = text;
+      clearTimeout(toast);
+      toast = setTimeout(function () { callout.textContent = ""; }, 1100);
+    }
+    function afterLock() {
+      if (eng.over) { gameOver(); return; }
+      if (eng.clearing) { clearT = performance.now(); return; }
+    }
+    function announce() {
+      var l = eng.last;
+      if (!l || !l.lines) return;
+      var words = ["", "Single", "Double", "Triple", "Four lines"][l.lines];
+      if (l.b2b) words = "Back to back four";
+      if (l.combo > 0) words += ", combo " + l.combo;
+      if (l.levelUp) words += ". Level " + eng.level;
+      say(words);
+    }
+
+    function loop() {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(function step(now) {
+        if (status !== "playing") return;
+        var dt = Math.min(100, now - lastT);
+        lastT = now;
+        if (eng.clearing) {
+          if (now - clearT >= CLEAR_MS) {
+            eng.collapse();
+            announce();
+            if (eng.over) { gameOver(); return; }
+          }
+        } else {
+          // held left/right: a pause, then repeat
+          if (das.dir) {
+            if (now - das.t >= DAS_MS) {
+              while (now - das.rep >= ARR_MS) { eng.move(das.dir); das.rep += ARR_MS; }
+            }
+          }
+          var g = gravityMs(eng.level);
+          if (held.down) g = Math.min(g, Math.max(gravityMs(eng.level) / 20, 25));
+          fallMs += dt;
+          while (fallMs >= g && eng.canFall()) { fallMs -= g; eng.fall(held.down); }
+          if (!eng.canFall()) {
+            fallMs = 0;
+            if (eng.groundTick(dt)) afterLock();
+          }
+        }
+        if (status === "playing") { draw(); raf = requestAnimationFrame(step); }
+      });
+    }
+
+    // ----- input -----
+    function act(a) {
+      if (status !== "playing") return;
+      if (a === "left" || a === "right") eng.move(a === "left" ? -1 : 1);
+      else if (a === "rotate") eng.rotate(1);
+      else if (a === "rotateL") eng.rotate(-1);
+      else if (a === "down") { eng.fall(true); fallMs = 0; }
+      else if (a === "drop") { eng.hardDrop(); afterLock(); }
+      else if (a === "hold") eng.doHold();
+      draw();
+    }
+    function startDas(dir) {
+      das.dir = dir; das.t = performance.now(); das.rep = das.t + DAS_MS;
+    }
+    function onKey(e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      var k = e.key;
+      if (status !== "playing") {
+        if ((k === "Enter" || k === " ") && (status === "ready" || status === "over") && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); start(); }
+        else if ((k === "p" || k === "P" || k === "Escape") && status === "paused") { e.preventDefault(); resume(); }
+        return;
+      }
+      var used = true;
+      switch (k) {
+        case "ArrowLeft": if (!e.repeat) { act("left"); startDas(-1); held.left = 1; } break;
+        case "ArrowRight": if (!e.repeat) { act("right"); startDas(1); held.right = 1; } break;
+        case "ArrowDown": if (!e.repeat) { held.down = true; act("down"); } break;
+        case "ArrowUp": case "x": case "X": if (!e.repeat) act("rotate"); break;
+        case "z": case "Z": if (!e.repeat) act("rotateL"); break;
+        case " ": if (!e.repeat) act("drop"); break;
+        case "c": case "C": case "Shift": if (!e.repeat) act("hold"); break;
+        case "p": case "P": case "Escape": pause(); break;
+        default: used = false;
+      }
+      if (used) e.preventDefault();
+    }
+    function onKeyUp(e) {
+      if (!active) return;
+      if (e.key === "ArrowLeft") { held.left = 0; if (das.dir === -1) { if (held.right) startDas(1); else das.dir = 0; } }
+      if (e.key === "ArrowRight") { held.right = 0; if (das.dir === 1) { if (held.left) startDas(-1); else das.dir = 0; } }
+      if (e.key === "ArrowDown") held.down = false;
+    }
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("keyup", onKeyUp);
+    playBtn.addEventListener("click", function () { if (status === "paused") resume(); else start(); });
+    pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else pause(); });
+    wellC.tabIndex = 0;
+    // touch buttons: tap, and hold to repeat moves and soft drop
+    var padTimer = null;
+    pad.addEventListener("pointerdown", function (e) {
+      var b = e.target.closest(".tet-pad-btn");
+      if (!b) return;
+      e.preventDefault();
+      var a = b.getAttribute("data-act");
+      act(a);
+      if (a === "left" || a === "right" || a === "down") {
+        clearInterval(padTimer);
+        var t0 = performance.now();
+        padTimer = setInterval(function () { if (performance.now() - t0 > DAS_MS) act(a); }, ARR_MS);
+      }
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { pad.addEventListener(ev, function () { clearInterval(padTimer); }); });
+    root.addEventListener("resize", function () { if (active) size(); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); });
+
+    setStatus("ready");
+
+    return {
+      show: function () { active = true; readColors(); size(); showBest(); if (status === "over") draw(); },
+      hide: function () { pause(); active = false; held.down = false; das.dir = 0; },
+      readColors: function () { readColors(); draw(); },
+      start: start,
+      pause: pause,
+      resume: resume,
+      frame: wellC,
+      get status() { return status; },
+      get engine() { return eng; },
+      best: best,
+    };
+  }
+
+  var api = { Engine: Engine, mount: mount, drawBlock: drawBlock };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Tetrism = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/* Mineism: find the mines, printed on e-paper.
+ *
+ * The board is the medium size people know from the search-page game:
+ * 18 x 14 with 40 mines. The first dig is always safe and always opens an
+ * area (no mines in the 3 x 3 around it). Dig a square; a number says how
+ * many of the eight squares around it hide a mine. Flag the mines you've
+ * worked out (right-click, long-press, or the Flag switch). Click a number
+ * whose flags are all placed to open everything else around it.
+ *
+ * Board is the rules alone (no DOM), so it can be tested under Node.
+ * mount() builds the screen in a container and runs a game in it.
+ */
+(function (root) {
+  "use strict";
+
+  var HIDDEN = 0, OPEN = 1, FLAG = 2;
+  var MEDIUM = { cols: 18, rows: 14, mines: 40 };
+
+  function Board(cols, rows, mines, random) {
+    this.cols = cols;
+    this.rows = rows;
+    this.mines = mines;
+    this.random = random || Math.random;
+    this.reset();
+  }
+  Board.MEDIUM = MEDIUM;
+  Board.HIDDEN = HIDDEN;
+  Board.OPEN = OPEN;
+  Board.FLAG = FLAG;
+
+  Board.prototype.reset = function () {
+    var n = this.cols * this.rows;
+    this.mine = new Array(n).fill(false);
+    this.adj = new Array(n).fill(0);
+    this.state = new Array(n).fill(HIDDEN);
+    this.placed = false;
+    this.opened = 0;
+    this.flags = 0;
+    this.status = "ready"; // ready | playing | won | lost
+    this.exploded = -1;
+  };
+
+  Board.prototype.index = function (x, y) { return y * this.cols + x; };
+  Board.prototype.inside = function (x, y) { return x >= 0 && y >= 0 && x < this.cols && y < this.rows; };
+  Board.prototype.around = function (i) {
+    var x = i % this.cols, y = (i - x) / this.cols, out = [];
+    for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+      if ((dx || dy) && this.inside(x + dx, y + dy)) out.push(this.index(x + dx, y + dy));
+    }
+    return out;
+  };
+
+  // Mines go down on the first dig, away from it and its eight neighbours.
+  Board.prototype.place = function (first) {
+    var keep = this.around(first).concat(first);
+    var pool = [];
+    for (var i = 0; i < this.mine.length; i++) if (keep.indexOf(i) < 0) pool.push(i);
+    if (pool.length < this.mines) { // a tiny board: settle for the first square alone
+      pool = [];
+      for (i = 0; i < this.mine.length; i++) if (i !== first) pool.push(i);
+    }
+    for (var k = 0; k < this.mines; k++) {
+      var j = k + Math.floor(this.random() * (pool.length - k));
+      var t = pool[k]; pool[k] = pool[j]; pool[j] = t;
+      this.mine[pool[k]] = true;
+    }
+    for (i = 0; i < this.mine.length; i++) {
+      var self = this;
+      this.adj[i] = this.around(i).filter(function (j2) { return self.mine[j2]; }).length;
+    }
+    this.placed = true;
+    this.status = "playing";
+  };
+
+  // Dig a square. Returns the squares it opened.
+  Board.prototype.dig = function (i) {
+    if (this.status === "won" || this.status === "lost") return [];
+    if (!this.placed) this.place(i);
+    if (this.state[i] === FLAG) return [];
+    if (this.state[i] === OPEN) return this.chord(i);
+    if (this.mine[i]) { this.lose(i); return [i]; }
+    var opened = [], stack = [i];
+    while (stack.length) {
+      var j = stack.pop();
+      if (this.state[j] !== HIDDEN) continue;
+      this.state[j] = OPEN;
+      this.opened++;
+      opened.push(j);
+      if (this.adj[j] === 0) {
+        var nb = this.around(j);
+        for (var k = 0; k < nb.length; k++) if (this.state[nb[k]] === HIDDEN && !this.mine[nb[k]]) stack.push(nb[k]);
+      }
+    }
+    this.checkWin();
+    return opened;
+  };
+
+  // A number with all its flags placed opens the rest around it.
+  Board.prototype.chord = function (i) {
+    if (this.state[i] !== OPEN || !this.adj[i] || this.status !== "playing") return [];
+    var nb = this.around(i), self = this;
+    var flags = nb.filter(function (j) { return self.state[j] === FLAG; }).length;
+    if (flags !== this.adj[i]) return [];
+    var opened = [];
+    for (var k = 0; k < nb.length && this.status === "playing"; k++) {
+      if (this.state[nb[k]] === HIDDEN) opened = opened.concat(this.dig(nb[k]));
+    }
+    return opened;
+  };
+
+  Board.prototype.flag = function (i) {
+    if (this.status === "won" || this.status === "lost" || this.state[i] === OPEN) return false;
+    if (this.state[i] === FLAG) { this.state[i] = HIDDEN; this.flags--; }
+    else { this.state[i] = FLAG; this.flags++; }
+    return true;
+  };
+
+  Board.prototype.lose = function (i) {
+    this.status = "lost";
+    this.exploded = i;
+  };
+
+  Board.prototype.checkWin = function () {
+    if (this.opened === this.cols * this.rows - this.mines) {
+      this.status = "won";
+      // the mines left are flagged for you
+      for (var i = 0; i < this.mine.length; i++) if (this.mine[i] && this.state[i] !== FLAG) { this.state[i] = FLAG; this.flags++; }
+    }
+  };
+
+  // ---------------------------------------------------------------- screen
+  var LONG_PRESS_MS = 380;
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function clock(ms) {
+    var s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+    s %= 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  // opts: load(key, fallback), save(key, value), fmtDate(ms), onRecord()
+  function mount(container, opts) {
+    opts = opts || {};
+    var BEST = "best:mineism";
+    var board = new Board(MEDIUM.cols, MEDIUM.rows, MEDIUM.mines);
+    var active = false;
+    var cell = 34, tall = false;
+    var colors = {};
+    var t0 = 0, elapsed = 0, tick = null;
+    var hover = -1, cursor = -1, keyed = false; // keyed: the square outline shows only once keys are used
+    var flagMode = false;
+    var press = null;
+    var dotPattern = null;
+    // Covered squares are printed grey the e-paper way: a fine dot screen.
+    function dots(g) {
+      if (dotPattern) return dotPattern;
+      var dpr = root.devicePixelRatio || 1, n = Math.round(4 * dpr);
+      var c = document.createElement("canvas");
+      c.width = c.height = n;
+      var x = c.getContext("2d");
+      x.fillStyle = colors.dots;
+      x.beginPath(); x.arc(n / 4, n / 4, 0.85 * dpr, 0, Math.PI * 2); x.arc(n * 3 / 4, n * 3 / 4, 0.85 * dpr, 0, Math.PI * 2); x.fill();
+      dotPattern = g.createPattern(c, "repeat");
+      if (dotPattern.setTransform && root.DOMMatrix) dotPattern.setTransform(new DOMMatrix().scale(1 / dpr));
+      return dotPattern;
+    }
+
+    var wrap = el("div", "mine");
+    var bar = el("div", "mine-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var minesEl = stat("Mines left");
+    var timeEl = stat("Time");
+    var tools = el("div", "mine-tools");
+    var flagBtn = el("button", "ghost-btn mine-flag", "Flag");
+    flagBtn.type = "button";
+    flagBtn.setAttribute("aria-pressed", "false");
+    flagBtn.title = "When on, a click flags instead of digging (F)";
+    var newBtn = el("button", "ghost-btn", "New game");
+    newBtn.type = "button";
+    tools.appendChild(flagBtn);
+    tools.appendChild(newBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+
+    var field = el("div", "mine-field");
+    var canvas = el("canvas", "mine-canvas");
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-label", "Mineism board, 18 by 14, 40 mines. Arrow keys move, Space digs, F flags.");
+    field.appendChild(canvas);
+    var note = el("div", "mine-note");
+    note.setAttribute("aria-live", "polite");
+    var noteText = el("p", "mine-note-text");
+    var againBtn = el("button", "play-btn small", "Play again");
+    againBtn.type = "button";
+    note.appendChild(noteText);
+    note.appendChild(againBtn);
+    note.hidden = true;
+    field.appendChild(note);
+    wrap.appendChild(field);
+    var help = el("p", "mine-help", "Click to dig. Right-click, long-press or switch on Flag to mark a mine. Click a number to open the squares around it once its mines are flagged.");
+    wrap.appendChild(help);
+    var bestEl = el("p", "mine-best");
+    wrap.appendChild(bestEl);
+    container.appendChild(wrap);
+
+    function readColors() {
+      colors = { ink: css("--fg"), paper: css("--bg"), wash: css("--wash"), hi: css("--hi"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), land: css("--globe-land"), flash: css("--flash-bg"), dots: css("--globe-dots") };
+      dotPattern = null;
+    }
+
+    function size() {
+      var w = Math.min(container.clientWidth || 900, 980);
+      var h = root.innerHeight - 340;
+      // on a narrow screen the board stands on its side (14 wide, 18 tall), like phone versions do
+      tall = w < 560 && h > w;
+      var sc = tall ? board.rows : board.cols, sr = tall ? board.cols : board.rows;
+      cell = Math.max(18, Math.floor(Math.min(w / sc, h / sr, 44)));
+      var dpr = root.devicePixelRatio || 1;
+      canvas.style.width = cell * sc + "px";
+      canvas.style.height = cell * sr + "px";
+      canvas.width = Math.round(cell * sc * dpr);
+      canvas.height = Math.round(cell * sr * dpr);
+      canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function drawFlag(g, x, y, s, ink) {
+      var px = x + s * 0.42, top = y + s * 0.22, bottom = y + s * 0.78;
+      g.fillStyle = ink;
+      g.fillRect(px, top, Math.max(1.5, s * 0.06), bottom - top);
+      g.beginPath();
+      g.moveTo(px + s * 0.05, top);
+      g.lineTo(px + s * 0.36, top + s * 0.14);
+      g.lineTo(px + s * 0.05, top + s * 0.28);
+      g.closePath();
+      g.fill();
+      g.fillRect(x + s * 0.28, bottom - s * 0.02, s * 0.36, Math.max(1.5, s * 0.07));
+    }
+    function drawMine(g, x, y, s, ink, paper) {
+      var cx = x + s / 2, cy = y + s / 2, r = s * 0.2;
+      g.strokeStyle = ink;
+      g.lineWidth = Math.max(1.5, s * 0.07);
+      for (var a = 0; a < 4; a++) {
+        var ang = a * Math.PI / 4;
+        g.beginPath();
+        g.moveTo(cx - Math.cos(ang) * r * 1.6, cy - Math.sin(ang) * r * 1.6);
+        g.lineTo(cx + Math.cos(ang) * r * 1.6, cy + Math.sin(ang) * r * 1.6);
+        g.stroke();
+      }
+      g.fillStyle = ink;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = paper;
+      g.beginPath(); g.arc(cx - r * 0.35, cy - r * 0.35, r * 0.28, 0, Math.PI * 2); g.fill();
+    }
+
+    function draw() {
+      if (!colors.ink) readColors();
+      var g = canvas.getContext("2d");
+      var cols = board.cols, rows = board.rows, over = board.status === "won" || board.status === "lost";
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.font = "700 " + Math.round(cell * 0.56) + "px " + css("--font");
+      for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+        var i = board.index(x, y), px = (tall ? y : x) * cell, py = (tall ? x : y) * cell, odd = (x + y) % 2;
+        var st = board.state[i];
+        if (st === OPEN) {
+          // dug squares: paper, in a faint checker
+          g.fillStyle = odd ? colors.land : colors.paper;
+          g.fillRect(px, py, cell, cell);
+          if (board.adj[i]) {
+            g.fillStyle = colors.ink;
+            g.fillText(String(board.adj[i]), px + cell / 2, py + cell / 2 + 1);
+          }
+        } else {
+          // covered squares: a dot screen over grey, in a checker; lighter under the pointer
+          g.fillStyle = odd ? colors.hi : colors.wash;
+          g.fillRect(px, py, cell, cell);
+          if (!(i === hover && !over)) { g.fillStyle = dots(g); g.fillRect(px, py, cell, cell); }
+          if (board.status === "lost" && board.mine[i] && st !== FLAG) {
+            if (i === board.exploded) { g.fillStyle = colors.ink; g.fillRect(px, py, cell, cell); drawMine(g, px, py, cell, colors.paper, colors.ink); }
+            else drawMine(g, px, py, cell, colors.ink, colors.paper);
+          }
+          if (st === FLAG) {
+            drawFlag(g, px, py, cell, colors.ink);
+            if (board.status === "lost" && !board.mine[i]) { // a wrong flag, crossed out
+              g.strokeStyle = colors.ink;
+              g.lineWidth = Math.max(1.5, cell * 0.07);
+              g.beginPath(); g.moveTo(px + cell * 0.2, py + cell * 0.2); g.lineTo(px + cell * 0.8, py + cell * 0.8);
+              g.moveTo(px + cell * 0.8, py + cell * 0.2); g.lineTo(px + cell * 0.2, py + cell * 0.8); g.stroke();
+            }
+          }
+        }
+      }
+      if (keyed && cursor >= 0 && document.activeElement === canvas && !over) {
+        var cx = cursor % cols, cy = (cursor - cx) / cols;
+        g.strokeStyle = colors.ink;
+        g.lineWidth = 2;
+        if (tall) { var t = cx; cx = cy; cy = t; }
+        g.strokeRect(cx * cell + 2, cy * cell + 2, cell - 4, cell - 4);
+      }
+      minesEl.textContent = board.mines - board.flags;
+      timeEl.textContent = clock(elapsed);
+    }
+
+    function best() { return opts.load ? opts.load(BEST, null) : null; }
+    function showBest() {
+      var b = best();
+      bestEl.textContent = b ? "Best time " + clock(b.ms) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best time yet";
+    }
+
+    function startClock() {
+      t0 = performance.now() - elapsed;
+      clearInterval(tick);
+      tick = setInterval(function () { elapsed = performance.now() - t0; timeEl.textContent = clock(elapsed); }, 250);
+    }
+    function stopClock() { clearInterval(tick); tick = null; }
+
+    function newGame() {
+      stopClock();
+      board.reset();
+      elapsed = 0;
+      note.hidden = true;
+      draw();
+    }
+
+    function finish() {
+      stopClock();
+      elapsed = performance.now() - t0;
+      if (board.status === "won") {
+        var b = best(), isBest = !b || elapsed < b.ms;
+        if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
+        noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
+        if (isBest && opts.onRecord) opts.onRecord();
+        showBest();
+      } else {
+        var right = 0;
+        for (var i = 0; i < board.mine.length; i++) if (board.mine[i] && board.state[i] === FLAG) right++;
+        noteText.textContent = "You hit a mine. " + right + " of " + board.mines + " mines flagged.";
+      }
+      againBtn.textContent = board.status === "won" ? "Play again" : "Try again";
+      note.hidden = false;
+      draw();
+    }
+
+    function dig(i) {
+      var was = board.status;
+      if (was === "won" || was === "lost") return;
+      board.dig(i);
+      if (was === "ready" && board.status !== "ready") startClock();
+      if (board.status === "won" || board.status === "lost") finish();
+      else draw();
+    }
+    function flag(i) {
+      if (board.status === "ready") return; // nothing to flag before the first dig
+      if (board.flag(i)) draw();
+    }
+
+    function cellAt(e) {
+      var r = canvas.getBoundingClientRect();
+      var x = Math.floor((e.clientX - r.left) / cell), y = Math.floor((e.clientY - r.top) / cell);
+      if (tall) { var t = x; x = y; y = t; }
+      return board.inside(x, y) ? board.index(x, y) : -1;
+    }
+
+    canvas.addEventListener("pointerdown", function (e) {
+      keyed = false;
+      var i = cellAt(e);
+      if (i < 0) return;
+      if (e.button === 2) { e.preventDefault(); flag(i); return; }
+      if (e.button !== 0) return;
+      press = { i: i, long: false, timer: null };
+      if (e.pointerType !== "mouse") {
+        press.timer = setTimeout(function () {
+          press.long = true;
+          flag(press.i);
+          if (navigator.vibrate) navigator.vibrate(15);
+        }, LONG_PRESS_MS);
+      }
+    });
+    canvas.addEventListener("pointerup", function (e) {
+      if (!press) return;
+      clearTimeout(press.timer);
+      var i = cellAt(e), p = press;
+      press = null;
+      if (p.long || i !== p.i || e.button !== 0) return;
+      cursor = i;
+      if (flagMode && board.state[i] !== OPEN) flag(i);
+      else dig(i);
+    });
+    canvas.addEventListener("pointercancel", function () { if (press) clearTimeout(press.timer); press = null; });
+    canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    canvas.addEventListener("pointermove", function (e) {
+      var i = e.pointerType === "mouse" ? cellAt(e) : -1;
+      if (press && i !== press.i) clearTimeout(press.timer);
+      if (i !== hover) { hover = i; draw(); }
+    });
+    canvas.addEventListener("pointerleave", function () { if (hover !== -1) { hover = -1; draw(); } });
+    canvas.addEventListener("focus", function () { try { if (canvas.matches(":focus-visible")) keyed = true; } catch (err) {} if (cursor < 0) cursor = board.index(Math.floor(board.cols / 2), Math.floor(board.rows / 2)); draw(); });
+    canvas.addEventListener("blur", draw);
+    canvas.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var x = cursor % board.cols, y = (cursor - x) / board.cols, used = true;
+      var key = e.key;
+      if (tall) key = { ArrowLeft: "ArrowUp", ArrowRight: "ArrowDown", ArrowUp: "ArrowLeft", ArrowDown: "ArrowRight" }[key] || key;
+      switch (key) {
+        case "ArrowLeft": x = Math.max(0, x - 1); break;
+        case "ArrowRight": x = Math.min(board.cols - 1, x + 1); break;
+        case "ArrowUp": y = Math.max(0, y - 1); break;
+        case "ArrowDown": y = Math.min(board.rows - 1, y + 1); break;
+        case " ": case "Enter": dig(cursor); break;
+        case "f": case "F": flag(cursor); break;
+        default: used = false;
+      }
+      if (used) { keyed = true; e.preventDefault(); cursor = board.index(x, y); draw(); }
+    });
+    flagBtn.addEventListener("click", function () {
+      flagMode = !flagMode;
+      flagBtn.setAttribute("aria-pressed", String(flagMode));
+    });
+    newBtn.addEventListener("click", newGame);
+    againBtn.addEventListener("click", function () { newGame(); canvas.focus({ preventScroll: true }); });
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    return {
+      show: function () { active = true; readColors(); size(); showBest(); if (board.status === "playing" && !tick) startClock(); },
+      hide: function () { active = false; if (board.status === "playing") { elapsed = performance.now() - t0; stopClock(); } },
+      readColors: function () { readColors(); draw(); },
+      newGame: newGame,
+      dig: dig,
+      flag: flag,
+      frame: canvas,
+      get board() { return board; },
+      get elapsed() { return elapsed; },
+      cellCentre: function (i) {
+        var r = canvas.getBoundingClientRect(), x = i % board.cols, y = (i - x) / board.cols;
+        if (tall) { var t = x; x = y; y = t; }
+        return { x: r.left + (x + 0.5) * cell, y: r.top + (y + 0.5) * cell };
+      },
+      best: best,
+    };
+  }
+
+  var api = { Board: Board, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Mineism = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
 /*
  * Boredism controller: the launcher (home and genre shelves), and the
  * quizzes (Globeism. and Americanism.): each one's menu, start screen,
@@ -3241,6 +4590,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -3432,12 +4782,17 @@ body::after {
   // To add a genre or a game, add it here (and give a new game an opener).
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism"], art: "mark" },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism"], art: "cabinet" },
   };
   var GAMES = {
     globeism: { name: "Globeism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
     americanism: { name: "Americanism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
+    tetrism: { name: "Tetrism", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : "Falling blocks"; },
+      open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
+    mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : "18 \u00d7 14, 40 mines"; },
+      open: function (from, kbd) { showArcade("mineism", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -3449,13 +4804,14 @@ body::after {
     return SHELVES[id].items.reduce(function (n, x) { return n + countGames(x); }, 0);
   }
   function metaOf(id) {
-    if (GAMES[id]) return GAMES[id].meta;
+    if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
     var n = countGames(id);
     return n + (n === 1 ? " game" : " games");
   }
 
   // Stop whatever game was going (a trip home from mid-game ends it).
   function leaveGame() {
+    hideArcade();
     stopTimer();
     clearPending();
     setStatus("menu");
@@ -3466,6 +4822,7 @@ body::after {
     els.hub.hidden = id !== "hub";
     els.menu.hidden = id !== "menu";
     els.game.hidden = id !== "game";
+    els.arcade.hidden = id !== "arcade";
     if (menuGlobe) menuGlobe.autoSpin = id === "menu" ? quiz.spin : 0;
     window.scrollTo(0, 0);
   }
@@ -3476,6 +4833,7 @@ body::after {
     var cameFrom = place;
     var from = snap(opts.from || currentHeading());
     var art0 = artView(); // the mark's circle, the map or the globe, as it is now
+    var board0 = ARCADE[place] && !els.arcade.hidden ? arcadeBoard(place) : null; // leaving a game for its cabinet
     stopMorph();
     leaveGame();
     place = id;
@@ -3509,6 +4867,11 @@ body::after {
     if (opts.from) target = els.hubTitle;
     else if (cameFrom && parentOf(cameFrom) === id) target = rowFor(cameFrom);
     var art = cameFrom ? moveArt(art0, shelf.art) : false;
+    if (board0 && shelf.art === "cabinet" && !reduceMotion) {
+      // the game's board shrinks back into the cabinet's screen
+      growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubScreen);
+      art = true;
+    }
     arrive(els.hub, target ? from : null, target, art ? els.hubArt : null);
     if (opts.kbd) focusFirst(els.hub);
   }
@@ -3577,6 +4940,118 @@ body::after {
     else if (GAMES[id]) GAMES[id].open(from, kbd);
   }
 
+  // ---------- Gameism.: Tetrism and Mineism ----------
+  // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
+  // time it's opened, and keeps it, so a game left half-way is still there.
+  var ARCADE = {
+    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Each level falls a little faster.", ctl: null },
+    mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 40 mines. The first square you dig is always safe.", ctl: null },
+  };
+  function arcadeCtl(id) {
+    var a = ARCADE[id];
+    if (!a.ctl && root[a.module]) {
+      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate });
+    }
+    return a.ctl;
+  }
+  function arcadeBoard(id) {
+    var c = ARCADE[id].ctl;
+    return c && c.frame ? c.frame.getBoundingClientRect() : null;
+  }
+  function hideArcade() {
+    for (var id in ARCADE) if (ARCADE[id].ctl) ARCADE[id].ctl.hide();
+  }
+  function showArcade(id, opts) {
+    opts = opts || {};
+    var from = snap(opts.from || currentHeading());
+    var art0 = artView();
+    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : null;
+    stopMorph();
+    leaveGame();
+    place = id;
+    els.arcadeTitle.textContent = GAMES[id].name;
+    els.arcadeDesc.textContent = ARCADE[id].desc;
+    els.arcadeBack.textContent = "\u2190 " + nameOf(GAMES[id].parent);
+    for (var k in ARCADE) els[ARCADE[k].panel].hidden = k !== id;
+    showScreen("arcade");
+    var ctl = arcadeCtl(id);
+    if (ctl) ctl.show();
+    document.title = GAMES[id].name + " | Boredism";
+    arrive(els.arcade, opts.from ? from : null, opts.from ? els.arcadeTitle : null, null);
+    // the cabinet's screen grows into the board
+    if (screen0 && ctl && ctl.frame && !reduceMotion) growBox(screen0, ctl.frame.getBoundingClientRect());
+    if (opts.kbd) {
+      var first = els[ARCADE[id].panel].querySelector(".play-btn:not([hidden]), canvas");
+      if (first) first.focus({ preventScroll: true });
+    }
+  }
+
+  // A box that grows from one rectangle to another (the cabinet's screen and
+  // a game's board), then steps away like the rest of the e-paper.
+  var growAnim = null;
+  function growBox(a, b, hideDuring) {
+    if (!a || !b || !a.width || !b.width) return;
+    var box = els.screenGrow;
+    if (growAnim) growAnim.cancel();
+    box.hidden = false;
+    if (hideDuring) hideDuring.style.visibility = "hidden";
+    function frame(r) { return { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }; }
+    growAnim = box.animate([frame(a), frame(b)], { duration: GROW_MS, easing: "cubic-bezier(.3,.7,.2,1)", fill: "both" });
+    var anim = growAnim;
+    anim.onfinish = function () {
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DEVELOP_MS, easing: "steps(4, end)", fill: "both" }).onfinish = function () {
+        if (growAnim !== anim) return;
+        box.hidden = true;
+        box.getAnimations().forEach(function (x) { x.cancel(); });
+        growAnim = null;
+      };
+      if (hideDuring) hideDuring.style.visibility = "";
+    };
+    anim.oncancel = function () { if (hideDuring) hideDuring.style.visibility = ""; };
+  }
+
+  // The mark's square slides down into the cabinet's screen as the triangle
+  // and globe step away; then the cabinet draws itself in around it, like a
+  // pen plotter, and the screen lights up. Going back runs it the other way.
+  var CAB_SQUARE = "translate(71.678px, 55.678px) scale(0.40268)";
+  var CAB_STROKE = 3.973;
+  var cabTimer = 0;
+  function cabParts() {
+    return {
+      only: els.hubMark.querySelectorAll(".mk-only"),
+      lines: els.hubMark.querySelectorAll("#hubCab .cab-line"),
+      fills: els.hubMark.querySelectorAll("#hubCab .cab-fill, #hubScreen"),
+    };
+  }
+  function drawLines(list, a, b, ms, delay) {
+    Array.prototype.forEach.call(list, function (el, i) {
+      el.animate([{ strokeDasharray: "1 1", strokeDashoffset: a }, { strokeDasharray: "1 1", strokeDashoffset: b }],
+        { duration: ms, delay: delay + i * 22, easing: "steps(10, end)", fill: "both" });
+    });
+  }
+  function cabinetIn() {
+    var p = cabParts();
+    els.hubMark.classList.add("cab-in");
+    fadeAll(p.only, 1, 0, DEVELOP_MS);
+    els.hubSquare.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: CAB_SQUARE, strokeWidth: CAB_STROKE }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    drawLines(p.lines, 1, 0, 520, CAB_MS * 0.45);
+    fadeAll(p.fills, 0, 1, DEVELOP_MS, CAB_MS * 0.45 + 520);
+    clearTimeout(cabTimer);
+    cabTimer = setTimeout(settleArt, CAB_MS * 0.45 + 520 + DEVELOP_MS + 40);
+  }
+  function cabinetOut() {
+    var p = cabParts();
+    els.hubMark.classList.add("cab-out");
+    fadeAll(p.fills, 1, 0, DEVELOP_MS);
+    drawLines(p.lines, 0, 1, 420, 60);
+    els.hubSquare.animate([{ transform: CAB_SQUARE, strokeWidth: CAB_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.only, 0, 1, DEVELOP_MS + 60, 300 + CAB_MS - DEVELOP_MS);
+    clearTimeout(cabTimer);
+    cabTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
+  }
+
   // ---------- the art beside the lists: the mark, the map, the globe ----------
   var worldMap = null;
   var mapCanvas = els.hubMap.querySelector("canvas");
@@ -3595,7 +5070,9 @@ body::after {
   }
 
   function setArt(kind) {
-    els.hubMark.toggleAttribute("hidden", kind !== "mark"); // an <svg>: no .hidden property
+    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet"); // an <svg>: no .hidden property
+    if (kind === "cabinet") els.hubMark.setAttribute("data-art", "cabinet");
+    else els.hubMark.removeAttribute("data-art");
     els.hubMap.hidden = kind !== "map";
     if (kind === "map") drawHubMap();
   }
@@ -3639,6 +5116,7 @@ body::after {
     if (!root.GeoWorldMap || reduceMotion) return null;
     if (atMenu() && menuGlobe && !els.menu.hidden) return { kind: "globe", view: globeDisc() };
     if (!els.hub.hidden && !els.hubMap.hidden) return { kind: "map", view: mapDisc() };
+    if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "cabinet") return { kind: "cabinet" };
     if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
     return null;
   }
@@ -3666,6 +5144,8 @@ body::after {
       runMorph(art0.view, markDisc(), MARK_MS);
       return true;
     }
+    if (art0.kind === "mark" && kind === "cabinet") { cabinetIn(); return true; }
+    if (art0.kind === "cabinet" && kind === "mark") { cabinetOut(); return true; }
     if (art0.kind === "globe" && kind === "map") {
       // The globe flattens back out into the map.
       els.hubMap.style.visibility = "hidden";
@@ -3682,7 +5162,9 @@ body::after {
 
   // Put the art back to how it rests (after a morph, or when one is cut short).
   function settleArt() {
-    els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { a.cancel(); });
+    els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
+    els.hubMark.classList.remove("cab-in", "cab-out");
+    clearTimeout(cabTimer);
     els.hubMap.style.visibility = "";
     els.menuGlobe.style.visibility = "";
     els.mapBoard.style.visibility = "";
@@ -3701,12 +5183,15 @@ body::after {
   var MARK_MS = 760;
   var CURL_MS = 1250;
   var GLIDE_MS = 800;
+  var CAB_MS = 760;
+  var GROW_MS = 560;
   var SPIN_MS = 2200;
   var SPIN_RAMP_MS = 450;
   var SPIN_BOOST = 300; // extra degrees per second at the fastest
 
   function currentHeading() {
     if (place === "game") return els.gameTitle;
+    if (ARCADE[place]) return els.arcadeTitle;
     if (atMenu()) return els.menuTitle;
     return place ? els.hubTitle : null;
   }
@@ -3865,6 +5350,7 @@ body::after {
       if (QUIZZES[id] !== quiz) views.push(QUIZZES[id].mapView, QUIZZES[id].menuGlobe);
     }
     views.forEach(function (v) { if (v) v.readColors(); });
+    for (var a in ARCADE) if (ARCADE[a].ctl) ARCADE[a].ctl.readColors();
     if (worldMap) {
       worldMap.readColors();
       drawHubMap();
@@ -4451,6 +5937,7 @@ body::after {
     if (row) go(row.getAttribute("data-to"), row.querySelector("h2"), e.detail === 0);
   });
   els.menuBack.addEventListener("click", function (e) { showShelf(GAMES[quiz.id].parent, { kbd: e.detail === 0 }); });
+  els.arcadeBack.addEventListener("click", function (e) { showShelf(GAMES[place] ? GAMES[place].parent : "gameism", { kbd: e.detail === 0 }); });
   els.backToMenu.addEventListener("click", function () { showMenu(); });
   els.endMenuBtn.addEventListener("click", function () { showMenu(); });
   els.playBtn.addEventListener("click", startGame);
@@ -4560,6 +6047,7 @@ body::after {
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");
