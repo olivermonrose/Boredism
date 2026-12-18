@@ -8,6 +8,8 @@ A home for quick games, grouped by genre. It opens on a launcher:
 - **Gameism.** (arcade): shown beside an arcade cabinet.
   - **Tetrism**: a falling-blocks puzzle (`src/js/tetrism.js`).
   - **Mineism**: find 52 mines on an 18 by 14 board (`src/js/mineism.js`).
+  - **Linkism**: join matching marks on a random grid (`src/js/linkism.js`).
+  - **Blockism**: place pieces on an 8 by 8 board (`src/js/blockism.js`).
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen. Globeism. and Americanism. are both entries in `QUIZZES` (their answers, globe data, wording, default times and where their globes face), so another name-them-all quiz on the globe is mostly a new entry there plus its data file.
 
@@ -36,6 +38,10 @@ Both games are black and white with the same e-paper look, and keep their best r
 **Tetrism.** Seven pieces of solid ink blocks, dealt from a shuffled bag of all seven. Pieces turn with the standard rotation system and its wall kicks and show a dashed outline where they will land, with three pieces of preview. A piece locks half a second after it lands, and moving or turning it resets that up to 15 times. Every seven lines is a level, and each level up to 5 moves a level and a half along the standard speed curve, then three quarters of a level from 6 on, so it gets fast quickly but stays playable. Scoring: 100, 300, 500 or 800 times the level for one to four lines, 50 times the combo times the level for clears in a row, half again for back-to-back fours, and 1 a row for soft drops and 2 a row for hard drops. There's no hold. Controls are the same everywhere: arrow keys laid out under the well like a keyboard's (left, down and right along the bottom, turn on the up key), which you can tap or click, and which light up as you press the real keys. Down drops faster; down twice quickly drops the piece (Space works too). P or Esc pauses.
 
 **Mineism.** 18 by 14 with 52 mines (about one square in five, as in expert games), laid after your first dig so that square and its neighbours are always clear. Covered squares are a solid two-tone checker and dug squares are plain paper, so they're easy to tell apart in both looks. Click to dig; right-click, long-press or switch on Flag to flag; click a number whose mines are flagged to open the squares around it. Arrows, Space and F work too. On a narrow screen the board stands on its side.
+
+**Linkism.** Join each pair of matching marks with a line; lines can't cross and every square has to be used. Every level is random: a single path is laid through every square (a zigzag shuffled with "backbite" moves) and cut into pieces of at least three squares, whose ends become the pairs, so each level has a solution, and any full solution wins. Grids from 5 by 5 to 9 by 9. Each pair has its own black-and-white mark, and lines are solid, double or dotted. No timer or records, since random levels vary in difficulty.
+
+**Blockism.** An 8 by 8 board and three random pieces at a time; drag one on (on touch screens it floats above your finger). Full rows and columns clear; the rows and columns a piece would clear are outlined before you drop it. 1 point per block, and 10 x (1 + 2 + ... + n) for n lines at once, times the streak of clears close together. The game ends when no piece fits; the best score is kept.
 
 ## Phones
 

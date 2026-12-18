@@ -110,7 +110,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -308,7 +308,7 @@
   var SHELVES = {
     home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
-    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism"], art: "cabinet" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism"], art: "cabinet" },
   };
   var GAMES = {
     globeism: { name: "Globeism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
@@ -317,6 +317,10 @@
       open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
     mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },
       open: function (from, kbd) { showArcade("mineism", { from: from, kbd: kbd }); } },
+    // random levels, so no timer or records (Oliver)
+    linkism: { name: "Linkism", parent: "gameism", meta: "", open: function (from, kbd) { showArcade("linkism", { from: from, kbd: kbd }); } },
+    blockism: { name: "Blockism", parent: "gameism", meta: function () { var b = load("best:blockism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
+      open: function (from, kbd) { showArcade("blockism", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -459,12 +463,14 @@
     else if (GAMES[id]) GAMES[id].open(from, kbd);
   }
 
-  // ---------- Gameism.: Tetrism and Mineism ----------
+  // ---------- Gameism.: Tetrism, Mineism, Linkism and Blockism ----------
   // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
   // time it's opened, and keeps it, so a game left half-way is still there.
   var ARCADE = {
     tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Every 7 lines is a new level, and each one falls much faster.", ctl: null },
     mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 52 mines. The first square you dig is always safe.", ctl: null },
+    linkism: { module: "Linkism", panel: "linkismPanel", desc: "Join each pair of matching marks. Every square has to be used, and lines can't cross.", ctl: null },
+    blockism: { module: "Blockism", panel: "blockismPanel", desc: "Fill rows and columns to clear them. It's over when nothing fits.", ctl: null },
   };
   function arcadeCtl(id) {
     var a = ARCADE[id];
@@ -1562,7 +1568,7 @@
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

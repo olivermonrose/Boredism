@@ -1276,7 +1276,7 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 2 && hs.rows.join() === "Tetrism|,Mineism|" && hs.title === "Gameism. | Boredism", "Gameism. lists Tetrism and Mineism " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 4 && hs.rows.join() === "Tetrism|,Mineism|,Linkism|,Blockism|" && hs.title === "Gameism. | Boredism", "Gameism. lists Tetrism, Mineism, Linkism and Blockism " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
@@ -1384,6 +1384,59 @@ await page.click("#arcadeBack");
 await sleep(1300);
 hs = await hubState();
 check(/^Mineism\|Best \d+:\d\d/.test(hs.rows[1]), "Mineism's row shows the best time " + JSON.stringify(hs.rows));
+// Linkism
+await page.click('#hubList .card[data-to="linkism"]');
+await sleep(900);
+{
+  const lk = await page.evaluate(() => { const L = window.Boredism.linkism; return { place: window.Boredism.place, n: L.level.n, pairs: L.level.pairs.length, timer: /\d:\d\d/.test(document.getElementById("linkismPanel").textContent), best: /best/i.test(document.getElementById("linkismPanel").textContent) }; });
+  check(lk.place === "linkism" && lk.n === 7 && lk.pairs >= 7 && !lk.timer && !lk.best, "Linkism opens a random 7 by 7 level, with no timer or best time " + JSON.stringify(lk));
+  const pts = await page.evaluate(() => { const L = window.Boredism.linkism; return L.level.solution[0].map((c) => L.cellCentre(c)); });
+  await page.mouse.move(pts[0].x, pts[0].y); await page.mouse.down();
+  for (const q of pts) await page.mouse.move(q.x, q.y, { steps: 3 });
+  await page.mouse.up();
+  const drawn = await page.evaluate(() => { const L = window.Boredism.linkism; return { len: (L.paths[0] || []).length, want: L.level.solution[0].length }; });
+  check(drawn.len === drawn.want, "dragging from a mark to its match draws the line " + JSON.stringify(drawn));
+  // drag back along it to shorten it
+  await page.mouse.move(pts.at(-2).x, pts.at(-2).y); await page.mouse.down();
+  await page.mouse.move(pts.at(-3).x, pts.at(-3).y, { steps: 3 });
+  await page.mouse.up();
+  check((await page.evaluate(() => window.Boredism.linkism.paths[0].length)) === drawn.want - 2, "dragging back along a line shortens it");
+  await page.evaluate(() => window.Boredism.linkism.solve()); await sleep(100);
+  const solved = await page.evaluate(() => ({ won: window.Boredism.linkism.won, note: !document.querySelector("#linkismPanel .mine-note").hidden }));
+  const before = await page.evaluate(() => window.Boredism.linkism.level.pairs.map(String).join());
+  await page.click("#linkismPanel .mine-note .play-btn"); await sleep(100);
+  const after = await page.evaluate(() => ({ pairs: window.Boredism.linkism.level.pairs.map(String).join(), won: window.Boredism.linkism.won }));
+  check(solved.won && solved.note && after.pairs !== before && !after.won, "joining every pair and filling the grid solves it, and Next level brings a new random one " + JSON.stringify(solved));
+  await page.click('#linkismPanel .link-size[data-size="5"]'); await sleep(100);
+  check((await page.evaluate(() => window.Boredism.linkism.level.n)) === 5 && (await page.evaluate(() => localStorage.getItem("boredism:linkism:size"))) === "5", "the size buttons change the grid and are remembered");
+}
+await page.screenshot({ path: SHOTS + "47-linkism.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+// Blockism
+await page.click('#hubList .card[data-to="blockism"]');
+await sleep(900);
+{
+  const bk = await page.evaluate(() => { const B = window.Boredism.blockism, r = document.querySelector(".blk-tray").getBoundingClientRect(); return { place: window.Boredism.place, n: window.Blockism.Game.N, hand: B.game.hand.filter(Boolean).length, trayBottom: Math.round(r.bottom), vh: innerHeight }; });
+  check(bk.place === "blockism" && bk.n === 8 && bk.hand === 3 && bk.trayBottom <= bk.vh, "Blockism opens an 8 by 8 board with three pieces, all on screen " + JSON.stringify(bk));
+  await page.evaluate(() => { const g = window.Boredism.blockism.game; g.hand = [[[0, 0], [1, 0]], [[0, 0]], [[0, 0], [0, 1]]]; for (let x = 0; x < 6; x++) g.board[x] = 1; window.Boredism.blockism.readColors(); });
+  const s0 = await page.evaluate(() => window.Boredism.blockism.slotCentre(0));
+  const c = await page.evaluate(() => window.Boredism.blockism.cellRect(6));
+  await page.mouse.move(s0.x, s0.y); await page.mouse.down();
+  await page.mouse.move(c.x + c.size, c.y + c.size / 2, { steps: 8 });
+  const marked = await page.evaluate(() => window.Boredism.blockism.game.hand[0] !== null);
+  await page.mouse.up(); await sleep(500);
+  const g1 = await page.evaluate(() => { const g = window.Boredism.blockism.game; return { score: g.score, row: g.board.slice(0, 8).filter(Boolean).length, slot0: g.hand[0] }; });
+  check(marked && g1.score === 2 + 10 && g1.row === 0 && g1.slot0 === null, "dragging a piece onto the board places it, and a full row clears and scores " + JSON.stringify(g1));
+  // no room left: game over, and the best score is kept
+  await page.evaluate(() => { const g = window.Boredism.blockism.game; g.board = g.board.map((_, i) => (i % 2 === (Math.floor(i / 8) % 2) ? 1 : 0)); g.board[1] = 0; g.board[0] = 0; g.hand = [[[0, 0]], null, [[0, 0], [1, 0], [2, 0]]]; window.Boredism.blockism.place(0, 0, 0); });
+  await sleep(500);
+  const over = await page.evaluate(() => ({ over: window.Boredism.blockism.game.over, note: !document.querySelector("#blockismPanel .mine-note").hidden, best: JSON.parse(localStorage.getItem("boredism:best:blockism") || "null") }));
+  check(over.over && over.note && over.best && over.best.score > 0, "the game ends when no piece fits, and the best score is kept " + JSON.stringify(over));
+}
+await page.screenshot({ path: SHOTS + "48-blockism.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+hs = await hubState();
+check(/^Blockism\|Best \d/.test(hs.rows[3]) && hs.rows[2] === "Linkism|", "Blockism's row shows its best score; Linkism's stays blank " + JSON.stringify(hs.rows));
 // back home: the cabinet folds back into the logo
 await page.click("#hubBack");
 await sleep(1400);
@@ -1421,6 +1474,16 @@ await page.click('#hubList .card[data-to="mineism"]'); await sleep(900);
   check(ph.st === "playing" && ph.open === 1, "tapping a square on the turned board digs that square " + JSON.stringify(ph));
 }
 await page.screenshot({ path: SHOTS + "44-mineism-phone.png" });
+for (const id of ["linkism", "blockism"]) {
+  await page.click("#arcadeBack"); await sleep(1300);
+  await page.click(`#hubList .card[data-to="${id}"]`); await sleep(900);
+  const ph = await page.evaluate((id) => {
+    const f = document.querySelector(`#${id}Panel canvas`).getBoundingClientRect(), last = document.querySelector(id === "blockism" ? ".blk-tray" : `#${id}Panel canvas`).getBoundingClientRect();
+    return { place: window.Boredism.place, over: document.documentElement.scrollWidth > innerWidth + 1, left: Math.round(f.left), right: Math.round(f.right), bottom: Math.round(last.bottom), vh: innerHeight, w: innerWidth };
+  }, id);
+  check(!ph.over && ph.left >= 0 && ph.right <= ph.w && ph.bottom <= ph.vh, `on a phone ${id} fits the screen, with no scrolling ` + JSON.stringify(ph));
+  await page.screenshot({ path: SHOTS + `49-${id}-phone.png` });
+}
 // phones: Default Mode keeps the answer box and the globe in sight, even with the keyboard up
 await page.click("#arcadeBack"); await sleep(1300);
 await page.click("#hubBack"); await sleep(1400);

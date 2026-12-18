@@ -126,3 +126,63 @@ test("Mineism flags, chords, wins and loses", () => {
   assert.equal(c.status, "lost");
   assert.equal(c.exploded, m);
 });
+
+// ---------- Linkism ----------
+const { Level } = require("../src/js/linkism.js");
+test("Linkism levels are solvable, use every square, and pairs are at least 3 apart along their line", () => {
+  for (const n of [5, 6, 7, 8, 9]) {
+    for (let s = 1; s <= 15; s++) {
+      const L = new Level(n, s * 7 + n);
+      assert.ok(L.solved(L.solution), `size ${n} seed ${s}`);
+      assert.equal(L.solution.reduce((t, p) => t + p.length, 0), n * n);
+      assert.ok(L.solution.every((p) => p.length >= 3));
+      assert.ok(L.pairs.length >= n && L.pairs.length <= n + 1);
+    }
+  }
+});
+test("Linkism checks a win: crossing, gaps and wrong ends don't count", () => {
+  const L = new Level(5, 42);
+  const good = L.solution.map((p) => p.slice());
+  assert.ok(L.solved(good));
+  const short = good.map((p) => p.slice()); short[0] = short[0].slice(0, -1);
+  assert.ok(!L.solved(short), "a line that stops short");
+  const missing = good.map((p) => p.slice()); missing[1] = null;
+  assert.ok(!L.solved(missing), "a pair left out");
+  const jump = good.map((p) => p.slice()); if (jump[0].length > 3) { jump[0].splice(1, 1); assert.ok(!L.solved(jump), "a line that jumps a square"); }
+  const twoLevels = [new Level(7).pairs.map(String).join(), new Level(7).pairs.map(String).join()];
+  assert.notEqual(twoLevels[0], twoLevels[1], "levels are random");
+});
+
+// ---------- Blockism ----------
+const { Game } = require("../src/js/blockism.js");
+test("Blockism deals three pieces from 8 x 8, clears full rows and columns and scores them", () => {
+  const g = new Game(seeded(3));
+  assert.equal(Game.N, 8);
+  assert.equal(g.hand.length, 3);
+  // a row with one gap, then a single block in it
+  for (let x = 0; x < 7; x++) g.board[x] = 1;
+  g.hand[0] = [[0, 0]];
+  const r = g.place(0, 7, 0);
+  assert.equal(r.lines, 1);
+  assert.equal(g.board.slice(0, 8).filter(Boolean).length, 0);
+  assert.equal(g.score, 1 + 10);
+  // a row and a column at once: 10 x (1 + 2), streak 2
+  for (let x = 0; x < 7; x++) g.board[8 * 3 + x] = 1;
+  for (let y = 0; y < 8; y++) if (y !== 3) g.board[y * 8 + 7] = 1;
+  g.hand[1] = [[0, 0]];
+  const r2 = g.place(1, 7, 3);
+  assert.equal(r2.lines, 2);
+  assert.equal(r2.streak, 2);
+  assert.equal(g.score, 11 + 1 + 30 * 2);
+  assert.ok(!g.place(2, 9, 9), "off the board");
+});
+test("Blockism deals three more once the hand is used, and ends when nothing fits", () => {
+  const g = new Game(seeded(4));
+  g.hand = [[[0, 0]], [[0, 0]], [[0, 0]]];
+  g.place(0, 0, 0); g.place(1, 2, 0); g.place(2, 4, 0);
+  assert.ok(g.hand.every(Boolean), "a new hand");
+  const h = new Game(seeded(5));
+  h.board = h.board.map((_, i) => (i % 2 === (Math.floor(i / 8) % 2) ? 1 : 0));
+  h.hand = [[[0, 0], [1, 0]], null, null];
+  assert.ok(h.checkOver(), "a checkerboard has no room for a two-block piece");
+});

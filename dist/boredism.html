@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boredism</title>
-  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A second quiz, Americanism., asks for all 50 U.S. states on the same globe. Gameism. has two arcade games: Tetrism, a falling-blocks puzzle, and Mineism, a mine-finding puzzle. A country- and state-naming trivia game with typing answers, shortcuts and personal bests.">
+  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A second quiz, Americanism., asks for all 50 U.S. states on the same globe. Gameism. has four arcade games: Tetrism, a falling-blocks puzzle; Mineism, a mine-finding puzzle; Linkism, a line-joining puzzle; and Blockism, a block-placing puzzle. A country- and state-naming trivia game with typing answers, shortcuts and personal bests.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <style>
 /* Boredism: an e-paper look. Bold Helvetica (a bundled clone), soft ink on
@@ -938,6 +938,35 @@ body::after {
   #game[data-play][data-mode="flag"] .flag-head .ghost-btn { padding: 6px 12px; font-size: 14px; }
   #game[data-play][data-mode="flag"] .map-board { order: 1; flex: 1 1 0; height: auto; min-height: 0; }
 }
+
+/* ---------- Linkism ---------- */
+.link { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.link-bar { display: flex; align-items: center; justify-content: center; gap: 12px 24px; flex-wrap: wrap; }
+.link-sizes { display: flex; gap: 6px; }
+.link-size { border: 1px solid var(--rule); background: none; color: var(--fg); border-radius: 8px; padding: 7px 10px; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.link-size[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.link-tools { display: flex; gap: 10px; }
+.link-field { position: relative; outline: 1.6px solid var(--fg); }
+.link-canvas { display: block; -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.link-status { margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Blockism ---------- */
+.blk { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.blk-field { position: relative; outline: 1.6px solid var(--fg); }
+.blk-canvas { display: block; touch-action: none; }
+.blk-tray { display: flex; gap: 10px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.blk-slot { display: block; -webkit-tap-highlight-color: transparent; border: 1px solid var(--rule); border-radius: 8px; cursor: grab; touch-action: none; }
+.blk-float { position: fixed; z-index: 60; pointer-events: none; }
+.blk-float[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .link, .blk { gap: 10px; }
+  .link-size { padding: 6px 7px; font-size: 13px; }
+  .link-tools .ghost-btn, .blk .ghost-btn { padding: 8px 14px; font-size: 14px; }
+  .link-status { font-size: 13px; }
+  #arcade .mine-help { display: none; }
+  .blk-bar .tet-stat-value { font-size: 28px; }
+}
 </style>
 </head>
 <body>
@@ -1156,6 +1185,8 @@ body::after {
       </div>
       <div id="tetrismPanel" class="arcade-panel" hidden></div>
       <div id="mineismPanel" class="arcade-panel" hidden></div>
+      <div id="linkismPanel" class="arcade-panel" hidden></div>
+      <div id="blockismPanel" class="arcade-panel" hidden></div>
     </section>
   </main>
 
@@ -4531,6 +4562,798 @@ body::after {
 
 </script>
   <script>
+/* Linkism: join each pair of matching marks with a line, and fill the grid.
+ *
+ * Levels are random. Each one is made by laying a single path through every
+ * square of the grid (a zigzag, shuffled by many "backbite" moves), then
+ * cutting that path into pieces of at least three squares. The two ends of
+ * each piece become a pair of marks, so every level has at least one
+ * solution. Any way of joining every pair that fills the grid wins.
+ *
+ * Black and white: each pair has its own mark (dot, ring, square, diamond,
+ * triangle, plus...) and its line has one of three styles (solid, double,
+ * dotted).
+ *
+ * Level is the rules alone (no DOM), so it can be tested under Node.
+ */
+(function (root) {
+  "use strict";
+
+  // ---------- making a level ----------
+  function rng(seed) {
+    if (seed === undefined) return Math.random;
+    var s = seed >>> 0 || 1;
+    return function () { // mulberry32
+      s = (s + 0x6d2b79f5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function neighbours(n, i) {
+    var x = i % n, y = (i - x) / n, out = [];
+    if (x > 0) out.push(i - 1);
+    if (x < n - 1) out.push(i + 1);
+    if (y > 0) out.push(i - n);
+    if (y < n - 1) out.push(i + n);
+    return out;
+  }
+
+  // A random path through every square: start from a zigzag and apply
+  // backbite moves (join an end to one of its grid neighbours and reverse the
+  // bit of path in between).
+  function hamiltonian(n, random) {
+    var path = [];
+    for (var y = 0; y < n; y++) for (var k = 0; k < n; k++) path.push(y * n + (y % 2 ? n - 1 - k : k));
+    var pos = new Array(n * n);
+    function index() { for (var i = 0; i < path.length; i++) pos[path[i]] = i; }
+    index();
+    var moves = n * n * 30;
+    for (var m = 0; m < moves; m++) {
+      if (random() < 0.5) path.reverse(), index();
+      var head = path[0], nb = neighbours(n, head).filter(function (c) { return c !== path[1]; });
+      var to = nb[Math.floor(random() * nb.length)];
+      var j = pos[to];
+      // the new path: path[j-1] ... path[0], path[j], ...
+      var front = path.slice(0, j).reverse();
+      path = front.concat(path.slice(j));
+      for (var q = 0; q < j; q++) pos[path[q]] = q;
+    }
+    return path;
+  }
+
+  // Cut the path into `pairs` pieces of at least 3 squares.
+  function cut(path, pairs, random) {
+    var total = path.length, min = 3;
+    var lens = [];
+    for (var p = 0; p < pairs; p++) lens.push(min);
+    var left = total - pairs * min;
+    while (left > 0) { lens[Math.floor(random() * pairs)]++; left--; }
+    var pieces = [], at = 0;
+    lens.forEach(function (l) { pieces.push(path.slice(at, at + l)); at += l; });
+    return pieces;
+  }
+
+  // A piece that touches itself sideways (two squares next to each other but
+  // not one after the other) could be drawn shorter, which leaves gaps that
+  // another line must fill: fine, but too many make loose levels. Count them.
+  function slack(n, piece) {
+    var at = {}, bad = 0;
+    piece.forEach(function (c, i) { at[c] = i; });
+    piece.forEach(function (c, i) {
+      neighbours(n, c).forEach(function (d) { if (d in at && Math.abs(at[d] - i) > 1) bad++; });
+    });
+    return bad / 2;
+  }
+
+  function pairsFor(n) { return { 5: 5, 6: 6, 7: 7, 8: 8, 9: 9 }[n] || n; }
+
+  // A level: size n, pairs [[a, b], ...] (square indexes), and the solution
+  // it was made from.
+  function Level(n, seed) {
+    var random = rng(seed);
+    var best = null, bestScore = Infinity;
+    for (var tries = 0; tries < 12; tries++) {
+      var pieces = cut(hamiltonian(n, random), pairsFor(n) + Math.floor(random() * 2), random);
+      var score = pieces.reduce(function (s, p) { return s + slack(n, p); }, 0);
+      if (score < bestScore) { best = pieces; bestScore = score; }
+      if (score === 0) break;
+    }
+    // shuffle which mark each pair gets
+    for (var i = best.length - 1; i > 0; i--) {
+      var j = Math.floor(random() * (i + 1)), t = best[i];
+      best[i] = best[j]; best[j] = t;
+    }
+    this.n = n;
+    this.solution = best;
+    this.pairs = best.map(function (p) { return [p[0], p[p.length - 1]]; });
+    this.end = {}; // square -> pair
+    var self = this;
+    this.pairs.forEach(function (p, k) { self.end[p[0]] = k; self.end[p[1]] = k; });
+  }
+  Level.neighbours = neighbours;
+
+  // Is this set of drawn paths a win? Every pair joined end to end, every
+  // square used once.
+  Level.prototype.solved = function (paths) {
+    var n = this.n, used = new Array(n * n).fill(false), count = 0, self = this;
+    for (var k = 0; k < this.pairs.length; k++) {
+      var p = paths[k], ends = this.pairs[k];
+      if (!p || p.length < 2) return false;
+      var a = p[0], b = p[p.length - 1];
+      if (!((a === ends[0] && b === ends[1]) || (a === ends[1] && b === ends[0]))) return false;
+      for (var i = 0; i < p.length; i++) {
+        if (used[p[i]]) return false;
+        if (i && neighbours(n, p[i - 1]).indexOf(p[i]) < 0) return false;
+        if (i && i < p.length - 1 && p[i] in self.end) return false;
+        used[p[i]] = true; count++;
+      }
+    }
+    return count === n * n;
+  };
+
+  // ---------- drawing ----------
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  var MARKS = ["dot", "ring", "square", "box", "diamond", "rhomb", "tri", "trio", "plus", "cross", "bar", "hex"];
+  function drawMark(g, kind, cx, cy, r, ink, paper) {
+    g.fillStyle = ink; g.strokeStyle = ink;
+    g.lineWidth = Math.max(2, r * 0.32);
+    g.beginPath();
+    switch (kind) {
+      case "dot": g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); break;
+      case "ring": g.arc(cx, cy, r * 0.82, 0, Math.PI * 2); g.fillStyle = paper; g.fill(); g.stroke(); break;
+      case "square": g.rect(cx - r * 0.88, cy - r * 0.88, r * 1.76, r * 1.76); g.fill(); break;
+      case "box": g.rect(cx - r * 0.75, cy - r * 0.75, r * 1.5, r * 1.5); g.fillStyle = paper; g.fill(); g.stroke(); break;
+      case "diamond": g.moveTo(cx, cy - r * 1.15); g.lineTo(cx + r * 1.15, cy); g.lineTo(cx, cy + r * 1.15); g.lineTo(cx - r * 1.15, cy); g.closePath(); g.fill(); break;
+      case "rhomb": g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy); g.closePath(); g.fillStyle = paper; g.fill(); g.stroke(); break;
+      case "tri": g.moveTo(cx, cy - r * 1.1); g.lineTo(cx + r * 1.05, cy + r * 0.8); g.lineTo(cx - r * 1.05, cy + r * 0.8); g.closePath(); g.fill(); break;
+      case "trio": g.moveTo(cx, cy - r * 0.95); g.lineTo(cx + r * 0.9, cy + r * 0.7); g.lineTo(cx - r * 0.9, cy + r * 0.7); g.closePath(); g.fillStyle = paper; g.fill(); g.stroke(); break;
+      case "plus":
+        g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+        g.fillStyle = paper; g.fillRect(cx - r * 0.6, cy - r * 0.14, r * 1.2, r * 0.28); g.fillRect(cx - r * 0.14, cy - r * 0.6, r * 0.28, r * 1.2); break;
+      case "cross":
+        g.rect(cx - r * 0.88, cy - r * 0.88, r * 1.76, r * 1.76); g.fill();
+        g.strokeStyle = paper; g.lineWidth = Math.max(1.5, r * 0.24); g.beginPath();
+        g.moveTo(cx - r * 0.5, cy - r * 0.5); g.lineTo(cx + r * 0.5, cy + r * 0.5); g.moveTo(cx + r * 0.5, cy - r * 0.5); g.lineTo(cx - r * 0.5, cy + r * 0.5); g.stroke(); break;
+      case "bar":
+        g.arc(cx, cy, r * 0.82, 0, Math.PI * 2); g.fillStyle = paper; g.fill(); g.stroke();
+        g.fillStyle = ink; g.fillRect(cx - r * 0.82, cy - r * 0.14, r * 1.64, r * 0.28); break;
+      case "hex":
+        for (var a = 0; a < 6; a++) { var t = Math.PI / 6 + a * Math.PI / 3; g[a ? "lineTo" : "moveTo"](cx + Math.cos(t) * r * 1.05, cy + Math.sin(t) * r * 1.05); }
+        g.closePath(); g.fill(); break;
+    }
+  }
+
+  // opts: load(key, fallback), save(key, value)
+  function mount(container, opts) {
+    opts = opts || {};
+    var active = false, colors = {}, cell = 40;
+    var n = opts.load ? opts.load("linkism:size", 7) : 7;
+    if (!(n >= 5 && n <= 9)) n = 7;
+    var level = null, paths = [], drawing = -1, won = false;
+
+    var wrap = el("div", "link");
+    var bar = el("div", "link-bar");
+    var sizes = el("div", "link-sizes");
+    sizes.setAttribute("role", "group");
+    sizes.setAttribute("aria-label", "Grid size");
+    [5, 6, 7, 8, 9].forEach(function (s) {
+      var b = el("button", "link-size", s + "\u00d7" + s);
+      b.type = "button";
+      b.setAttribute("data-size", s);
+      sizes.appendChild(b);
+    });
+    bar.appendChild(sizes);
+    var tools = el("div", "link-tools");
+    var clearBtn = el("button", "ghost-btn", "Clear lines");
+    clearBtn.type = "button";
+    var newBtn = el("button", "ghost-btn", "New level");
+    newBtn.type = "button";
+    tools.appendChild(clearBtn);
+    tools.appendChild(newBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+
+    var field = el("div", "link-field");
+    var canvas = el("canvas", "link-canvas");
+    canvas.setAttribute("aria-label", "Linkism grid. Drag from a mark to its match.");
+    field.appendChild(canvas);
+    var note = el("div", "mine-note link-note");
+    note.setAttribute("aria-live", "polite");
+    note.appendChild(el("p", "mine-note-text", "Solved."));
+    var nextBtn = el("button", "play-btn small", "Next level");
+    nextBtn.type = "button";
+    note.appendChild(nextBtn);
+    note.hidden = true;
+    field.appendChild(note);
+    wrap.appendChild(field);
+    var status = el("p", "link-status");
+    wrap.appendChild(status);
+    wrap.appendChild(el("p", "mine-help", "Drag from a mark to the matching mark. Lines can't cross, and every square must be used. Drag back along a line to shorten it."));
+    container.appendChild(wrap);
+
+    function readColors() {
+      colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), a: css("--mine-a"), hover: css("--mine-hover") };
+    }
+    function size() {
+      var w = Math.min(container.clientWidth || 600, 560);
+      var h = root.innerHeight - (root.innerWidth < 760 ? 300 : 330);
+      cell = Math.max(30, Math.floor(Math.min(w, Math.max(h, 300)) / n));
+      var px = cell * n, dpr = root.devicePixelRatio || 1;
+      canvas.style.width = px + "px";
+      canvas.style.height = px + "px";
+      canvas.width = Math.round(px * dpr);
+      canvas.height = Math.round(px * dpr);
+      canvas.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function owner() {
+      var o = new Array(n * n).fill(-1);
+      paths.forEach(function (p, k) { if (p) p.forEach(function (c) { o[c] = k; }); });
+      return o;
+    }
+    function joined(k) {
+      var p = paths[k], e = level.pairs[k];
+      return p && p.length > 1 && ((p[0] === e[0] && p[p.length - 1] === e[1]) || (p[0] === e[1] && p[p.length - 1] === e[0]));
+    }
+
+    function centre(c) { var x = c % n, y = (c - x) / n; return [x * cell + cell / 2, y * cell + cell / 2]; }
+    function strokePath(g, p, style) {
+      if (!p || p.length < 2) return;
+      var w = Math.max(4, cell * 0.26);
+      g.lineCap = "round"; g.lineJoin = "round";
+      function trace() { g.beginPath(); p.forEach(function (c, i) { var q = centre(c); g[i ? "lineTo" : "moveTo"](q[0], q[1]); }); }
+      g.strokeStyle = colors.ink;
+      if (style === 0) { g.lineWidth = w; trace(); g.stroke(); }
+      else if (style === 1) { // double: a thick line with a paper core
+        g.lineWidth = w * 1.25; trace(); g.stroke();
+        g.strokeStyle = colors.paper; g.lineWidth = w * 0.45; trace(); g.stroke();
+      } else { // dotted
+        g.lineWidth = w * 0.9; g.setLineDash([0.1, w * 1.5]); trace(); g.stroke(); g.setLineDash([]);
+        g.lineWidth = Math.max(1.5, w * 0.22); trace(); g.stroke();
+      }
+    }
+
+    function draw() {
+      if (!level) return;
+      if (!colors.ink) readColors();
+      var g = canvas.getContext("2d"), px = cell * n;
+      g.clearRect(0, 0, px, px);
+      var o = owner();
+      // squares: paper; squares a line runs through get a faint wash
+      for (var c = 0; c < n * n; c++) {
+        var x = c % n, y = (c - x) / n;
+        if (o[c] >= 0) { g.fillStyle = colors.a; g.globalAlpha = 0.45; g.fillRect(x * cell, y * cell, cell, cell); g.globalAlpha = 1; }
+      }
+      g.fillStyle = colors.rule;
+      for (var i = 1; i < n; i++) { g.fillRect(i * cell - 0.5, 0, 1, px); g.fillRect(0, i * cell - 0.5, px, 1); }
+      paths.forEach(function (p, k) { strokePath(g, p, k % 3); });
+      level.pairs.forEach(function (pr, k) {
+        pr.forEach(function (c) {
+          var q = centre(c);
+          drawMark(g, MARKS[k % MARKS.length], q[0], q[1], cell * 0.27, colors.ink, colors.paper);
+          if (joined(k)) { g.strokeStyle = colors.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(q[0], q[1], cell * 0.42, 0, Math.PI * 2); g.stroke(); }
+        });
+      });
+      var done = 0, filled = o.filter(function (v) { return v >= 0; }).length;
+      for (var k = 0; k < level.pairs.length; k++) if (joined(k)) done++;
+      status.textContent = done + " of " + level.pairs.length + " joined \u00b7 " + Math.round(filled / (n * n) * 100) + "% filled";
+    }
+
+    function newLevel() {
+      level = new Level(n);
+      paths = level.pairs.map(function () { return null; });
+      drawing = -1; won = false; note.hidden = true;
+      [].forEach.call(sizes.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-size") === n)); });
+      size();
+    }
+
+    // ---------- drawing lines ----------
+    function cellAt(e) {
+      var r = canvas.getBoundingClientRect();
+      var x = Math.floor((e.clientX - r.left) / cell), y = Math.floor((e.clientY - r.top) / cell);
+      if (x < 0 || y < 0 || x >= n || y >= n) return -1;
+      return y * n + x;
+    }
+    function start(c) {
+      if (won || c < 0) return;
+      if (c in level.end) { drawing = level.end[c]; paths[drawing] = [c]; return; }
+      var o = owner();
+      if (o[c] >= 0) { // pick up a line where it was left, or cut it back to here
+        var k = o[c], p = paths[k];
+        paths[k] = p.slice(0, p.indexOf(c) + 1);
+        drawing = k;
+      }
+    }
+    function step(c) {
+      var p = paths[drawing], head = p[p.length - 1];
+      if (c === head) return;
+      if (neighbours(n, head).indexOf(c) < 0) return;
+      var at = p.indexOf(c);
+      if (at >= 0) { paths[drawing] = p.slice(0, at + 1); return; } // backtrack
+      if (joined(drawing)) return; // finished: only backing up from here
+      if (c in level.end && level.end[c] !== drawing) return; // another pair's mark
+      if (c in level.end && c === p[0]) return;
+      var o = owner();
+      if (o[c] >= 0 && o[c] !== drawing) { // cut through another line
+        var q = paths[o[c]];
+        paths[o[c]] = q.slice(0, q.indexOf(c));
+        if (paths[o[c]].length < 1) paths[o[c]] = null;
+      }
+      p.push(c);
+    }
+    function moveTo(c) {
+      // a fast drag can skip squares: walk there one square at a time
+      var guard = 0;
+      while (drawing >= 0 && c >= 0 && guard++ < 2 * n) {
+        var p = paths[drawing], head = p[p.length - 1];
+        if (head === c) break;
+        var hx = head % n, hy = (head - hx) / n, cx = c % n, cy = (c - cx) / n;
+        var nx = hx, ny = hy;
+        if (Math.abs(cx - hx) >= Math.abs(cy - hy)) nx += Math.sign(cx - hx); else ny += Math.sign(cy - hy);
+        var before = p.length, beforeHead = head;
+        step(ny * n + nx);
+        p = paths[drawing];
+        if (p.length === before && p[p.length - 1] === beforeHead) break; // blocked
+      }
+    }
+    function finish() {
+      if (drawing >= 0 && paths[drawing] && paths[drawing].length < 2 && !(paths[drawing][0] in level.end)) paths[drawing] = null;
+      drawing = -1;
+      draw();
+      if (level.solved(paths)) {
+        won = true;
+        note.hidden = false;
+        nextBtn.focus({ preventScroll: true });
+      }
+    }
+
+    canvas.addEventListener("pointerdown", function (e) {
+      if (e.button > 0) return;
+      e.preventDefault();
+      canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+      start(cellAt(e));
+      draw();
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (drawing < 0) return;
+      moveTo(cellAt(e));
+      draw();
+    });
+    ["pointerup", "pointercancel"].forEach(function (t) { canvas.addEventListener(t, finish); });
+
+    sizes.addEventListener("click", function (e) {
+      var b = e.target.closest(".link-size");
+      if (!b) return;
+      n = +b.getAttribute("data-size");
+      if (opts.save) opts.save("linkism:size", n);
+      newLevel();
+    });
+    clearBtn.addEventListener("click", function () { if (won) return; paths = level.pairs.map(function () { return null; }); draw(); });
+    newBtn.addEventListener("click", newLevel);
+    nextBtn.addEventListener("click", newLevel);
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    return {
+      show: function () { active = true; readColors(); if (!level) newLevel(); else size(); },
+      hide: function () { active = false; drawing = -1; },
+      readColors: function () { readColors(); draw(); },
+      newLevel: newLevel,
+      frame: canvas,
+      get level() { return level; },
+      get paths() { return paths; },
+      get won() { return won; },
+      // for tests: lay down the level's own solution
+      solve: function () { paths = level.solution.map(function (p) { return p.slice(); }); finish(); },
+      cellCentre: function (c) { var r = canvas.getBoundingClientRect(), q = centre(c); return { x: r.left + q[0], y: r.top + q[1] }; },
+    };
+  }
+
+  var api = { Level: Level, mount: mount, hamiltonian: hamiltonian };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Linkism = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+  <script>
+/* Blockism: place pieces on an 8 x 8 board; full rows and columns clear.
+ *
+ * Three random pieces are dealt at a time. Drag one onto the board; when all
+ * three are down, three more come. A full row or column clears. The game
+ * ends when none of the pieces left fit anywhere.
+ *
+ * Scoring: 1 point per block placed; clearing n lines at once scores
+ * 10 x (1 + 2 + ... + n), times the streak (clears on placements close
+ * together: the streak stays alive while one of the last three placements
+ * cleared something).
+ *
+ * Game is the rules alone (no DOM), so it can be tested under Node.
+ */
+(function (root) {
+  "use strict";
+
+  var N = 8;
+
+  // Pieces as lists of [x, y] blocks. Every rotation counts as its own piece.
+  function shape(rows) {
+    var out = [];
+    rows.forEach(function (r, y) { for (var x = 0; x < r.length; x++) if (r[x] === "#") out.push([x, y]); });
+    return out;
+  }
+  function rotate(b) {
+    var h = Math.max.apply(null, b.map(function (c) { return c[1]; }));
+    return b.map(function (c) { return [h - c[1], c[0]]; });
+  }
+  function key(b) { return b.map(function (c) { return c[0] + "," + c[1]; }).sort().join(" "); }
+  function allTurns(b) {
+    var seen = {}, out = [];
+    for (var i = 0; i < 4; i++) { if (!seen[key(b)]) { seen[key(b)] = 1; out.push(b); } b = rotate(b); }
+    return out;
+  }
+  // [rows, weight]
+  var BASE = [
+    [["#"], 2],
+    [["##"], 3], [["###"], 3], [["####"], 2], [["#####"], 1.5],
+    [["##", "##"], 3], [["###", "###", "###"], 1], [["##", "##", "##"], 1.5],
+    [["#.", "##"], 2.5], [["#..", "###"], 2.5], [["..#", "###"], 2.5], [["#..", "#..", "###"], 1.5],
+    [["###", ".#."], 2], [["##.", ".##"], 2], [[".##", "##."], 2],
+    [["#.", ".#"], 1], [["#..", ".#.", "..#"], 0.6],
+  ];
+  var PIECES = [];
+  BASE.forEach(function (b) {
+    var turns = allTurns(shape(b[0]));
+    turns.forEach(function (t) { PIECES.push({ blocks: t, weight: b[1] / turns.length }); });
+  });
+
+  function Game(random) {
+    this.random = random || Math.random;
+    this.reset();
+  }
+  Game.N = N;
+  Game.PIECES = PIECES;
+  Game.prototype.reset = function () {
+    this.board = new Array(N * N).fill(0);
+    this.score = 0;
+    this.streak = 0;
+    this.sinceClear = 3;
+    this.over = false;
+    this.placed = 0;
+    this.deal();
+  };
+  Game.prototype.pick = function () {
+    var total = PIECES.reduce(function (s, p) { return s + p.weight; }, 0), r = this.random() * total;
+    for (var i = 0; i < PIECES.length; i++) { r -= PIECES[i].weight; if (r <= 0) return PIECES[i].blocks; }
+    return PIECES[0].blocks;
+  };
+  Game.prototype.deal = function () {
+    this.hand = [this.pick(), this.pick(), this.pick()];
+    this.checkOver();
+  };
+  Game.prototype.fits = function (blocks, x, y) {
+    for (var i = 0; i < blocks.length; i++) {
+      var bx = x + blocks[i][0], by = y + blocks[i][1];
+      if (bx < 0 || by < 0 || bx >= N || by >= N || this.board[by * N + bx]) return false;
+    }
+    return true;
+  };
+  Game.prototype.fitsAnywhere = function (blocks) {
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) if (this.fits(blocks, x, y)) return true;
+    return false;
+  };
+  Game.prototype.checkOver = function () {
+    var self = this;
+    this.over = !this.hand.some(function (b) { return b && self.fitsAnywhere(b); });
+    return this.over;
+  };
+  // Which rows and columns would be full with these extra blocks on.
+  Game.prototype.fullLines = function (extra) {
+    var b = this.board.slice();
+    (extra || []).forEach(function (i) { b[i] = 1; });
+    var rows = [], cols = [];
+    for (var y = 0; y < N; y++) { var full = true; for (var x = 0; x < N; x++) if (!b[y * N + x]) { full = false; break; } if (full) rows.push(y); }
+    for (var x2 = 0; x2 < N; x2++) { var f2 = true; for (var y2 = 0; y2 < N; y2++) if (!b[y2 * N + x2]) { f2 = false; break; } if (f2) cols.push(x2); }
+    return { rows: rows, cols: cols };
+  };
+  Game.prototype.cellsOf = function (blocks, x, y) {
+    return blocks.map(function (c) { return (y + c[1]) * N + x + c[0]; });
+  };
+  // Place hand[slot] with its top-left at (x, y). Returns what cleared, or null.
+  Game.prototype.place = function (slot, x, y) {
+    var blocks = this.hand[slot];
+    if (!blocks || this.over || !this.fits(blocks, x, y)) return null;
+    var cells = this.cellsOf(blocks, x, y), self = this;
+    cells.forEach(function (i) { self.board[i] = 1; });
+    this.score += cells.length;
+    this.placed++;
+    var full = this.fullLines(), lines = full.rows.length + full.cols.length, cleared = [];
+    if (lines) {
+      full.rows.forEach(function (r) { for (var x = 0; x < N; x++) cleared.push(r * N + x); });
+      full.cols.forEach(function (c) { for (var y = 0; y < N; y++) cleared.push(y * N + c); });
+      cleared.forEach(function (i) { self.board[i] = 0; });
+      this.streak = this.sinceClear < 3 ? this.streak + 1 : 1;
+      this.sinceClear = 0;
+      this.score += 10 * (lines * (lines + 1) / 2) * this.streak;
+    } else {
+      this.sinceClear++;
+      if (this.sinceClear >= 3) this.streak = 0;
+    }
+    this.hand[slot] = null;
+    if (!this.hand.some(Boolean)) this.deal();
+    else this.checkOver();
+    return { cells: cells, lines: lines, rows: full.rows, cols: full.cols, cleared: cleared, streak: this.streak };
+  };
+
+  // ---------- the screen ----------
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function num(n) { return n.toLocaleString("en-US"); }
+  function fit(c, w, h) {
+    var dpr = root.devicePixelRatio || 1;
+    c.style.width = w + "px"; c.style.height = h + "px";
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    var g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return g;
+  }
+  function block(g, x, y, s, ink) {
+    var gap = Math.max(1, Math.round(s / 14));
+    g.fillStyle = ink;
+    g.fillRect(x + gap, y + gap, s - 2 * gap, s - 2 * gap);
+  }
+  function extent(b) {
+    return { w: 1 + Math.max.apply(null, b.map(function (c) { return c[0]; })), h: 1 + Math.max.apply(null, b.map(function (c) { return c[1]; })) };
+  }
+
+  var FLASH_MS = 320;
+
+  // opts: load(key, fallback), save(key, value), fmtDate(ms)
+  function mount(container, opts) {
+    opts = opts || {};
+    var BEST = "best:blockism";
+    var game = new Game(), active = false, colors = {}, cell = 44, mini = 22;
+    var drag = null, flash = null, bestSaved = false;
+
+    var wrap = el("div", "blk");
+    var bar = el("div", "mine-bar blk-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var scoreEl = stat("Score");
+    var streakEl = stat("Streak");
+    var newBtn = el("button", "ghost-btn", "New game");
+    newBtn.type = "button";
+    var tools = el("div", "mine-tools");
+    tools.appendChild(newBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+
+    var field = el("div", "blk-field");
+    var canvas = el("canvas", "blk-canvas");
+    canvas.setAttribute("aria-label", "Blockism board, 8 by 8");
+    field.appendChild(canvas);
+    var note = el("div", "mine-note");
+    note.setAttribute("aria-live", "polite");
+    var noteText = el("p", "mine-note-text");
+    var againBtn = el("button", "play-btn small", "Play again");
+    againBtn.type = "button";
+    note.appendChild(el("p", "tet-over-title", "No room left"));
+    note.appendChild(noteText);
+    note.appendChild(againBtn);
+    note.hidden = true;
+    field.appendChild(note);
+    wrap.appendChild(field);
+
+    var tray = el("div", "blk-tray");
+    var slots = [0, 1, 2].map(function (i) {
+      var c = el("canvas", "blk-slot");
+      c.setAttribute("data-slot", i);
+      tray.appendChild(c);
+      return c;
+    });
+    wrap.appendChild(tray);
+    var bestEl = el("p", "mine-best");
+    wrap.appendChild(bestEl);
+    wrap.appendChild(el("p", "mine-help", "Drag a piece onto the board. Fill a row or column to clear it. The game ends when none of your pieces fit."));
+    container.appendChild(wrap);
+
+    var floatC = el("canvas", "blk-float");
+    floatC.hidden = true;
+    document.body.appendChild(floatC);
+
+    function readColors() {
+      colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), a: css("--mine-a"), b: css("--mine-b") };
+    }
+    function size() {
+      // the board and the tray of pieces (2.5 squares tall) both fit on screen
+      var phone = root.innerWidth < 760;
+      var w = Math.min(container.clientWidth || 600, 520);
+      var h = root.innerHeight - (phone ? 250 : 350);
+      cell = Math.max(30, Math.floor(Math.min(w / N, Math.max(h, 300) / (N + 2.6))));
+      fit(canvas, cell * N, cell * N);
+      mini = Math.max(12, Math.floor(Math.min(cell * 0.5, (w - 40) / 15)));
+      slots.forEach(function (c) { fit(c, mini * 5, mini * 5); });
+      draw();
+    }
+
+    function best() { return opts.load ? opts.load(BEST, null) : null; }
+    function showBest() {
+      var b = best();
+      bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
+    }
+
+    // where a dragged piece would land, if it fits
+    function landing() {
+      if (!drag || drag.x == null) return null;
+      var b = game.hand[drag.slot];
+      if (!b || !game.fits(b, drag.x, drag.y)) return null;
+      return game.cellsOf(b, drag.x, drag.y);
+    }
+
+    function draw() {
+      if (!colors.ink) readColors();
+      var g = canvas.getContext("2d"), px = cell * N;
+      g.clearRect(0, 0, px, px);
+      var land = landing(), lines = land ? game.fullLines(land) : null;
+      var mark = {};
+      if (lines) {
+        lines.rows.forEach(function (r) { for (var x = 0; x < N; x++) mark[r * N + x] = 1; });
+        lines.cols.forEach(function (c) { for (var y = 0; y < N; y++) mark[y * N + c] = 1; });
+      }
+      var flashOn = flash && Math.floor((performance.now() - flash.t) / (FLASH_MS / 4)) % 2 === 0;
+      for (var i = 0; i < N * N; i++) {
+        var x = i % N, y = (i - x) / N;
+        // empty squares: a quiet checker of wells
+        g.fillStyle = (x + y) % 2 ? colors.a : colors.b;
+        g.globalAlpha = 0.45;
+        g.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+        g.globalAlpha = 1;
+        if (game.board[i]) block(g, x * cell, y * cell, cell, mark[i] ? colors.muted : colors.ink);
+        if (flash && flash.cells[i] && flashOn) { g.fillStyle = colors.ink; g.fillRect(x * cell, y * cell, cell, cell); }
+      }
+      if (land) land.forEach(function (c) {
+        var x = c % N, y = (c - x) / N;
+        g.save(); g.globalAlpha = 0.35; block(g, x * cell, y * cell, cell, colors.ink); g.restore();
+      });
+      // lines this piece would clear: a bold outline around each
+      if (lines) {
+        g.strokeStyle = colors.ink; g.lineWidth = 2.5;
+        lines.rows.forEach(function (r) { g.strokeRect(1.5, r * cell + 1.5, px - 3, cell - 3); });
+        lines.cols.forEach(function (c) { g.strokeRect(c * cell + 1.5, 1.5, cell - 3, px - 3); });
+      }
+      // the hand
+      slots.forEach(function (c, s) {
+        var sg = c.getContext("2d"), b = game.hand[s];
+        sg.clearRect(0, 0, mini * 5, mini * 5);
+        if (!b || (drag && drag.slot === s)) return;
+        var e = extent(b), ok = game.fitsAnywhere(b);
+        var ox = (mini * 5 - e.w * mini) / 2, oy = (mini * 5 - e.h * mini) / 2;
+        b.forEach(function (q) { block(sg, ox + q[0] * mini, oy + q[1] * mini, mini, ok ? colors.ink : colors.faint); });
+      });
+      scoreEl.textContent = num(game.score);
+      streakEl.textContent = game.streak ? "\u00d7" + game.streak : "\u2013";
+    }
+
+    function finishIfOver() {
+      if (!game.over) return;
+      var b = best(), isBest = !b || game.score > b.score;
+      if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
+      noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
+      note.hidden = false;
+      showBest();
+      againBtn.focus({ preventScroll: true });
+    }
+
+    function newGame() {
+      game.reset();
+      note.hidden = true;
+      flash = null;
+      bestSaved = false;
+      draw();
+    }
+
+    // ---------- dragging ----------
+    // On touch screens the piece floats above the finger so you can see it.
+    function lift(e) { return e.pointerType === "touch" ? cell * 2.2 : 0; }
+    function updateDrag(e) {
+      var b = game.hand[drag.slot], ext = extent(b);
+      var left = e.clientX - ext.w * cell / 2, top = e.clientY - ext.h * cell / 2 - lift(e);
+      floatC.style.left = left + "px";
+      floatC.style.top = top + "px";
+      var r = canvas.getBoundingClientRect();
+      var x = Math.round((left - r.left) / cell), y = Math.round((top - r.top) / cell);
+      drag.x = x; drag.y = y;
+      draw();
+    }
+    tray.addEventListener("pointerdown", function (e) {
+      var c = e.target.closest(".blk-slot");
+      if (!c || game.over || flash) return;
+      var s = +c.getAttribute("data-slot"), b = game.hand[s];
+      if (!b) return;
+      e.preventDefault();
+      drag = { slot: s, x: null, y: null, id: e.pointerId };
+      var ext = extent(b), fg = fit(floatC, ext.w * cell, ext.h * cell);
+      b.forEach(function (q) { block(fg, q[0] * cell, q[1] * cell, cell, colors.ink); });
+      floatC.hidden = false;
+      updateDrag(e);
+    });
+    document.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      e.preventDefault();
+      updateDrag(e);
+    }, { passive: false });
+    function drop(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      var d = drag;
+      drag = null;
+      floatC.hidden = true;
+      if (d.x != null) placeAt(d.slot, d.x, d.y);
+      draw();
+    }
+    document.addEventListener("pointerup", drop);
+    document.addEventListener("pointercancel", function (e) { if (drag && e.pointerId === drag.id) { drag = null; floatC.hidden = true; draw(); } });
+
+    function placeAt(slot, x, y) {
+      var res = game.place(slot, x, y);
+      if (!res) return false;
+      if (res.lines) {
+        // the cleared squares flash, e-paper style, as they go
+        var cells = {};
+        res.cleared.forEach(function (i) { cells[i] = 1; });
+        flash = { cells: cells, t: performance.now() };
+        (function tick() {
+          if (!flash) return;
+          if (performance.now() - flash.t >= FLASH_MS) { flash = null; draw(); finishIfOver(); return; }
+          draw();
+          requestAnimationFrame(tick);
+        })();
+      } else finishIfOver();
+      return true;
+    }
+
+    newBtn.addEventListener("click", newGame);
+    againBtn.addEventListener("click", newGame);
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    return {
+      show: function () { active = true; readColors(); size(); showBest(); },
+      hide: function () { active = false; drag = null; floatC.hidden = true; },
+      readColors: function () { readColors(); draw(); },
+      newGame: newGame,
+      place: placeAt,
+      frame: canvas,
+      get game() { return game; },
+      best: best,
+      slotCentre: function (s) { var r = slots[s].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; },
+      cellRect: function (i) { var r = canvas.getBoundingClientRect(), x = i % N, y = (i - x) / N; return { x: r.left + x * cell, y: r.top + y * cell, size: cell }; },
+    };
+  }
+
+  var api = { Game: Game, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Blockism = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+  <script>
 /*
  * Boredism controller: the launcher (home and genre shelves), and the
  * quizzes (Globeism. and Americanism.): each one's menu, start screen,
@@ -4643,7 +5466,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -4841,7 +5664,7 @@ body::after {
   var SHELVES = {
     home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
-    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism"], art: "cabinet" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism"], art: "cabinet" },
   };
   var GAMES = {
     globeism: { name: "Globeism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
@@ -4850,6 +5673,10 @@ body::after {
       open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
     mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },
       open: function (from, kbd) { showArcade("mineism", { from: from, kbd: kbd }); } },
+    // random levels, so no timer or records (Oliver)
+    linkism: { name: "Linkism", parent: "gameism", meta: "", open: function (from, kbd) { showArcade("linkism", { from: from, kbd: kbd }); } },
+    blockism: { name: "Blockism", parent: "gameism", meta: function () { var b = load("best:blockism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
+      open: function (from, kbd) { showArcade("blockism", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -4992,12 +5819,14 @@ body::after {
     else if (GAMES[id]) GAMES[id].open(from, kbd);
   }
 
-  // ---------- Gameism.: Tetrism and Mineism ----------
+  // ---------- Gameism.: Tetrism, Mineism, Linkism and Blockism ----------
   // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
   // time it's opened, and keeps it, so a game left half-way is still there.
   var ARCADE = {
     tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Every 7 lines is a new level, and each one falls much faster.", ctl: null },
     mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 52 mines. The first square you dig is always safe.", ctl: null },
+    linkism: { module: "Linkism", panel: "linkismPanel", desc: "Join each pair of matching marks. Every square has to be used, and lines can't cross.", ctl: null },
+    blockism: { module: "Blockism", panel: "blockismPanel", desc: "Fill rows and columns to clear them. It's over when nothing fits.", ctl: null },
   };
   function arcadeCtl(id) {
     var a = ARCADE[id];
@@ -6095,7 +6924,7 @@ body::after {
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

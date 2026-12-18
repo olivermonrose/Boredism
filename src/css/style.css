@@ -929,3 +929,32 @@ body::after {
   #game[data-play][data-mode="flag"] .flag-head .ghost-btn { padding: 6px 12px; font-size: 14px; }
   #game[data-play][data-mode="flag"] .map-board { order: 1; flex: 1 1 0; height: auto; min-height: 0; }
 }
+
+/* ---------- Linkism ---------- */
+.link { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.link-bar { display: flex; align-items: center; justify-content: center; gap: 12px 24px; flex-wrap: wrap; }
+.link-sizes { display: flex; gap: 6px; }
+.link-size { border: 1px solid var(--rule); background: none; color: var(--fg); border-radius: 8px; padding: 7px 10px; font-size: 14px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.link-size[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.link-tools { display: flex; gap: 10px; }
+.link-field { position: relative; outline: 1.6px solid var(--fg); }
+.link-canvas { display: block; -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.link-status { margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Blockism ---------- */
+.blk { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.blk-field { position: relative; outline: 1.6px solid var(--fg); }
+.blk-canvas { display: block; touch-action: none; }
+.blk-tray { display: flex; gap: 10px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.blk-slot { display: block; -webkit-tap-highlight-color: transparent; border: 1px solid var(--rule); border-radius: 8px; cursor: grab; touch-action: none; }
+.blk-float { position: fixed; z-index: 60; pointer-events: none; }
+.blk-float[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .link, .blk { gap: 10px; }
+  .link-size { padding: 6px 7px; font-size: 13px; }
+  .link-tools .ghost-btn, .blk .ghost-btn { padding: 8px 14px; font-size: 14px; }
+  .link-status { font-size: 13px; }
+  #arcade .mine-help { display: none; }
+  .blk-bar .tet-stat-value { font-size: 28px; }
+}
