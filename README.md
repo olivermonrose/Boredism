@@ -7,11 +7,11 @@ A home for quick games, grouped by genre. It opens on a launcher:
   - **Americanism.**: name all 50 U.S. states, on the same globe with the rest of the world blacked out.
 - **Gameism.** (arcade): shown beside an arcade cabinet.
   - **Tetrism**: a falling-blocks puzzle (`src/js/tetrism.js`).
-  - **Mineism**: find 40 mines on an 18 by 14 board (`src/js/mineism.js`).
+  - **Mineism**: find 52 mines on an 18 by 14 board (`src/js/mineism.js`).
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen. Globeism. and Americanism. are both entries in `QUIZZES` (their answers, globe data, wording, default times and where their globes face), so another name-them-all quiz on the globe is mostly a new entry there plus its data file.
 
-Screens change like an e-paper page: the new one develops in a few quick steps and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globeism.'s globe (a blend of the two projections), turning with it as it spins up and settles. For Americanism. the map instead turns to face the U.S. while the rest of the world goes dark in steps. Opening Default or Location Mode, the menu's globe glides down into the game's globe, still facing the same way (Americanism.'s zooms in to show all 50 states). For Gameism. the mark's square shrinks into the screen of an arcade cabinet that draws itself around it, with blocks falling on the screen; opening a game grows that screen into the game's board. Going back runs each one in reverse. With reduced motion turned on, screens just switch.
+Screens change like an e-paper page: the new one develops in a few quick steps and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globeism.'s globe (a blend of the two projections), turning with it as it spins up and settles. For Americanism. the map instead turns to face the U.S. while the rest of the world goes dark in steps. Opening Default or Location Mode, the menu's globe glides down into the game's globe, still facing the same way (Americanism.'s zooms in to show all 50 states). For Gameism. the mark's square shrinks into the screen of an arcade cabinet that draws itself around it, and on its screen a T drops into the one gap, the full row blinks and clears, and the screen refreshes like e-paper before it starts again; opening a game grows that screen into the game's board. Going back runs each one in reverse. With reduced motion turned on, screens just switch.
 
 ## Globeism.
 
@@ -31,11 +31,11 @@ A fourth row on both menus. Every flag (197 countries, or the 50 states) comes u
 
 ## Gameism.
 
-Both games are black and white with the same e-paper look, and keep their best result with the date.
+Both games are black and white with the same e-paper look, and keep their best result with the date. Rows on the launcher stay blank unless they have a personal best to show.
 
-**Tetrism.** Seven pieces, each with its own pattern, dealt from a shuffled bag of all seven. Pieces turn with the standard rotation system and its wall kicks, can be held once per turn, and show a dashed outline where they will land, with three pieces of preview. A piece locks half a second after it lands, and moving or turning it resets that up to 15 times. Every ten lines is a level, and each level falls faster (the standard curve). Scoring: 100, 300, 500 or 800 times the level for one to four lines, 50 times the combo times the level for clears in a row, half again for back-to-back fours, and 1 a row for soft drops and 2 a row for hard drops. Keys: arrows to move and turn, Z to turn left, Space to drop, C or Shift to hold, P or Esc to pause. Phones get touch buttons.
+**Tetrism.** Seven pieces of solid ink blocks, dealt from a shuffled bag of all seven. Pieces turn with the standard rotation system and its wall kicks, can be held once per turn, and show a dashed outline where they will land, with three pieces of preview. A piece locks half a second after it lands, and moving or turning it resets that up to 15 times. Every seven lines is a level, and each level moves a level and a half along the standard speed curve, so it gets fast quickly. Scoring: 100, 300, 500 or 800 times the level for one to four lines, 50 times the combo times the level for clears in a row, half again for back-to-back fours, and 1 a row for soft drops and 2 a row for hard drops. Keys: arrows to move and turn, Z to turn left, Space to drop, C or Shift to hold, P or Esc to pause. Phones get touch buttons.
 
-**Mineism.** 18 by 14 with 40 mines, laid after your first dig so that square and its neighbours are always clear. Click to dig; right-click, long-press or switch on Flag to flag; click a number whose mines are flagged to open the squares around it. Arrows, Space and F work too. On a narrow screen the board stands on its side.
+**Mineism.** 18 by 14 with 52 mines (about one square in five, as in expert games), laid after your first dig so that square and its neighbours are always clear. Covered squares are a solid two-tone checker and dug squares are plain paper, so they're easy to tell apart in both looks. Click to dig; right-click, long-press or switch on Flag to flag; click a number whose mines are flagged to open the squares around it. Arrows, Space and F work too. On a narrow screen the board stands on its side.
 
 ## Play
 

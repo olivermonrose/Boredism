@@ -7,7 +7,7 @@
  *   - rotation with wall kicks (the standard kick tables)
  *   - ghost piece, hold (once per piece), three pieces of preview
  *   - half a second to slide a piece once it lands (up to 15 moves)
- *   - level up every 10 lines; each level falls faster
+ *   - level up every 7 lines; each level moves 1.5 levels along the standard speed curve
  *   - 100 / 300 / 500 / 800 points x level for 1 to 4 lines, a bonus
  *     for clearing lines on back-to-back drops (combos), 1.5x for back-to-back
  *     4-line clears, 1 point a row for soft drops and 2 for hard drops
@@ -75,10 +75,12 @@
     }
   });
 
-  // Seconds per row at a level (the standard curve), in ms.
+  // Seconds per row, in ms. The standard curve, but each Tetrism level
+  // moves a level and a half along it, so the game speeds up faster.
+  var LINES_PER_LEVEL = 7;
   function gravityMs(level) {
-    var l = Math.min(level, 20) - 1;
-    return Math.pow(0.8 - l * 0.007, l) * 1000;
+    var l = Math.min(1 + (level - 1) * 1.5, 20) - 1;
+    return Math.max(16, Math.pow(0.8 - l * 0.007, l) * 1000);
   }
 
   function Engine(opts) {
@@ -91,6 +93,7 @@
   Engine.HIDDEN = HIDDEN;
   Engine.ROT = ROT;
   Engine.gravityMs = gravityMs;
+  Engine.LINES_PER_LEVEL = LINES_PER_LEVEL;
 
   Engine.prototype.reset = function () {
     this.board = [];
@@ -280,7 +283,7 @@
       this.combo++;
       if (this.combo > 0) pts += 50 * this.combo * lvl;
       this.lines += n;
-      this.level = 1 + Math.floor(this.lines / 10);
+      this.level = 1 + Math.floor(this.lines / LINES_PER_LEVEL);
     } else {
       this.combo = -1;
     }
@@ -292,61 +295,12 @@
   var DAS_MS = 170, ARR_MS = 50, CLEAR_MS = 300;
 
   // The seven pieces, told apart in black and white by their texture.
-  function drawBlock(g, t, x, y, s, ink, paper) {
+  // Every block is the same solid square of ink, inset a little so the
+  // pieces read as blocks.
+  function drawBlock(g, t, x, y, s, ink) {
     var gap = Math.max(1, Math.round(s / 14));
-    var a = x + gap, b = y + gap, w = s - 2 * gap;
     g.fillStyle = ink;
-    var k;
-    switch (t) {
-      case "I": // solid
-        g.fillRect(a, b, w, w);
-        break;
-      case "O": // ink with a paper window
-        g.fillRect(a, b, w, w);
-        g.fillStyle = paper;
-        k = Math.round(w * 0.3);
-        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
-        break;
-      case "T": // frame around a dot screen
-        g.fillRect(a, b, w, w);
-        k = Math.max(2, Math.round(w * 0.16));
-        g.fillStyle = paper;
-        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
-        g.fillStyle = ink;
-        var step = Math.max(3, Math.round(w / 6));
-        for (var yy0 = b + k + step / 2; yy0 < b + w - k; yy0 += step)
-          for (var xx0 = a + k + step / 2; xx0 < a + w - k; xx0 += step) g.fillRect(xx0 - 0.75, yy0 - 0.75, 1.5, 1.5);
-        break;
-      case "S": // diagonal hatching
-        g.save();
-        g.beginPath(); g.rect(a, b, w, w); g.clip();
-        g.fillRect(a, b, w, w);
-        g.strokeStyle = paper;
-        g.lineWidth = Math.max(1, w / 9);
-        for (var d = -w; d < w * 2; d += w / 3.2) { g.beginPath(); g.moveTo(a + d, b + w); g.lineTo(a + d + w, b); g.stroke(); }
-        g.restore();
-        break;
-      case "Z": // ink with a paper dot
-        g.fillRect(a, b, w, w);
-        g.fillStyle = paper;
-        g.beginPath(); g.arc(a + w / 2, b + w / 2, w * 0.18, 0, Math.PI * 2); g.fill();
-        break;
-      case "J": // a square in a square
-        g.fillRect(a, b, w, w);
-        k = Math.max(2, Math.round(w * 0.14));
-        g.fillStyle = paper;
-        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
-        g.fillStyle = ink;
-        var k2 = Math.round(w * 0.32);
-        g.fillRect(a + k2, b + k2, w - 2 * k2, w - 2 * k2);
-        break;
-      case "L": // stripes across
-        g.fillRect(a, b, w, w);
-        g.fillStyle = paper;
-        var sh = Math.max(1, Math.round(w / 9));
-        for (var yy = b + Math.round(w / 4); yy < b + w - sh; yy += Math.round(w / 4)) g.fillRect(a, yy - sh / 2, w, sh);
-        break;
-    }
+    g.fillRect(x + gap, y + gap, s - 2 * gap, s - 2 * gap);
   }
 
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }

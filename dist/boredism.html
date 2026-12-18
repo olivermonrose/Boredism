@@ -38,6 +38,9 @@
   --wash: #e1dfd8;
   --flash-bg: #cfcdc5;
   --hi: #d2d0c8;
+  --mine-a: #cbc9c1; /* Mineism: covered squares, a checker */
+  --mine-b: #bfbdb5;
+  --mine-hover: #d9d7cf;
   --low: #b8322b;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .09 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-opacity: .32;
@@ -82,6 +85,9 @@
   --wash: #31312f;
   --flash-bg: #4d4c48;
   --hi: #4f4e4a;
+  --mine-a: #5e5d59;
+  --mine-b: #52514d;
+  --mine-hover: #6b6a66;
   --low: #ff7a70;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .94 0 0 0 0 .9 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-opacity: .2;
@@ -729,12 +735,41 @@ body::after {
 .hub-mark .cab-fill { fill: var(--fg); stroke: none; }
 .hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
 .hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
-.hub-mark .cab-fall { transform-box: view-box; animation: cab-fall 3s infinite; }
-@keyframes cab-fall {
-  0% { transform: translateY(0); animation-timing-function: steps(5, end); }
-  70%, 100% { transform: translateY(60px); }
+.hub-mark .cab-logo { stroke-width: 1.1; }
+.hub-mark .cab-screen .cab-refresh { opacity: 0; }
+/* One 4.8 s loop, every change a hard step like an e-paper screen. */
+.hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above, .hub-mark .cab-refresh {
+  transform-box: view-box; animation: 4.8s step-end infinite;
 }
-@media (prefers-reduced-motion: reduce) { .hub-mark .cab-fall { animation: none; transform: translateY(60px); } }
+.hub-mark .cab-t-top { animation-name: cab-t-top; }
+.hub-mark .cab-t-stem { animation-name: cab-t-stem; }
+.hub-mark .cab-row { animation-name: cab-row; }
+.hub-mark .cab-above { animation-name: cab-above; }
+.hub-mark .cab-refresh { animation-name: cab-refresh; }
+@keyframes cab-t-top {
+  0% { transform: translateY(0); } 12% { transform: translateY(12px); } 18% { transform: translateY(24px); }
+  24% { transform: translateY(36px); } 30% { transform: translateY(48px); } 36% { transform: translateY(60px); }
+  42% { transform: translateY(72px); } 62% { transform: translateY(84px); } 90%, 100% { transform: translateY(0); }
+}
+@keyframes cab-t-stem {
+  0% { transform: translateY(0); opacity: 1; } 12% { transform: translateY(12px); } 18% { transform: translateY(24px); }
+  24% { transform: translateY(36px); } 30% { transform: translateY(48px); } 36% { transform: translateY(60px); }
+  42% { transform: translateY(72px); opacity: 1; } 47% { opacity: 0; } 52% { opacity: 1; } 57% { opacity: 0; }
+  90%, 100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes cab-row {
+  0%, 42% { opacity: 1; } 47% { opacity: 0; } 52% { opacity: 1; } 57% { opacity: 0; } 90%, 100% { opacity: 1; }
+}
+@keyframes cab-above {
+  0% { transform: translateY(0); } 62% { transform: translateY(12px); } 90%, 100% { transform: translateY(0); }
+}
+@keyframes cab-refresh {
+  0% { opacity: 0; } 87% { opacity: 1; } 92%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above, .hub-mark .cab-refresh { animation: none; }
+  .hub-mark .cab-t-top, .hub-mark .cab-t-stem { transform: translateY(72px); }
+}
 
 /* the screen growing into a game's board */
 .screen-grow { position: fixed; z-index: 30; pointer-events: none; border: 1.6px solid var(--fg); }
@@ -867,25 +902,24 @@ body::after {
                  cabinet, which draws itself in around it (js/game.js) -->
             <g id="hubScreen" class="cab cab-screen">
               <rect class="cab-dots" x="72" y="56" width="96" height="96"/>
-              <g class="cab-stack">
-                <rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/>
-                <rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/>
-                <rect x="157.5" y="141.5" width="9" height="9"/>
-                <rect x="73.5" y="129.5" width="9" height="9"/><rect x="85.5" y="129.5" width="9" height="9"/><rect x="145.5" y="129.5" width="9" height="9"/>
-                <rect x="157.5" y="129.5" width="9" height="9"/><rect x="73.5" y="117.5" width="9" height="9"/>
-              </g>
-              <g class="cab-fall">
-                <rect x="97.5" y="57.5" width="9" height="9"/><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/>
-                <rect x="109.5" y="69.5" width="9" height="9"/>
-              </g>
+              <!-- a T drops into the gap, the full row blinks and clears,
+                   then the screen refreshes, e-paper style, and it starts again -->
+              <g class="cab-row"><rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/><rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/><rect x="157.5" y="141.5" width="9" height="9"/></g>
+              <g class="cab-above"><rect x="73.5" y="129.5" width="9" height="9"/><rect x="85.5" y="129.5" width="9" height="9"/><rect x="145.5" y="129.5" width="9" height="9"/><rect x="157.5" y="129.5" width="9" height="9"/><rect x="73.5" y="117.5" width="9" height="9"/></g>
+              <g class="cab-t-top"><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/><rect x="133.5" y="57.5" width="9" height="9"/></g>
+              <g class="cab-t-stem"><rect x="121.5" y="69.5" width="9" height="9"/></g>
+              <rect class="cab-refresh" x="72" y="56" width="96" height="96"/>
             </g>
             <g id="hubCab" class="cab">
               <path class="cab-line" pathLength="1" d="M48 4H192V166L204 196V236H36V196L48 166Z" stroke-linejoin="round"/>
               <path class="cab-line" pathLength="1" d="M48 42H192"/>
               <path class="cab-line" pathLength="1" d="M48 166H192M36 196H204"/>
               <rect class="cab-line" pathLength="1" x="62" y="47" width="116" height="114"/>
-              <path class="cab-line" pathLength="1" d="M120 12 131 34H109Z" stroke-linejoin="round"/>
-              <circle class="cab-line" pathLength="1" cx="120" cy="27.2" r="6.8"/>
+              <!-- the Boredism mark on the marquee (the large mark at 1/8 size) -->
+              <rect class="cab-line cab-logo" pathLength="1" x="105.1" y="8.1" width="29.8" height="29.8"/>
+              <path class="cab-line cab-logo" pathLength="1" d="M120 8.1 134.9 37.9H105.1Z" stroke-linejoin="round"/>
+              <circle class="cab-line cab-logo" pathLength="1" cx="120" cy="28.69" r="9.21"/>
+              <path class="cab-line cab-logo" pathLength="1" d="M120 19.48c-3.73 2.98-3.73 15.43 0 18.42M120 19.48c3.73 2.98 3.73 15.43 0 18.42M110.79 28.69h18.42"/>
               <ellipse class="cab-line" pathLength="1" cx="88" cy="186" rx="9" ry="3"/>
               <path class="cab-line" pathLength="1" d="M88 186V176"/>
               <circle class="cab-fill" cx="88" cy="172" r="4.5"/>
@@ -3275,7 +3309,7 @@ body::after {
  *   - rotation with wall kicks (the standard kick tables)
  *   - ghost piece, hold (once per piece), three pieces of preview
  *   - half a second to slide a piece once it lands (up to 15 moves)
- *   - level up every 10 lines; each level falls faster
+ *   - level up every 7 lines; each level moves 1.5 levels along the standard speed curve
  *   - 100 / 300 / 500 / 800 points x level for 1 to 4 lines, a bonus
  *     for clearing lines on back-to-back drops (combos), 1.5x for back-to-back
  *     4-line clears, 1 point a row for soft drops and 2 for hard drops
@@ -3343,10 +3377,12 @@ body::after {
     }
   });
 
-  // Seconds per row at a level (the standard curve), in ms.
+  // Seconds per row, in ms. The standard curve, but each Tetrism level
+  // moves a level and a half along it, so the game speeds up faster.
+  var LINES_PER_LEVEL = 7;
   function gravityMs(level) {
-    var l = Math.min(level, 20) - 1;
-    return Math.pow(0.8 - l * 0.007, l) * 1000;
+    var l = Math.min(1 + (level - 1) * 1.5, 20) - 1;
+    return Math.max(16, Math.pow(0.8 - l * 0.007, l) * 1000);
   }
 
   function Engine(opts) {
@@ -3359,6 +3395,7 @@ body::after {
   Engine.HIDDEN = HIDDEN;
   Engine.ROT = ROT;
   Engine.gravityMs = gravityMs;
+  Engine.LINES_PER_LEVEL = LINES_PER_LEVEL;
 
   Engine.prototype.reset = function () {
     this.board = [];
@@ -3548,7 +3585,7 @@ body::after {
       this.combo++;
       if (this.combo > 0) pts += 50 * this.combo * lvl;
       this.lines += n;
-      this.level = 1 + Math.floor(this.lines / 10);
+      this.level = 1 + Math.floor(this.lines / LINES_PER_LEVEL);
     } else {
       this.combo = -1;
     }
@@ -3560,61 +3597,12 @@ body::after {
   var DAS_MS = 170, ARR_MS = 50, CLEAR_MS = 300;
 
   // The seven pieces, told apart in black and white by their texture.
-  function drawBlock(g, t, x, y, s, ink, paper) {
+  // Every block is the same solid square of ink, inset a little so the
+  // pieces read as blocks.
+  function drawBlock(g, t, x, y, s, ink) {
     var gap = Math.max(1, Math.round(s / 14));
-    var a = x + gap, b = y + gap, w = s - 2 * gap;
     g.fillStyle = ink;
-    var k;
-    switch (t) {
-      case "I": // solid
-        g.fillRect(a, b, w, w);
-        break;
-      case "O": // ink with a paper window
-        g.fillRect(a, b, w, w);
-        g.fillStyle = paper;
-        k = Math.round(w * 0.3);
-        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
-        break;
-      case "T": // frame around a dot screen
-        g.fillRect(a, b, w, w);
-        k = Math.max(2, Math.round(w * 0.16));
-        g.fillStyle = paper;
-        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
-        g.fillStyle = ink;
-        var step = Math.max(3, Math.round(w / 6));
-        for (var yy0 = b + k + step / 2; yy0 < b + w - k; yy0 += step)
-          for (var xx0 = a + k + step / 2; xx0 < a + w - k; xx0 += step) g.fillRect(xx0 - 0.75, yy0 - 0.75, 1.5, 1.5);
-        break;
-      case "S": // diagonal hatching
-        g.save();
-        g.beginPath(); g.rect(a, b, w, w); g.clip();
-        g.fillRect(a, b, w, w);
-        g.strokeStyle = paper;
-        g.lineWidth = Math.max(1, w / 9);
-        for (var d = -w; d < w * 2; d += w / 3.2) { g.beginPath(); g.moveTo(a + d, b + w); g.lineTo(a + d + w, b); g.stroke(); }
-        g.restore();
-        break;
-      case "Z": // ink with a paper dot
-        g.fillRect(a, b, w, w);
-        g.fillStyle = paper;
-        g.beginPath(); g.arc(a + w / 2, b + w / 2, w * 0.18, 0, Math.PI * 2); g.fill();
-        break;
-      case "J": // a square in a square
-        g.fillRect(a, b, w, w);
-        k = Math.max(2, Math.round(w * 0.14));
-        g.fillStyle = paper;
-        g.fillRect(a + k, b + k, w - 2 * k, w - 2 * k);
-        g.fillStyle = ink;
-        var k2 = Math.round(w * 0.32);
-        g.fillRect(a + k2, b + k2, w - 2 * k2, w - 2 * k2);
-        break;
-      case "L": // stripes across
-        g.fillRect(a, b, w, w);
-        g.fillStyle = paper;
-        var sh = Math.max(1, Math.round(w / 9));
-        for (var yy = b + Math.round(w / 4); yy < b + w - sh; yy += Math.round(w / 4)) g.fillRect(a, yy - sh / 2, w, sh);
-        break;
-    }
+    g.fillRect(x + gap, y + gap, s - 2 * gap, s - 2 * gap);
   }
 
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
@@ -4008,7 +3996,7 @@ body::after {
 /* Mineism: find the mines, printed on e-paper.
  *
  * The board is the medium size people know from the search-page game:
- * 18 x 14 with 40 mines. The first dig is always safe and always opens an
+ * 18 x 14 with 52 mines (the expert density, about one square in five). The first dig is always safe and always opens an
  * area (no mines in the 3 x 3 around it). Dig a square; a number says how
  * many of the eight squares around it hide a mine. Flag the mines you've
  * worked out (right-click, long-press, or the Flag switch). Click a number
@@ -4021,7 +4009,7 @@ body::after {
   "use strict";
 
   var HIDDEN = 0, OPEN = 1, FLAG = 2;
-  var MEDIUM = { cols: 18, rows: 14, mines: 40 };
+  var MEDIUM = { cols: 18, rows: 14, mines: 52 };
 
   function Board(cols, rows, mines, random) {
     this.cols = cols;
@@ -4163,20 +4151,6 @@ body::after {
     var hover = -1, cursor = -1, keyed = false; // keyed: the square outline shows only once keys are used
     var flagMode = false;
     var press = null;
-    var dotPattern = null;
-    // Covered squares are printed grey the e-paper way: a fine dot screen.
-    function dots(g) {
-      if (dotPattern) return dotPattern;
-      var dpr = root.devicePixelRatio || 1, n = Math.round(4 * dpr);
-      var c = document.createElement("canvas");
-      c.width = c.height = n;
-      var x = c.getContext("2d");
-      x.fillStyle = colors.dots;
-      x.beginPath(); x.arc(n / 4, n / 4, 0.85 * dpr, 0, Math.PI * 2); x.arc(n * 3 / 4, n * 3 / 4, 0.85 * dpr, 0, Math.PI * 2); x.fill();
-      dotPattern = g.createPattern(c, "repeat");
-      if (dotPattern.setTransform && root.DOMMatrix) dotPattern.setTransform(new DOMMatrix().scale(1 / dpr));
-      return dotPattern;
-    }
 
     var wrap = el("div", "mine");
     var bar = el("div", "mine-bar");
@@ -4205,7 +4179,7 @@ body::after {
     var field = el("div", "mine-field");
     var canvas = el("canvas", "mine-canvas");
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "Mineism board, 18 by 14, 40 mines. Arrow keys move, Space digs, F flags.");
+    canvas.setAttribute("aria-label", "Mineism board, 18 by 14, 52 mines. Arrow keys move, Space digs, F flags.");
     field.appendChild(canvas);
     var note = el("div", "mine-note");
     note.setAttribute("aria-live", "polite");
@@ -4224,8 +4198,7 @@ body::after {
     container.appendChild(wrap);
 
     function readColors() {
-      colors = { ink: css("--fg"), paper: css("--bg"), wash: css("--wash"), hi: css("--hi"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), land: css("--globe-land"), flash: css("--flash-bg"), dots: css("--globe-dots") };
-      dotPattern = null;
+      colors = { ink: css("--fg"), paper: css("--bg"), wash: css("--wash"), hi: css("--hi"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), land: css("--globe-land"), flash: css("--flash-bg"), a: css("--mine-a"), b: css("--mine-b"), hover: css("--mine-hover") };
     }
 
     function size() {
@@ -4285,18 +4258,20 @@ body::after {
         var i = board.index(x, y), px = (tall ? y : x) * cell, py = (tall ? x : y) * cell, odd = (x + y) % 2;
         var st = board.state[i];
         if (st === OPEN) {
-          // dug squares: paper, in a faint checker
-          g.fillStyle = odd ? colors.land : colors.paper;
+          // dug squares: plain paper, flat, with a fine line between them
+          g.fillStyle = colors.paper;
           g.fillRect(px, py, cell, cell);
+          g.fillStyle = colors.rule;
+          g.fillRect(px + cell - 1, py, 1, cell);
+          g.fillRect(px, py + cell - 1, cell, 1);
           if (board.adj[i]) {
             g.fillStyle = colors.ink;
             g.fillText(String(board.adj[i]), px + cell / 2, py + cell / 2 + 1);
           }
         } else {
-          // covered squares: a dot screen over grey, in a checker; lighter under the pointer
-          g.fillStyle = odd ? colors.hi : colors.wash;
+          // covered squares: a solid two-tone checker (no texture); lighter under the pointer
+          g.fillStyle = i === hover && !over ? colors.hover : odd ? colors.b : colors.a;
           g.fillRect(px, py, cell, cell);
-          if (!(i === hover && !over)) { g.fillStyle = dots(g); g.fillRect(px, py, cell, cell); }
           if (board.status === "lost" && board.mine[i] && st !== FLAG) {
             if (i === board.exploded) { g.fillStyle = colors.ink; g.fillRect(px, py, cell, cell); drawMine(g, px, py, cell, colors.paper, colors.ink); }
             else drawMine(g, px, py, cell, colors.ink, colors.paper);
@@ -4787,11 +4762,11 @@ body::after {
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism"], art: "cabinet" },
   };
   var GAMES = {
-    globeism: { name: "Globeism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
-    americanism: { name: "Americanism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
-    tetrism: { name: "Tetrism", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : "Falling blocks"; },
+    globeism: { name: "Globeism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
+    americanism: { name: "Americanism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
+    tetrism: { name: "Tetrism", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
-    mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : "18 \u00d7 14, 40 mines"; },
+    mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },
       open: function (from, kbd) { showArcade("mineism", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
@@ -4799,14 +4774,9 @@ body::after {
 
   function nameOf(id) { return (SHELVES[id] || GAMES[id]).name; }
   function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
-  function countGames(id) {
-    if (GAMES[id]) return 1;
-    return SHELVES[id].items.reduce(function (n, x) { return n + countGames(x); }, 0);
-  }
   function metaOf(id) {
     if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
-    var n = countGames(id);
-    return n + (n === 1 ? " game" : " games");
+    return ""; // rows stay blank unless there's a personal best (Oliver)
   }
 
   // Stop whatever game was going (a trip home from mid-game ends it).
@@ -4944,8 +4914,8 @@ body::after {
   // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
   // time it's opened, and keeps it, so a game left half-way is still there.
   var ARCADE = {
-    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Each level falls a little faster.", ctl: null },
-    mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 40 mines. The first square you dig is always safe.", ctl: null },
+    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Every 7 lines is a new level, and each one falls much faster.", ctl: null },
+    mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 52 mines. The first square you dig is always safe.", ctl: null },
   };
   function arcadeCtl(id) {
     var a = ARCADE[id];

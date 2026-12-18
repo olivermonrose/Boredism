@@ -29,6 +29,9 @@
   --wash: #e1dfd8;
   --flash-bg: #cfcdc5;
   --hi: #d2d0c8;
+  --mine-a: #cbc9c1; /* Mineism: covered squares, a checker */
+  --mine-b: #bfbdb5;
+  --mine-hover: #d9d7cf;
   --low: #b8322b;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .09 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-opacity: .32;
@@ -73,6 +76,9 @@
   --wash: #31312f;
   --flash-bg: #4d4c48;
   --hi: #4f4e4a;
+  --mine-a: #5e5d59;
+  --mine-b: #52514d;
+  --mine-hover: #6b6a66;
   --low: #ff7a70;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .94 0 0 0 0 .9 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --grain-opacity: .2;
@@ -720,12 +726,41 @@ body::after {
 .hub-mark .cab-fill { fill: var(--fg); stroke: none; }
 .hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
 .hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
-.hub-mark .cab-fall { transform-box: view-box; animation: cab-fall 3s infinite; }
-@keyframes cab-fall {
-  0% { transform: translateY(0); animation-timing-function: steps(5, end); }
-  70%, 100% { transform: translateY(60px); }
+.hub-mark .cab-logo { stroke-width: 1.1; }
+.hub-mark .cab-screen .cab-refresh { opacity: 0; }
+/* One 4.8 s loop, every change a hard step like an e-paper screen. */
+.hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above, .hub-mark .cab-refresh {
+  transform-box: view-box; animation: 4.8s step-end infinite;
 }
-@media (prefers-reduced-motion: reduce) { .hub-mark .cab-fall { animation: none; transform: translateY(60px); } }
+.hub-mark .cab-t-top { animation-name: cab-t-top; }
+.hub-mark .cab-t-stem { animation-name: cab-t-stem; }
+.hub-mark .cab-row { animation-name: cab-row; }
+.hub-mark .cab-above { animation-name: cab-above; }
+.hub-mark .cab-refresh { animation-name: cab-refresh; }
+@keyframes cab-t-top {
+  0% { transform: translateY(0); } 12% { transform: translateY(12px); } 18% { transform: translateY(24px); }
+  24% { transform: translateY(36px); } 30% { transform: translateY(48px); } 36% { transform: translateY(60px); }
+  42% { transform: translateY(72px); } 62% { transform: translateY(84px); } 90%, 100% { transform: translateY(0); }
+}
+@keyframes cab-t-stem {
+  0% { transform: translateY(0); opacity: 1; } 12% { transform: translateY(12px); } 18% { transform: translateY(24px); }
+  24% { transform: translateY(36px); } 30% { transform: translateY(48px); } 36% { transform: translateY(60px); }
+  42% { transform: translateY(72px); opacity: 1; } 47% { opacity: 0; } 52% { opacity: 1; } 57% { opacity: 0; }
+  90%, 100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes cab-row {
+  0%, 42% { opacity: 1; } 47% { opacity: 0; } 52% { opacity: 1; } 57% { opacity: 0; } 90%, 100% { opacity: 1; }
+}
+@keyframes cab-above {
+  0% { transform: translateY(0); } 62% { transform: translateY(12px); } 90%, 100% { transform: translateY(0); }
+}
+@keyframes cab-refresh {
+  0% { opacity: 0; } 87% { opacity: 1; } 92%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above, .hub-mark .cab-refresh { animation: none; }
+  .hub-mark .cab-t-top, .hub-mark .cab-t-stem { transform: translateY(72px); }
+}
 
 /* the screen growing into a game's board */
 .screen-grow { position: fixed; z-index: 30; pointer-events: none; border: 1.6px solid var(--fg); }

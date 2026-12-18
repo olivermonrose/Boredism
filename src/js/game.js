@@ -317,11 +317,11 @@
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism"], art: "cabinet" },
   };
   var GAMES = {
-    globeism: { name: "Globeism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
-    americanism: { name: "Americanism.", parent: "geographism", meta: "3 modes", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
-    tetrism: { name: "Tetrism", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : "Falling blocks"; },
+    globeism: { name: "Globeism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
+    americanism: { name: "Americanism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
+    tetrism: { name: "Tetrism", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
-    mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : "18 \u00d7 14, 40 mines"; },
+    mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },
       open: function (from, kbd) { showArcade("mineism", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
@@ -329,14 +329,9 @@
 
   function nameOf(id) { return (SHELVES[id] || GAMES[id]).name; }
   function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
-  function countGames(id) {
-    if (GAMES[id]) return 1;
-    return SHELVES[id].items.reduce(function (n, x) { return n + countGames(x); }, 0);
-  }
   function metaOf(id) {
     if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
-    var n = countGames(id);
-    return n + (n === 1 ? " game" : " games");
+    return ""; // rows stay blank unless there's a personal best (Oliver)
   }
 
   // Stop whatever game was going (a trip home from mid-game ends it).
@@ -474,8 +469,8 @@
   // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
   // time it's opened, and keeps it, so a game left half-way is still there.
   var ARCADE = {
-    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Each level falls a little faster.", ctl: null },
-    mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 40 mines. The first square you dig is always safe.", ctl: null },
+    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Every 7 lines is a new level, and each one falls much faster.", ctl: null },
+    mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 52 mines. The first square you dig is always safe.", ctl: null },
   };
   function arcadeCtl(id) {
     var a = ARCADE[id];

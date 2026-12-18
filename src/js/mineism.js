@@ -1,7 +1,7 @@
 /* Mineism: find the mines, printed on e-paper.
  *
  * The board is the medium size people know from the search-page game:
- * 18 x 14 with 40 mines. The first dig is always safe and always opens an
+ * 18 x 14 with 52 mines (the expert density, about one square in five). The first dig is always safe and always opens an
  * area (no mines in the 3 x 3 around it). Dig a square; a number says how
  * many of the eight squares around it hide a mine. Flag the mines you've
  * worked out (right-click, long-press, or the Flag switch). Click a number
@@ -14,7 +14,7 @@
   "use strict";
 
   var HIDDEN = 0, OPEN = 1, FLAG = 2;
-  var MEDIUM = { cols: 18, rows: 14, mines: 40 };
+  var MEDIUM = { cols: 18, rows: 14, mines: 52 };
 
   function Board(cols, rows, mines, random) {
     this.cols = cols;
@@ -156,20 +156,6 @@
     var hover = -1, cursor = -1, keyed = false; // keyed: the square outline shows only once keys are used
     var flagMode = false;
     var press = null;
-    var dotPattern = null;
-    // Covered squares are printed grey the e-paper way: a fine dot screen.
-    function dots(g) {
-      if (dotPattern) return dotPattern;
-      var dpr = root.devicePixelRatio || 1, n = Math.round(4 * dpr);
-      var c = document.createElement("canvas");
-      c.width = c.height = n;
-      var x = c.getContext("2d");
-      x.fillStyle = colors.dots;
-      x.beginPath(); x.arc(n / 4, n / 4, 0.85 * dpr, 0, Math.PI * 2); x.arc(n * 3 / 4, n * 3 / 4, 0.85 * dpr, 0, Math.PI * 2); x.fill();
-      dotPattern = g.createPattern(c, "repeat");
-      if (dotPattern.setTransform && root.DOMMatrix) dotPattern.setTransform(new DOMMatrix().scale(1 / dpr));
-      return dotPattern;
-    }
 
     var wrap = el("div", "mine");
     var bar = el("div", "mine-bar");
@@ -198,7 +184,7 @@
     var field = el("div", "mine-field");
     var canvas = el("canvas", "mine-canvas");
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "Mineism board, 18 by 14, 40 mines. Arrow keys move, Space digs, F flags.");
+    canvas.setAttribute("aria-label", "Mineism board, 18 by 14, 52 mines. Arrow keys move, Space digs, F flags.");
     field.appendChild(canvas);
     var note = el("div", "mine-note");
     note.setAttribute("aria-live", "polite");
@@ -217,8 +203,7 @@
     container.appendChild(wrap);
 
     function readColors() {
-      colors = { ink: css("--fg"), paper: css("--bg"), wash: css("--wash"), hi: css("--hi"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), land: css("--globe-land"), flash: css("--flash-bg"), dots: css("--globe-dots") };
-      dotPattern = null;
+      colors = { ink: css("--fg"), paper: css("--bg"), wash: css("--wash"), hi: css("--hi"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), land: css("--globe-land"), flash: css("--flash-bg"), a: css("--mine-a"), b: css("--mine-b"), hover: css("--mine-hover") };
     }
 
     function size() {
@@ -278,18 +263,20 @@
         var i = board.index(x, y), px = (tall ? y : x) * cell, py = (tall ? x : y) * cell, odd = (x + y) % 2;
         var st = board.state[i];
         if (st === OPEN) {
-          // dug squares: paper, in a faint checker
-          g.fillStyle = odd ? colors.land : colors.paper;
+          // dug squares: plain paper, flat, with a fine line between them
+          g.fillStyle = colors.paper;
           g.fillRect(px, py, cell, cell);
+          g.fillStyle = colors.rule;
+          g.fillRect(px + cell - 1, py, 1, cell);
+          g.fillRect(px, py + cell - 1, cell, 1);
           if (board.adj[i]) {
             g.fillStyle = colors.ink;
             g.fillText(String(board.adj[i]), px + cell / 2, py + cell / 2 + 1);
           }
         } else {
-          // covered squares: a dot screen over grey, in a checker; lighter under the pointer
-          g.fillStyle = odd ? colors.hi : colors.wash;
+          // covered squares: a solid two-tone checker (no texture); lighter under the pointer
+          g.fillStyle = i === hover && !over ? colors.hover : odd ? colors.b : colors.a;
           g.fillRect(px, py, cell, cell);
-          if (!(i === hover && !over)) { g.fillStyle = dots(g); g.fillRect(px, py, cell, cell); }
           if (board.status === "lost" && board.mine[i] && st !== FLAG) {
             if (i === board.exploded) { g.fillStyle = colors.ink; g.fillRect(px, py, cell, cell); drawMine(g, px, py, cell, colors.paper, colors.ink); }
             else drawMine(g, px, py, cell, colors.ink, colors.paper);

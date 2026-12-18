@@ -172,7 +172,7 @@ const hubState = () => page.evaluate(() => ({
 }));
 let hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
-check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|2 games,Gameism.|2 games", "home lists Geographism. and Gameism. with their game counts " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|,Gameism.|", "home lists Geographism. and Gameism., with nothing beside them " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
 const artState = () => page.evaluate(() => {
@@ -199,7 +199,7 @@ let art = await artState();
 check(eases.some((e) => /^steps\(4(, end)?\)$/.test(e)), "the new screen develops in e-paper steps, not a smooth fade " + JSON.stringify(eases));
 check(art.layer && art.mark && !art.map, "the circle in the mark grows into the map while the rest of the mark steps away " + JSON.stringify(art));
 hs = await hubState();
-check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globeism.|3 modes,Americanism.|3 modes" && hs.title === "Geographism. | Boredism", "Geographism. lists Globeism. and Americanism. " + JSON.stringify(hs));
+check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globeism.|,Americanism.|" && hs.title === "Geographism. | Boredism", "Geographism. lists Globeism. and Americanism. " + JSON.stringify(hs));
 check(morphed === 1, "the name you picked grows into the heading");
 await sleep(1000);
 art = await artState();
@@ -1276,12 +1276,25 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 2 && hs.rows[0].startsWith("Tetrism|") && hs.rows[1].startsWith("Mineism|") && hs.title === "Gameism. | Boredism", "Gameism. lists Tetrism and Mineism " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 2 && hs.rows.join() === "Tetrism|,Mineism|" && hs.title === "Gameism. | Boredism", "Gameism. lists Tetrism and Mineism " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
 });
 check(cabMid.art === "cabinet" && cabMid.anims > 0 && cab.art === "cabinet" && cab.sqW < 240 && cab.screen === "1" && cab.cab === "1" && cab.tri === "none", "the logo's square shrinks into the screen of an arcade cabinet " + JSON.stringify([cabMid, cab]));
+{
+  // the screen's loop: the T drops into the gap, the full row clears, then it starts again
+  const at = (t) => page.evaluate((t) => {
+    document.getAnimations().filter((a) => a.animationName && a.animationName.startsWith("cab-")).forEach((a) => { a.pause(); a.currentTime = t; });
+    const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round(r.top); };
+    return { stem: box(".cab-t-stem rect"), row: box(".cab-row rect"), rowOn: getComputedStyle(document.querySelector(".cab-row")).opacity, above: box(".cab-above rect") };
+  }, t);
+  const s0 = await at(0), s1 = await at(2080), s2 = await at(3300), s3 = await at(4700);
+  check(s1.stem === s1.row && s1.rowOn === "1" && s2.rowOn === "0" && s2.above > s0.above && s3.stem === s0.stem && s3.rowOn === "1" && s3.above === s0.above, "the cabinet's T drops into the gap, the row clears, and the loop starts over " + JSON.stringify([s0, s1, s2, s3]));
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.play()));
+  const logo = await page.evaluate(() => document.querySelectorAll("#hubCab .cab-logo").length);
+  check(logo === 4, "the cabinet's marquee carries the whole Boredism mark");
+}
 await page.screenshot({ path: SHOTS + "40-gameism.png" });
 
 // Tetrism
@@ -1331,7 +1344,7 @@ check(hs.place === "gameism" && /^Tetrism\|Best \d/.test(hs.rows[0]), "back on G
 await page.click('#hubList .card[data-to="mineism"]');
 await sleep(900);
 let mi = await page.evaluate(() => ({ place: window.Boredism.place, title: document.getElementById("arcadeTitle").textContent, panel: !document.getElementById("mineismPanel").hidden, b: window.Boredism.mineism.board }));
-check(mi.place === "mineism" && mi.title === "Mineism" && mi.panel && mi.b.cols === 18 && mi.b.rows === 14 && mi.b.mines === 40, "Mineism opens an 18 by 14 board with 40 mines " + JSON.stringify({ ...mi, b: undefined }));
+check(mi.place === "mineism" && mi.title === "Mineism" && mi.panel && mi.b.cols === 18 && mi.b.rows === 14 && mi.b.mines === 52, "Mineism opens an 18 by 14 board with 52 mines " + JSON.stringify({ ...mi, b: undefined }));
 let c = await page.evaluate(() => window.Boredism.mineism.cellCentre(8 + 18 * 6));
 await page.mouse.click(c.x, c.y);
 await sleep(50);

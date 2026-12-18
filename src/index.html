@@ -57,25 +57,24 @@
                  cabinet, which draws itself in around it (js/game.js) -->
             <g id="hubScreen" class="cab cab-screen">
               <rect class="cab-dots" x="72" y="56" width="96" height="96"/>
-              <g class="cab-stack">
-                <rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/>
-                <rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/>
-                <rect x="157.5" y="141.5" width="9" height="9"/>
-                <rect x="73.5" y="129.5" width="9" height="9"/><rect x="85.5" y="129.5" width="9" height="9"/><rect x="145.5" y="129.5" width="9" height="9"/>
-                <rect x="157.5" y="129.5" width="9" height="9"/><rect x="73.5" y="117.5" width="9" height="9"/>
-              </g>
-              <g class="cab-fall">
-                <rect x="97.5" y="57.5" width="9" height="9"/><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/>
-                <rect x="109.5" y="69.5" width="9" height="9"/>
-              </g>
+              <!-- a T drops into the gap, the full row blinks and clears,
+                   then the screen refreshes, e-paper style, and it starts again -->
+              <g class="cab-row"><rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/><rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/><rect x="157.5" y="141.5" width="9" height="9"/></g>
+              <g class="cab-above"><rect x="73.5" y="129.5" width="9" height="9"/><rect x="85.5" y="129.5" width="9" height="9"/><rect x="145.5" y="129.5" width="9" height="9"/><rect x="157.5" y="129.5" width="9" height="9"/><rect x="73.5" y="117.5" width="9" height="9"/></g>
+              <g class="cab-t-top"><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/><rect x="133.5" y="57.5" width="9" height="9"/></g>
+              <g class="cab-t-stem"><rect x="121.5" y="69.5" width="9" height="9"/></g>
+              <rect class="cab-refresh" x="72" y="56" width="96" height="96"/>
             </g>
             <g id="hubCab" class="cab">
               <path class="cab-line" pathLength="1" d="M48 4H192V166L204 196V236H36V196L48 166Z" stroke-linejoin="round"/>
               <path class="cab-line" pathLength="1" d="M48 42H192"/>
               <path class="cab-line" pathLength="1" d="M48 166H192M36 196H204"/>
               <rect class="cab-line" pathLength="1" x="62" y="47" width="116" height="114"/>
-              <path class="cab-line" pathLength="1" d="M120 12 131 34H109Z" stroke-linejoin="round"/>
-              <circle class="cab-line" pathLength="1" cx="120" cy="27.2" r="6.8"/>
+              <!-- the Boredism mark on the marquee (the large mark at 1/8 size) -->
+              <rect class="cab-line cab-logo" pathLength="1" x="105.1" y="8.1" width="29.8" height="29.8"/>
+              <path class="cab-line cab-logo" pathLength="1" d="M120 8.1 134.9 37.9H105.1Z" stroke-linejoin="round"/>
+              <circle class="cab-line cab-logo" pathLength="1" cx="120" cy="28.69" r="9.21"/>
+              <path class="cab-line cab-logo" pathLength="1" d="M120 19.48c-3.73 2.98-3.73 15.43 0 18.42M120 19.48c3.73 2.98 3.73 15.43 0 18.42M110.79 28.69h18.42"/>
               <ellipse class="cab-line" pathLength="1" cx="88" cy="186" rx="9" ry="3"/>
               <path class="cab-line" pathLength="1" d="M88 186V176"/>
               <circle class="cab-fill" cx="88" cy="172" r="4.5"/>

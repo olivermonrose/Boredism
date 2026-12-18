@@ -63,12 +63,13 @@ test("Tetrism clears full rows and scores 100/300/500/800 times the level", () =
   assert.ok(!e.board[Engine.ROWS - 1].some(Boolean), "the well is empty again");
 });
 
-test("Tetrism levels up every 10 lines and falls faster", () => {
+test("Tetrism levels up every 7 lines and each level falls a lot faster", () => {
   const e = new Engine({ random: seeded(9) });
-  e.lines = 9;
+  e.lines = 6;
   e.score_(1);
   assert.equal(e.level, 2);
-  assert.ok(Engine.gravityMs(1) === 1000 && Engine.gravityMs(2) < 800 && Engine.gravityMs(10) < 100);
+  assert.ok(Engine.gravityMs(1) === 1000 && Engine.gravityMs(2) < 720 && Engine.gravityMs(3) < 500 && Engine.gravityMs(7) < 70);
+  for (let l = 1; l < 20; l++) assert.ok(Engine.gravityMs(l + 1) <= Engine.gravityMs(l));
 });
 
 test("Tetrism hold swaps once per piece", () => {
@@ -91,12 +92,13 @@ test("Tetrism ends when a new piece has no room", () => {
   assert.ok(e.over);
 });
 
-test("Mineism medium is 18 x 14 with 40 mines, and the first dig opens an area", () => {
+test("Mineism is 18 x 14 with 52 mines, and the first dig opens an area", () => {
+  assert.deepEqual(Board.MEDIUM, { cols: 18, rows: 14, mines: 52 });
   for (let s = 1; s <= 30; s++) {
-    const b = new Board(18, 14, 40, seeded(s));
+    const b = new Board(18, 14, 52, seeded(s));
     const first = b.index(9, 7);
     const opened = b.dig(first);
-    assert.equal(b.mine.filter(Boolean).length, 40);
+    assert.equal(b.mine.filter(Boolean).length, 52);
     assert.ok(!b.mine[first] && b.around(first).every((i) => !b.mine[i]), "nothing around the first dig");
     assert.equal(b.adj[first], 0);
     assert.ok(opened.length >= 9, "an area opens");
