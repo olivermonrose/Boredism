@@ -68,7 +68,7 @@ test("Tetrism levels up every 7 lines and each level falls a lot faster", () => 
   e.lines = 6;
   e.score_(1);
   assert.equal(e.level, 2);
-  assert.ok(Engine.gravityMs(1) === 1000 && Engine.gravityMs(2) < 720 && Engine.gravityMs(3) < 500 && Engine.gravityMs(7) < 70);
+  assert.ok(Engine.gravityMs(1) === 1000 && Engine.gravityMs(2) < 720 && Engine.gravityMs(3) < 500 && Engine.gravityMs(6) / Engine.gravityMs(5) > 0.7 && Engine.gravityMs(9) < 70);
   for (let l = 1; l < 20; l++) assert.ok(Engine.gravityMs(l + 1) <= Engine.gravityMs(l));
 });
 

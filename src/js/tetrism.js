@@ -7,7 +7,8 @@
  *   - rotation with wall kicks (the standard kick tables)
  *   - ghost piece, hold (once per piece), three pieces of preview
  *   - half a second to slide a piece once it lands (up to 15 moves)
- *   - level up every 7 lines; each level moves 1.5 levels along the standard speed curve
+ *   - level up every 7 lines; each level moves 1.5 levels along the standard
+ *     speed curve up to level 5, then 0.75
  *   - 100 / 300 / 500 / 800 points x level for 1 to 4 lines, a bonus
  *     for clearing lines on back-to-back drops (combos), 1.5x for back-to-back
  *     4-line clears, 1 point a row for soft drops and 2 for hard drops
@@ -75,11 +76,14 @@
     }
   });
 
-  // Seconds per row, in ms. The standard curve, but each Tetrism level
-  // moves a level and a half along it, so the game speeds up faster.
+  // Seconds per row, in ms. The standard curve, but each Tetrism level up
+  // to 5 moves a level and a half along it, so the game speeds up quickly;
+  // from 6 on each level moves three quarters of a level, so it keeps
+  // getting faster without jumping out of reach.
   var LINES_PER_LEVEL = 7;
   function gravityMs(level) {
-    var l = Math.min(1 + (level - 1) * 1.5, 20) - 1;
+    var g = level <= 5 ? 1 + (level - 1) * 1.5 : 7 + (level - 5) * 0.75;
+    var l = Math.min(g, 20) - 1;
     return Math.max(16, Math.pow(0.8 - l * 0.007, l) * 1000);
   }
 
