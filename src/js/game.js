@@ -295,6 +295,9 @@
   // a trip to the menu used to leave it disabled for every later game).
   function setStatus(status) {
     game.status = status;
+    // phones: while a globe game is on, the screen becomes a compact bar
+    // (score, timer, answer box) over a globe that fills the rest (css)
+    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click"));
     els.answer.disabled = status === "paused";
     els.answer.readOnly = false;
     if (caret) caret.update();
@@ -609,6 +612,20 @@
     worldMap.render(f.ctx, { cx: f.w / 2, cy: f.h / 2, r: f.w / 2 - MAP_OUTLINE / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, outline: MAP_OUTLINE }, f.dpr);
   }
   root.addEventListener("resize", drawHubMap);
+
+  // The part of the page not under the on-screen keyboard, for the phone
+  // layout above, so the answer box and the globe both stay in sight.
+  (function trackViewport() {
+    var vv = root.visualViewport;
+    if (!vv) return;
+    function set() {
+      document.documentElement.style.setProperty("--vv-h", vv.height + "px");
+      document.documentElement.style.setProperty("--vv-top", vv.offsetTop + "px");
+    }
+    vv.addEventListener("resize", set);
+    vv.addEventListener("scroll", set);
+    set();
+  })();
 
   // Each piece of art as a disc on screen, so one can turn into another.
   function centreOf(el) {

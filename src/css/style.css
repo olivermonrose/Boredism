@@ -808,9 +808,20 @@ body::after {
 .tet-pause[disabled] { opacity: .4; cursor: default; }
 .tet-pad { display: none; }
 @media (pointer: coarse), (max-width: 760px) {
-  .tet-pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .tet-pad-btn { border: 1px solid var(--fg); background: none; border-radius: 12px; padding: 14px 0; font-size: 20px; font-weight: 700; }
+  .tet-pad {
+    display: grid; grid-template-columns: repeat(3, 68px); grid-auto-rows: 54px; gap: 8px;
+    grid-template-areas: "hold rotate ." "left down right";
+    justify-content: center; margin-top: 14px;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .tet-pad-btn { border: 1.6px solid var(--fg); background: none; color: var(--fg); border-radius: 10px; padding: 0; font-size: 15px; font-weight: 700; display: grid; place-items: center; }
+  .tet-pad-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .tet-pad-btn:active { background: var(--fg); color: var(--bg); }
+  .tet-pad-hold { grid-area: hold; border-color: var(--rule); color: var(--muted); }
+  .tet-pad-rotate { grid-area: rotate; }
+  .tet-pad-left { grid-area: left; }
+  .tet-pad-down { grid-area: down; }
+  .tet-pad-right { grid-area: right; }
   .tet-keys { display: none; }
 }
 @media (max-width: 760px) {
@@ -842,3 +853,39 @@ body::after {
 }
 .mine-note-text { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .mine-help, .mine-best { margin: 0; color: var(--muted); font-size: 14px; text-align: center; max-width: 44em; }
+
+/* ---------- phones: Default and Location Mode while playing ----------
+   The game fills the visible screen (above the keyboard when it's open):
+   score and timer in a slim row, the answer box under them, and the globe
+   taking the rest. Desktop is unchanged. */
+@media (max-width: 760px) {
+  html:has(#game[data-play]) { overflow: hidden; }
+  #game[data-play] {
+    position: fixed; left: 0; right: 0;
+    top: var(--vv-top, 0px); height: var(--vv-h, 100dvh);
+    z-index: 40; background: var(--bg);
+    display: flex; flex-direction: column;
+    padding: 10px 16px 6px; box-sizing: border-box;
+  }
+  #game[data-play] .game-head, #game[data-play] .map-toggles { display: none; }
+  #game[data-play] .controls { flex-direction: column; gap: 4px; min-height: 0; margin: 0 0 6px; }
+  #game[data-play] .stats { order: -1; align-items: center; justify-content: space-between; gap: 10px; }
+  #game[data-play] .stat { flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; }
+  #game[data-play] .stat-value { font-size: 26px; order: 2; }
+  #game[data-play] .stat-label { display: none; }
+  #game[data-play] .timer-actions { order: 3; margin: 0; gap: 10px; font-size: 13px; }
+  #game[data-play] .pause-btn { margin: 0; width: 32px; height: 32px; }
+  #game[data-play] .answer-panel label { display: none; }
+  #game[data-play] #answer { font-size: 22px; padding: 4px 0 6px; }
+  #game[data-play] .hint { margin-top: 2px; min-height: 1.2em; font-size: 13px; }
+  #game[data-play] .board { flex: 1; min-height: 0; }
+  #game[data-play] .map-board { height: 100%; }
+  #game[data-play] .zoom-controls { gap: 6px; }
+  #game[data-play] .zoom-controls button { width: 32px; height: 32px; font-size: 16px; }
+}
+@media (max-width: 760px) {
+  /* phones: room for the board and its keys */
+  #arcade .game-head { margin-bottom: 14px; }
+  #arcade .game-head h1 { font-size: 30px; margin: 6px 0 0; }
+  #arcade .game-head p { display: none; }
+}

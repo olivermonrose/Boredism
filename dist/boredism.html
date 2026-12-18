@@ -817,9 +817,20 @@ body::after {
 .tet-pause[disabled] { opacity: .4; cursor: default; }
 .tet-pad { display: none; }
 @media (pointer: coarse), (max-width: 760px) {
-  .tet-pad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
-  .tet-pad-btn { border: 1px solid var(--fg); background: none; border-radius: 12px; padding: 14px 0; font-size: 20px; font-weight: 700; }
+  .tet-pad {
+    display: grid; grid-template-columns: repeat(3, 68px); grid-auto-rows: 54px; gap: 8px;
+    grid-template-areas: "hold rotate ." "left down right";
+    justify-content: center; margin-top: 14px;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .tet-pad-btn { border: 1.6px solid var(--fg); background: none; color: var(--fg); border-radius: 10px; padding: 0; font-size: 15px; font-weight: 700; display: grid; place-items: center; }
+  .tet-pad-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .tet-pad-btn:active { background: var(--fg); color: var(--bg); }
+  .tet-pad-hold { grid-area: hold; border-color: var(--rule); color: var(--muted); }
+  .tet-pad-rotate { grid-area: rotate; }
+  .tet-pad-left { grid-area: left; }
+  .tet-pad-down { grid-area: down; }
+  .tet-pad-right { grid-area: right; }
   .tet-keys { display: none; }
 }
 @media (max-width: 760px) {
@@ -851,6 +862,42 @@ body::after {
 }
 .mine-note-text { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
 .mine-help, .mine-best { margin: 0; color: var(--muted); font-size: 14px; text-align: center; max-width: 44em; }
+
+/* ---------- phones: Default and Location Mode while playing ----------
+   The game fills the visible screen (above the keyboard when it's open):
+   score and timer in a slim row, the answer box under them, and the globe
+   taking the rest. Desktop is unchanged. */
+@media (max-width: 760px) {
+  html:has(#game[data-play]) { overflow: hidden; }
+  #game[data-play] {
+    position: fixed; left: 0; right: 0;
+    top: var(--vv-top, 0px); height: var(--vv-h, 100dvh);
+    z-index: 40; background: var(--bg);
+    display: flex; flex-direction: column;
+    padding: 10px 16px 6px; box-sizing: border-box;
+  }
+  #game[data-play] .game-head, #game[data-play] .map-toggles { display: none; }
+  #game[data-play] .controls { flex-direction: column; gap: 4px; min-height: 0; margin: 0 0 6px; }
+  #game[data-play] .stats { order: -1; align-items: center; justify-content: space-between; gap: 10px; }
+  #game[data-play] .stat { flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; }
+  #game[data-play] .stat-value { font-size: 26px; order: 2; }
+  #game[data-play] .stat-label { display: none; }
+  #game[data-play] .timer-actions { order: 3; margin: 0; gap: 10px; font-size: 13px; }
+  #game[data-play] .pause-btn { margin: 0; width: 32px; height: 32px; }
+  #game[data-play] .answer-panel label { display: none; }
+  #game[data-play] #answer { font-size: 22px; padding: 4px 0 6px; }
+  #game[data-play] .hint { margin-top: 2px; min-height: 1.2em; font-size: 13px; }
+  #game[data-play] .board { flex: 1; min-height: 0; }
+  #game[data-play] .map-board { height: 100%; }
+  #game[data-play] .zoom-controls { gap: 6px; }
+  #game[data-play] .zoom-controls button { width: 32px; height: 32px; font-size: 16px; }
+}
+@media (max-width: 760px) {
+  /* phones: room for the board and its keys */
+  #arcade .game-head { margin-bottom: 14px; }
+  #arcade .game-head h1 { font-size: 30px; margin: 6px 0 0; }
+  #arcade .game-head p { display: none; }
+}
 </style>
 </head>
 <body>
@@ -3700,13 +3747,21 @@ body::after {
     wrap.appendChild(right);
     container.appendChild(wrap);
 
-    // touch: a row of buttons under the well
+    // touch: arrow keys laid out like a keyboard's (an upside-down T), with
+    // turn on the up key; tap down twice quickly to drop. Hold sits apart.
+    var ICONS = {
+      left: '<path d="M15 6 9 12l6 6"/>',
+      right: '<path d="M9 6l6 6-6 6"/>',
+      down: '<path d="M6 9l6 6 6-6"/>',
+      rotate: '<path d="M18.5 12a6.5 6.5 0 1 1-2.2-4.9"/><path d="M17.5 3.5v4h-4"/>',
+    };
     var pad = el("div", "tet-pad");
-    [["left", "\u2190", "Move left"], ["rotate", "\u21bb", "Turn"], ["right", "\u2192", "Move right"], ["down", "\u2193", "Drop faster"], ["drop", "\u2913", "Drop"], ["hold", "Hold", "Hold"]].forEach(function (b) {
-      var btn = el("button", "tet-pad-btn", b[1]);
+    [["hold", "Hold", "Hold"], ["rotate", "", "Turn"], ["left", "", "Move left"], ["down", "", "Drop faster (tap twice to drop)"], ["right", "", "Move right"]].forEach(function (b) {
+      var btn = el("button", "tet-pad-btn tet-pad-" + b[0], b[1]);
       btn.type = "button";
       btn.setAttribute("data-act", b[0]);
       btn.setAttribute("aria-label", b[2]);
+      if (ICONS[b[0]]) btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[b[0]] + "</svg>";
       pad.appendChild(btn);
     });
     container.appendChild(pad);
@@ -3722,7 +3777,7 @@ body::after {
       if (root.innerWidth < 760) {
         // phone: the well, with a narrow column of stats beside it and the touch buttons below
         byWidth = (container.clientWidth - 104) / 10;
-        avail = root.innerHeight - 330;
+        avail = root.innerHeight - 340;
       }
       cell = Math.max(14, Math.floor(Math.min(avail / 20, byWidth, 34)));
       fitCanvas(wellC, cell * COLS, cell * (ROWS - HIDDEN));
@@ -3953,12 +4008,18 @@ body::after {
     pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else pause(); });
     wellC.tabIndex = 0;
     // touch buttons: tap, and hold to repeat moves and soft drop
-    var padTimer = null;
+    var padTimer = null, lastDownTap = 0, DOUBLE_TAP_MS = 280;
     pad.addEventListener("pointerdown", function (e) {
       var b = e.target.closest(".tet-pad-btn");
       if (!b) return;
       e.preventDefault();
       var a = b.getAttribute("data-act");
+      if (a === "down") {
+        // a second tap on down soon after the first drops the piece
+        var now = performance.now();
+        if (now - lastDownTap < DOUBLE_TAP_MS) { lastDownTap = 0; act("drop"); return; }
+        lastDownTap = now;
+      }
       act(a);
       if (a === "left" || a === "right" || a === "down") {
         clearInterval(padTimer);
@@ -4740,6 +4801,9 @@ body::after {
   // a trip to the menu used to leave it disabled for every later game).
   function setStatus(status) {
     game.status = status;
+    // phones: while a globe game is on, the screen becomes a compact bar
+    // (score, timer, answer box) over a globe that fills the rest (css)
+    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click"));
     els.answer.disabled = status === "paused";
     els.answer.readOnly = false;
     if (caret) caret.update();
@@ -5054,6 +5118,20 @@ body::after {
     worldMap.render(f.ctx, { cx: f.w / 2, cy: f.h / 2, r: f.w / 2 - MAP_OUTLINE / 2, t: 0, lon: root.GeoWorldMap.FLAT_LON, lat: 90, outline: MAP_OUTLINE }, f.dpr);
   }
   root.addEventListener("resize", drawHubMap);
+
+  // The part of the page not under the on-screen keyboard, for the phone
+  // layout above, so the answer box and the globe both stay in sight.
+  (function trackViewport() {
+    var vv = root.visualViewport;
+    if (!vv) return;
+    function set() {
+      document.documentElement.style.setProperty("--vv-h", vv.height + "px");
+      document.documentElement.style.setProperty("--vv-top", vv.offsetTop + "px");
+    }
+    vv.addEventListener("resize", set);
+    vv.addEventListener("scroll", set);
+    set();
+  })();
 
   // Each piece of art as a disc on screen, so one can turn into another.
   function centreOf(el) {

@@ -1377,6 +1377,20 @@ await page.click('#hubList .card[data-to="gameism"]'); await sleep(1300);
 await page.click('#hubList .card[data-to="tetrism"]'); await sleep(900);
 const phone = await page.evaluate(() => { const w = document.querySelector(".tet-canvas").getBoundingClientRect(), n = document.querySelector(".tet-next").getBoundingClientRect(), p = document.querySelector(".tet-pad").getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth + 1, pad: getComputedStyle(document.querySelector(".tet-pad")).display, left: Math.round(w.left), right: Math.round(w.right), next: Math.round(n.left), nextW: Math.round(n.width), padBottom: Math.round(p.bottom) }; });
 check(!phone.over && phone.left >= 0 && phone.next > phone.right && phone.nextW > 0 && phone.pad !== "none" && phone.padBottom <= 844 + 60, "on a phone Tetrism fits the screen with the next pieces beside the well and touch buttons below " + JSON.stringify(phone));
+{
+  // the pad: an upside-down T of arrow keys with turn on top, Hold apart
+  const keys = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll(".tet-pad-btn")].map((b) => { const r = b.getBoundingClientRect(); return [b.getAttribute("data-act"), [Math.round(r.left), Math.round(r.top)]]; })));
+  check(keys.rotate[0] === keys.down[0] && keys.rotate[1] < keys.down[1] && keys.left[1] === keys.down[1] && keys.right[1] === keys.down[1] && keys.left[0] < keys.down[0] && keys.down[0] < keys.right[0] && !keys.drop, "Tetrism's touch keys sit like arrow keys, with turn on the up key " + JSON.stringify(keys));
+  await page.tap(".tet-overlay .play-btn, .tet-overlay button");
+  await sleep(50);
+  const y0 = await page.evaluate(() => window.Boredism.tetrism.engine.cur.y);
+  await page.tap(".tet-pad-down"); await sleep(400);
+  const y1 = await page.evaluate(() => ({ y: window.Boredism.tetrism.engine.cur.y, filled: window.Boredism.tetrism.engine.board.flat().filter(Boolean).length }));
+  await page.tap(".tet-pad-down"); await sleep(60); await page.tap(".tet-pad-down"); await sleep(60);
+  const filled = await page.evaluate(() => window.Boredism.tetrism.engine.board.flat().filter(Boolean).length);
+  check(y1.y > y0 && y1.filled === 0 && filled === 4, "one tap on down moves the piece down; two quick taps drop it " + JSON.stringify([y0, y1, filled]));
+  await page.evaluate(() => window.Boredism.tetrism.pause());
+}
 await page.screenshot({ path: SHOTS + "43-tetrism-phone.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 await page.click('#hubList .card[data-to="mineism"]'); await sleep(900);
@@ -1389,6 +1403,25 @@ await page.click('#hubList .card[data-to="mineism"]'); await sleep(900);
   check(ph.st === "playing" && ph.open === 1, "tapping a square on the turned board digs that square " + JSON.stringify(ph));
 }
 await page.screenshot({ path: SHOTS + "44-mineism-phone.png" });
+// phones: Default Mode keeps the answer box and the globe in sight, even with the keyboard up
+await page.click("#arcadeBack"); await sleep(1300);
+await page.click("#hubBack"); await sleep(1400);
+await page.click('#hubList .card[data-to="geographism"]'); await sleep(1500);
+await page.click('#hubList .card[data-to="globeism"]'); await sleep(2500);
+await page.click('.card[data-mode="map"]'); await sleep(2500);
+await page.click("#playBtn"); await sleep(1500);
+for (const h of [844, 470]) {
+  await page.setViewport({ width: 390, height: h, isMobile: true, hasTouch: true });
+  await sleep(700);
+  const lay = await page.evaluate(() => {
+    const a = document.getElementById("answer").getBoundingClientRect(), g = document.getElementById("mapBoard").getBoundingClientRect(), t = document.getElementById("timer").getBoundingClientRect();
+    return { play: document.getElementById("game").hasAttribute("data-play"), answerBottom: Math.round(a.bottom), timerTop: Math.round(t.top), globeTop: Math.round(g.top), globeBottom: Math.round(g.bottom), vh: innerHeight };
+  });
+  check(lay.play && lay.timerTop >= 0 && lay.answerBottom < 140 && lay.globeTop >= lay.answerBottom && lay.globeBottom <= lay.vh + 1 && lay.globeBottom - lay.globeTop > h - 200, "on a " + h + "px-tall phone screen the timer, answer box and globe all fit " + JSON.stringify(lay));
+}
+await page.screenshot({ path: SHOTS + "45-default-phone.png" });
+await page.click("#giveUp"); await sleep(300);
+check(!(await page.evaluate(() => document.getElementById("game").hasAttribute("data-play"))), "after the game the phone page goes back to its usual layout");
 await page.setViewport({ width: 1366, height: 900 });
 await page.evaluate(() => localStorage.clear());
 }

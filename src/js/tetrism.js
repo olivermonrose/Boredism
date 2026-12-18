@@ -398,13 +398,21 @@
     wrap.appendChild(right);
     container.appendChild(wrap);
 
-    // touch: a row of buttons under the well
+    // touch: arrow keys laid out like a keyboard's (an upside-down T), with
+    // turn on the up key; tap down twice quickly to drop. Hold sits apart.
+    var ICONS = {
+      left: '<path d="M15 6 9 12l6 6"/>',
+      right: '<path d="M9 6l6 6-6 6"/>',
+      down: '<path d="M6 9l6 6 6-6"/>',
+      rotate: '<path d="M18.5 12a6.5 6.5 0 1 1-2.2-4.9"/><path d="M17.5 3.5v4h-4"/>',
+    };
     var pad = el("div", "tet-pad");
-    [["left", "\u2190", "Move left"], ["rotate", "\u21bb", "Turn"], ["right", "\u2192", "Move right"], ["down", "\u2193", "Drop faster"], ["drop", "\u2913", "Drop"], ["hold", "Hold", "Hold"]].forEach(function (b) {
-      var btn = el("button", "tet-pad-btn", b[1]);
+    [["hold", "Hold", "Hold"], ["rotate", "", "Turn"], ["left", "", "Move left"], ["down", "", "Drop faster (tap twice to drop)"], ["right", "", "Move right"]].forEach(function (b) {
+      var btn = el("button", "tet-pad-btn tet-pad-" + b[0], b[1]);
       btn.type = "button";
       btn.setAttribute("data-act", b[0]);
       btn.setAttribute("aria-label", b[2]);
+      if (ICONS[b[0]]) btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[b[0]] + "</svg>";
       pad.appendChild(btn);
     });
     container.appendChild(pad);
@@ -420,7 +428,7 @@
       if (root.innerWidth < 760) {
         // phone: the well, with a narrow column of stats beside it and the touch buttons below
         byWidth = (container.clientWidth - 104) / 10;
-        avail = root.innerHeight - 330;
+        avail = root.innerHeight - 340;
       }
       cell = Math.max(14, Math.floor(Math.min(avail / 20, byWidth, 34)));
       fitCanvas(wellC, cell * COLS, cell * (ROWS - HIDDEN));
@@ -651,12 +659,18 @@
     pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else pause(); });
     wellC.tabIndex = 0;
     // touch buttons: tap, and hold to repeat moves and soft drop
-    var padTimer = null;
+    var padTimer = null, lastDownTap = 0, DOUBLE_TAP_MS = 280;
     pad.addEventListener("pointerdown", function (e) {
       var b = e.target.closest(".tet-pad-btn");
       if (!b) return;
       e.preventDefault();
       var a = b.getAttribute("data-act");
+      if (a === "down") {
+        // a second tap on down soon after the first drops the piece
+        var now = performance.now();
+        if (now - lastDownTap < DOUBLE_TAP_MS) { lastDownTap = 0; act("drop"); return; }
+        lastDownTap = now;
+      }
       act(a);
       if (a === "left" || a === "right" || a === "down") {
         clearInterval(padTimer);
