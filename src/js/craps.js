@@ -22,8 +22,9 @@
   var SPOTS = ["pass", "dont", "passOdds", "dontOdds", "field", "any7", "anyCraps"];
   var ODDS_MAX = { 4: 3, 10: 3, 5: 4, 9: 4, 6: 5, 8: 5 };
   // winnings for a bet of `a` (stake not included)
-  function trueOdds(point, a) { return point === 4 || point === 10 ? a * 2 : point === 5 || point === 9 ? Math.floor(a * 3 / 2) : Math.floor(a * 6 / 5); }
-  function layOdds(point, a) { return point === 4 || point === 10 ? Math.floor(a / 2) : point === 5 || point === 9 ? Math.floor(a * 2 / 3) : Math.floor(a * 5 / 6); }
+  // (there are no half coins, so a part coin is rounded up, in your favour)
+  function trueOdds(point, a) { return point === 4 || point === 10 ? a * 2 : point === 5 || point === 9 ? Math.ceil(a * 3 / 2) : Math.ceil(a * 6 / 5); }
+  function layOdds(point, a) { return point === 4 || point === 10 ? Math.ceil(a / 2) : point === 5 || point === 9 ? Math.ceil(a * 2 / 3) : Math.ceil(a * 5 / 6); }
 
   function Table() {
     this.point = 0;

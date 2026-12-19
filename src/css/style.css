@@ -906,9 +906,8 @@ body::after {
   max-width: 150px; min-height: 2.4em; /* room kept, so nothing moves when it pops up */
 }
 #arcadeDesc:empty { display: none; }
-/* Gameism. games: no how-to-play line under the board either (Oliver) */
-#tetrismPanel .mine-help, #mineismPanel .mine-help, #linkismPanel .mine-help, #blockismPanel .mine-help, #sudokismPanel .mine-help,
-#echoPanel .mine-help, #bricksPanel .mine-help, #pegsPanel .mine-help { display: none; }
+/* no how-to-play line under any game's board either (Oliver) */
+#arcade .mine-help { display: none; }
 .tet-overlay {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;

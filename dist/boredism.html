@@ -915,9 +915,8 @@ body::after {
   max-width: 150px; min-height: 2.4em; /* room kept, so nothing moves when it pops up */
 }
 #arcadeDesc:empty { display: none; }
-/* Gameism. games: no how-to-play line under the board either (Oliver) */
-#tetrismPanel .mine-help, #mineismPanel .mine-help, #linkismPanel .mine-help, #blockismPanel .mine-help, #sudokismPanel .mine-help,
-#echoPanel .mine-help, #bricksPanel .mine-help, #pegsPanel .mine-help { display: none; }
+/* no how-to-play line under any game's board either (Oliver) */
+#arcade .mine-help { display: none; }
 .tet-overlay {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
@@ -4982,7 +4981,7 @@ body::after {
       stopClock();
       elapsed = performance.now() - t0;
       if (board.status === "won") {
-        if (opts.earn) opts.earn(50, "Mines"); // Luckism. coins
+        if (opts.earn) opts.earn(100, "Mines"); // Luckism. coins: second only to Sudoku (Oliver)
         var b = best(), isBest = !b || elapsed < b.ms;
         if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
         noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
@@ -5580,6 +5579,7 @@ body::after {
   Game.prototype.reset = function () {
     this.board = new Array(N * N).fill(0);
     this.score = 0;
+    this.lines = 0; // rows and columns cleared (Luckism. coins: 1 each)
     this.streak = 0;
     this.sinceClear = 3;
     this.over = false;
@@ -5633,6 +5633,7 @@ body::after {
     this.placed++;
     var full = this.fullLines(), lines = full.rows.length + full.cols.length, cleared = [];
     if (lines) {
+      this.lines += lines;
       full.rows.forEach(function (r) { for (var x = 0; x < N; x++) cleared.push(r * N + x); });
       full.cols.forEach(function (c) { for (var y = 0; y < N; y++) cleared.push(y * N + c); });
       cleared.forEach(function (i) { self.board[i] = 0; });
@@ -5810,7 +5811,7 @@ body::after {
 
     function finishIfOver() {
       if (!game.over) return;
-      if (opts.earn) opts.earn(Math.floor(game.score / 50), "Blocks"); // Luckism. coins
+      if (opts.earn) opts.earn(game.lines, "Blocks"); // Luckism. coins: 1 a line (Oliver)
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
       noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
@@ -6535,7 +6536,7 @@ body::after {
     function win() {
       stopClock();
       game.won = true;
-      if (opts.earn) opts.earn(mode === "hard" ? 120 : 60, "Sudoku"); // Luckism. coins
+      if (opts.earn) opts.earn(mode === "hard" ? 250 : 150, "Sudoku"); // Luckism. coins: the most of any Gameism. game (Oliver)
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
@@ -6930,7 +6931,7 @@ body::after {
     function lose(why) {
       state = "over";
       clearTimers();
-      if (opts.earn) opts.earn(game.score * 2, "Echo"); // Luckism. coins: 2 a round
+      if (opts.earn) opts.earn(Math.min(40, game.score * 2), "Echo"); // Luckism. coins: 2 a round, up to 40
       pads.forEach(function (p) { p.classList.remove("lit"); });
       // show the one that was next
       var want = game.seq[game.at];
@@ -7371,7 +7372,7 @@ body::after {
     function run() { if (!raf && active && !paused && !game.over) { last = 0; raf = requestAnimationFrame(loop); } }
 
     function finish() {
-      if (opts.earn) opts.earn(Math.floor(game.score / 40), "Bricks"); // Luckism. coins
+      if (opts.earn) opts.earn((game.level - 1) * 15, "Bricks"); // Luckism. coins: 15 a wall cleared
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:bricks", { score: game.score, date: Date.now() });
       noteText.textContent = "Score " + game.score.toLocaleString("en-US") + ", level " + game.level + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
@@ -7880,7 +7881,7 @@ body::after {
       setTimeout(function () {
         popping = false;
         if (e.done) {
-          if (opts.earn) opts.earn(40, "Pegs"); // Luckism. coins: 40 a level
+          if (opts.earn) opts.earn(60, "Pegs"); // Luckism. coins: 60 a level, third after Sudoku and Mines (Oliver)
           var isBest = keepBest();
           noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
           noteBtn.textContent = "Next level";
@@ -7888,7 +7889,7 @@ body::after {
           showBest();
           noteBtn.focus({ preventScroll: true });
         } else if (e.over) {
-          if (opts.earn) opts.earn(Math.floor(game.score / 2500), "Pegs");
+          if (opts.earn) opts.earn(Math.min(30, Math.floor(game.score / 2500)), "Pegs");
           var nb = keepBest(), b = best();
           noteText.textContent = "Out of balls with " + game.orangeLeft() + " solid peg" + (game.orangeLeft() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
           noteBtn.textContent = "Play again";
@@ -8098,7 +8099,9 @@ body::after {
  * the dealer stands on all 17s and checks for blackjack when showing an ace
  * or a ten; blackjack pays 3 to 2; double down on any first two cards (after
  * a split too); split any two cards of the same value, up to four hands;
- * split aces get one card each. No insurance or surrender.
+ * split aces get one card each. Insurance (or even money on a blackjack)
+ * is offered when the dealer shows an ace: half the bet, paid 2 to 1 if the
+ * dealer has blackjack. No surrender (most tables don't offer it).
  *
  * Round is the rules alone (no DOM), for Node tests. Coins are handled by
  * the screen (js/coins.js): a bet is taken when you deal, double or split.
@@ -8143,12 +8146,26 @@ body::after {
     this.hands = [{ cards: [a, c], bet: bet, done: false, doubled: false, split: false, result: null }];
     this.dealer = [b, d];
     this.active = 0;
-    this.phase = "play"; // play | done
+    this.phase = "play"; // insurance | play | done
     this.holeShown = false;
-    var up = this.dealer[0];
-    var peek = up.r === 1 || cardValue(up) === 10;
-    if (isBlackjack(this.hands[0].cards) || (peek && isBlackjack(this.dealer))) this.finish();
+    this.insurance = 0;
+    if (this.dealer[0].r === 1) this.phase = "insurance"; // asked before the dealer checks
+    else this.peek();
   }
+  // the dealer checks for blackjack (under an ace or a ten); a blackjack either way ends the round
+  Round.prototype.peek = function () {
+    var up = this.dealer[0];
+    var check = up.r === 1 || cardValue(up) === 10;
+    if (isBlackjack(this.hands[0].cards) || (check && isBlackjack(this.dealer))) this.finish();
+  };
+  // take insurance (half the bet) or not, when the dealer shows an ace
+  Round.prototype.insure = function (take) {
+    if (this.phase !== "insurance") return false;
+    this.insurance = take ? Math.floor(this.hands[0].bet / 2) : 0;
+    this.phase = "play";
+    this.peek();
+    return true;
+  };
   Round.prototype.hand = function () { return this.hands[this.active]; };
   Round.prototype.can = function (what) {
     if (this.phase !== "play") return false;
@@ -8159,7 +8176,7 @@ body::after {
     return false;
   };
   // the coins an action needs on top of what's bet already
-  Round.prototype.cost = function (what) { return what === "double" || what === "split" ? this.hand().bet : 0; };
+  Round.prototype.cost = function (what) { return what === "double" || what === "split" ? this.hand().bet : what === "insure" ? Math.floor(this.hands[0].bet / 2) : 0; };
   Round.prototype.hit = function () {
     if (!this.can("hit")) return false;
     var h = this.hand();
@@ -8228,10 +8245,13 @@ body::after {
   };
   // coins handed back for a hand (stake included)
   function payout(h) {
-    return h.result === "blackjack" ? h.bet + Math.floor(h.bet * 1.5) : h.result === "win" ? h.bet * 2 : h.result === "push" ? h.bet : 0;
+    return h.result === "blackjack" ? h.bet + Math.ceil(h.bet * 1.5) : h.result === "win" ? h.bet * 2 : h.result === "push" ? h.bet : 0;
   }
-  Round.prototype.payout = function () { return this.hands.reduce(function (s, h) { return s + payout(h); }, 0); };
-  Round.prototype.staked = function () { return this.hands.reduce(function (s, h) { return s + h.bet; }, 0); };
+  Round.prototype.payout = function () {
+    var ins = this.insurance && isBlackjack(this.dealer) ? this.insurance * 3 : 0;
+    return this.hands.reduce(function (s, h) { return s + payout(h); }, 0) + ins;
+  };
+  Round.prototype.staked = function () { return this.hands.reduce(function (s, h) { return s + h.bet; }, 0) + this.insurance; };
 
   // ---------------------------------------------------------------- screen
   var SUIT_PATHS = [
@@ -8302,6 +8322,17 @@ body::after {
       actions[a[0]] = b;
     });
     wrap.appendChild(playRow);
+    var insRow = el("div", "lk-controls bj-actions");
+    var insYes = el("button", "ghost-btn", "Insurance"), insNo = el("button", "play-btn small", "No insurance");
+    insYes.type = insNo.type = "button";
+    insYes.setAttribute("aria-keyshortcuts", "I");
+    insNo.setAttribute("aria-keyshortcuts", "N");
+    insYes.addEventListener("click", function () { insure(true); });
+    insNo.addEventListener("click", function () { insure(false); });
+    insRow.appendChild(insYes);
+    insRow.appendChild(insNo);
+    insRow.hidden = true;
+    wrap.appendChild(insRow);
     wrap.appendChild(el("p", "mine-help", "Blackjack pays 3 to 2. The dealer stands on 17. Keys: H hit, S stand, D double, P split, Enter deals."));
     container.appendChild(wrap);
 
@@ -8357,12 +8388,15 @@ body::after {
       return t;
     }
     function refresh() {
+      var asking = round && round.phase === "insurance";
       var playing = round && round.phase === "play";
-      var free = C.get() - (playing ? 0 : 0);
-      coinsEl.textContent = C.fmt(free);
-      betEl.textContent = C.fmt(playing ? round.staked() : bet);
-      betRow.hidden = !!playing;
+      coinsEl.textContent = C.fmt(C.get());
+      betEl.textContent = C.fmt(playing || asking ? round.staked() : bet);
+      betRow.hidden = !!(playing || asking);
       playRow.hidden = !playing;
+      insRow.hidden = !asking;
+      insYes.disabled = busy || !asking || round.cost("insure") > C.get() || round.cost("insure") < 1;
+      insNo.disabled = busy || !asking;
       dealBtn.disabled = busy || bet < C.MIN || bet > C.get();
       clearBtn.disabled = busy || bet === 0;
       Array.prototype.forEach.call(chips.children, function (b) { b.disabled = busy || bet + +b.textContent > C.get(); });
@@ -8386,7 +8420,21 @@ body::after {
       refresh();
       var t = draw(true);
       for (var i = 0; i < 4; i++) K.tone(1200, 0.03, "square", 0.04, i * 0.23);
-      later(function () { busy = false; if (round.phase === "done") settle(); else { status.textContent = "Hit or stand?"; refresh(); focusAction(); } }, t + 200);
+      later(function () {
+        busy = false;
+        if (round.phase === "done") settle();
+        else if (round.phase === "insurance") {
+          status.textContent = (isBlackjack(round.hands[0].cards) ? "Even money? " : "Insurance? ") + "It costs " + C.fmt(round.cost("insure")) + " and pays 2 to 1 if the dealer has blackjack.";
+          refresh();
+        } else { status.textContent = "Hit or stand?"; refresh(); focusAction(); }
+      }, t + 200);
+    }
+    function insure(take) {
+      if (busy || !round || round.phase !== "insurance") return;
+      if (take && !C.take(round.cost("insure"))) { status.textContent = "Not enough coins for insurance."; return; }
+      round.insure(take);
+      if (round.phase === "done") settle();
+      else { status.textContent = take ? "The dealer doesn't have blackjack. Insurance lost." : "The dealer doesn't have blackjack. Hit or stand?"; refresh(); focusAction(); }
     }
     function act(a) {
       if (busy || !round || round.phase !== "play" || !round.can(a)) return;
@@ -8413,8 +8461,9 @@ body::after {
         if (pay) C.add(pay);
         var net = pay - staked;
         var res = round.hands.map(function (h) { return h.result; });
-        status.textContent = res.indexOf("blackjack") >= 0 ? "Blackjack! +" + C.fmt(net) + "." :
-          net > 0 ? "You win " + C.fmt(net) + "." : net === 0 ? (res.every(function (r) { return r === "push"; }) ? "Push. Your bet comes back." : "Even.") : (res.every(function (r) { return r === "bust"; }) ? "Bust. " : "Dealer wins. ") + "\u2212" + C.fmt(-net) + ".";
+        var insured = round.insurance && isBlackjack(round.dealer) ? "Insurance pays " + C.fmt(round.insurance * 2) + ". " : "";
+        status.textContent = insured + (res.indexOf("blackjack") >= 0 ? "Blackjack! +" + C.fmt(net) + "." :
+          net > 0 ? "You win " + C.fmt(net) + "." : net === 0 ? (res.every(function (r) { return r === "push"; }) ? "Push. Your bet comes back." : "Even.") : (res.every(function (r) { return r === "bust"; }) ? "Bust. " : "Dealer wins. ") + "\u2212" + C.fmt(-net) + ".");
         if (net > 0) { K.tone(660, 0.1, "triangle", 0.2); K.tone(880, 0.1, "triangle", 0.2, 0.1); K.tone(1320, 0.2, "triangle", 0.2, 0.2); }
         else if (net < 0) K.tone(150, 0.3, "triangle", 0.2);
         draw(false);
@@ -8434,6 +8483,7 @@ body::after {
       var k = e.key.toLowerCase();
       var map = { h: "hit", s: "stand", d: "double", p: "split" };
       if (map[k] && round && round.phase === "play") { e.preventDefault(); act(map[k]); }
+      else if ((k === "i" || k === "n") && round && round.phase === "insurance") { e.preventDefault(); insure(k === "i"); }
       else if (e.key === "Enter" && !(e.target && e.target.tagName === "BUTTON") && !(round && round.phase === "play")) { e.preventDefault(); deal(); }
     });
     C.on(function () { if (active) refresh(); });
@@ -8448,6 +8498,7 @@ body::after {
       get round() { return round; },
       deal: deal,
       act: act,
+      insure: insure,
       get bet() { return bet; },
       set bet(v) { bet = v; refresh(); },
       get busy() { return busy; },
@@ -8486,8 +8537,9 @@ body::after {
   var SPOTS = ["pass", "dont", "passOdds", "dontOdds", "field", "any7", "anyCraps"];
   var ODDS_MAX = { 4: 3, 10: 3, 5: 4, 9: 4, 6: 5, 8: 5 };
   // winnings for a bet of `a` (stake not included)
-  function trueOdds(point, a) { return point === 4 || point === 10 ? a * 2 : point === 5 || point === 9 ? Math.floor(a * 3 / 2) : Math.floor(a * 6 / 5); }
-  function layOdds(point, a) { return point === 4 || point === 10 ? Math.floor(a / 2) : point === 5 || point === 9 ? Math.floor(a * 2 / 3) : Math.floor(a * 5 / 6); }
+  // (there are no half coins, so a part coin is rounded up, in your favour)
+  function trueOdds(point, a) { return point === 4 || point === 10 ? a * 2 : point === 5 || point === 9 ? Math.ceil(a * 3 / 2) : Math.ceil(a * 6 / 5); }
+  function layOdds(point, a) { return point === 4 || point === 10 ? Math.ceil(a / 2) : point === 5 || point === 9 ? Math.ceil(a * 2 / 3) : Math.ceil(a * 5 / 6); }
 
   function Table() {
     this.point = 0;
@@ -9351,7 +9403,7 @@ body::after {
         stats.streak++;
         if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); }
         var n = game.rows.length;
-        if (opts.earn) opts.earn([40, 35, 30, 25, 20, 15][n - 1], "Guess"); // Luckism. coins
+        if (opts.earn) opts.earn([30, 25, 20, 15, 10, 5][n - 1], "Guess"); // Luckism. coins: fewer tries, more coins
         noteText.textContent = ["Got it in one!", "Got it in 2.", "Got it in 3.", "Got it in 4.", "Got it in 5.", "Got it in 6. Close one."][n - 1];
       } else {
         stats.streak = 0;
@@ -9752,7 +9804,7 @@ body::after {
       stop();
       status = "over";
       trace = []; typed = ""; drawTrace();
-      if (opts.earn) opts.earn(board.score, "Hunt"); // Luckism. coins: 1 a point
+      if (opts.earn) opts.earn(Math.min(40, Math.ceil(board.score / 2)), "Hunt"); // Luckism. coins: 1 for every 2 points, up to 40
       var b = best(), isBest = board.score > 0 && (!b || board.score > b.score);
       if (isBest) save("best:huntism", { score: board.score, date: Date.now() });
       // the grid stays up so you can look for the words you missed (tap one to see it)
@@ -10378,18 +10430,19 @@ body::after {
     mineism: { module: "Mineism", panel: "mineismPanel", desc: "", ctl: null },
     linkism: { module: "Linkism", panel: "linkismPanel", desc: "", ctl: null },
     blockism: { module: "Blockism", panel: "blockismPanel", desc: "", ctl: null },
-    guessism: { module: "Guessism", panel: "guessismPanel", desc: "Find the five-letter word in six tries. Every game is a new word.", ctl: null },
-    huntism: { module: "Huntism", panel: "huntismPanel", desc: "Trace words through touching letters. You have three minutes.", ctl: null },
+    guessism: { module: "Guessism", panel: "guessismPanel", desc: "", ctl: null },
+    huntism: { module: "Huntism", panel: "huntismPanel", desc: "", ctl: null },
     sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "", ctl: null },
     echo: { module: "Echo", panel: "echoPanel", desc: "", ctl: null },
     bricks: { module: "Bricks", panel: "bricksPanel", desc: "", ctl: null },
-    blackjack: { module: "Blackjack", panel: "blackjackPanel", desc: "Get closer to 21 than the dealer without going over. Blackjack pays 3 to 2.", ctl: null },
-    craps: { module: "Craps", panel: "crapsPanel", desc: "Bet on the roll of two dice. Seven or eleven wins the pass line on the first roll.", ctl: null },
-    roulette: { module: "Roulette", panel: "roulettePanel", desc: "Bet on where the ball stops. A single number pays 35 to 1.", ctl: null },
+    blackjack: { module: "Blackjack", panel: "blackjackPanel", desc: "", ctl: null },
+    craps: { module: "Craps", panel: "crapsPanel", desc: "", ctl: null },
+    roulette: { module: "Roulette", panel: "roulettePanel", desc: "", ctl: null },
     pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
   };
   // Coins for Luckism.: the other games pay a few when a game ends
   function earn(n, why) { if (root.Coins) root.Coins.add(n, why); }
+  var GEO_COINS = 300;
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
@@ -11163,6 +11216,9 @@ body::after {
 
     var n = game.found.size;
     var p = pct(n);
+    // Luckism. coins: up to 300 for a full quiz, a little more than the best
+    // Gameism. game pays (Sudoku Hard, 250) (Oliver)
+    earn(Math.round(GEO_COINS * n / TOTAL), quiz.name);
     els.endPct.textContent = "You got " + p + "%";
     var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {

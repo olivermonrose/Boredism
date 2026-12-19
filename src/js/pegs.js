@@ -429,7 +429,7 @@
       setTimeout(function () {
         popping = false;
         if (e.done) {
-          if (opts.earn) opts.earn(40, "Pegs"); // Luckism. coins: 40 a level
+          if (opts.earn) opts.earn(60, "Pegs"); // Luckism. coins: 60 a level, third after Sudoku and Mines (Oliver)
           var isBest = keepBest();
           noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
           noteBtn.textContent = "Next level";
@@ -437,7 +437,7 @@
           showBest();
           noteBtn.focus({ preventScroll: true });
         } else if (e.over) {
-          if (opts.earn) opts.earn(Math.floor(game.score / 2500), "Pegs");
+          if (opts.earn) opts.earn(Math.min(30, Math.floor(game.score / 2500)), "Pegs");
           var nb = keepBest(), b = best();
           noteText.textContent = "Out of balls with " + game.orangeLeft() + " solid peg" + (game.orangeLeft() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
           noteBtn.textContent = "Play again";

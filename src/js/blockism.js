@@ -56,6 +56,7 @@
   Game.prototype.reset = function () {
     this.board = new Array(N * N).fill(0);
     this.score = 0;
+    this.lines = 0; // rows and columns cleared (Luckism. coins: 1 each)
     this.streak = 0;
     this.sinceClear = 3;
     this.over = false;
@@ -109,6 +110,7 @@
     this.placed++;
     var full = this.fullLines(), lines = full.rows.length + full.cols.length, cleared = [];
     if (lines) {
+      this.lines += lines;
       full.rows.forEach(function (r) { for (var x = 0; x < N; x++) cleared.push(r * N + x); });
       full.cols.forEach(function (c) { for (var y = 0; y < N; y++) cleared.push(y * N + c); });
       cleared.forEach(function (i) { self.board[i] = 0; });
@@ -286,7 +288,7 @@
 
     function finishIfOver() {
       if (!game.over) return;
-      if (opts.earn) opts.earn(Math.floor(game.score / 50), "Blocks"); // Luckism. coins
+      if (opts.earn) opts.earn(game.lines, "Blocks"); // Luckism. coins: 1 a line (Oliver)
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
       noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");

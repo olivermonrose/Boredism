@@ -159,7 +159,7 @@
     function lose(why) {
       state = "over";
       clearTimers();
-      if (opts.earn) opts.earn(game.score * 2, "Echo"); // Luckism. coins: 2 a round
+      if (opts.earn) opts.earn(Math.min(40, game.score * 2), "Echo"); // Luckism. coins: 2 a round, up to 40
       pads.forEach(function (p) { p.classList.remove("lit"); });
       // show the one that was next
       var want = game.seq[game.at];

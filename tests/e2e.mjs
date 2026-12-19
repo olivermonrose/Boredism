@@ -1866,6 +1866,19 @@ const toast = await page.evaluate(() => { const t = document.querySelector(".coi
 check((await coins()) === 502 && toast === "+2 coins from Echo", "a finished Gameism. game pays coins, and says so " + JSON.stringify([await coins(), toast]));
 await page.click("#arcadeBack"); await sleep(1300);
 await page.click("#hubBack"); await sleep(1600);
+// Geographism. pays too: up to 300 for a whole quiz
+await page.click('#hubList .card[data-to="geographism"]'); await sleep(1500);
+await page.click('#hubList .card[data-to="globeism"]'); await sleep(2500);
+await page.click('.card[data-mode="map"]'); await sleep(2500);
+await page.click("#playBtn"); await sleep(800);
+await page.type("#answer", "france", { delay: 30 }); await sleep(900);
+await page.type("#answer", "brazil", { delay: 30 }); await sleep(900);
+await page.click("#giveUp"); await sleep(400);
+const geo = await page.evaluate(() => ({ found: window.Boredism.game.found.size, coins: window.Coins.get(), toast: document.querySelector(".coin-toast").textContent }));
+check(geo.found === 2 && geo.coins === 502 + Math.round(300 * 2 / 197) && geo.toast === "+3 coins from Globe", "a finished Globe quiz pays coins for what you named " + JSON.stringify(geo));
+await page.click("#endMenuBtn"); await sleep(1500);
+await page.click("#menuBack"); await sleep(1500);
+await page.click("#hubBack"); await sleep(1600);
 // the mark becomes a die
 await page.click('#hubList .card[data-to="luckism"]'); await sleep(250);
 const mid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), sq: Math.round(document.getElementById("hubSquare").getBoundingClientRect().width) }));
@@ -1891,7 +1904,8 @@ check(f.ok && !f.sideways, "Blackjack fits the screen " + JSON.stringify(f));
   await waitFor(() => !window.Boredism.blackjack.busy);
   const r = await page.evaluate(() => { const r = window.Boredism.blackjack.round; return { phase: r.phase, cards: r.hands[0].cards.length, dealer: r.dealer.length, back: document.querySelectorAll(".bj-card.back").length }; });
   check(bet === 30 && (await coins()) <= c0 - 30 + (r.phase === "done" ? 75 : 0) && r.cards === 2 && (r.phase === "done" || r.back === 1), "chips make the bet, Deal takes it and deals two cards each, one of the dealer's face down " + JSON.stringify({ bet, c0, r }));
-  // play it out with the keyboard
+  // play it out with the keyboard (turning down insurance if the dealer shows an ace)
+  if (await page.evaluate(() => window.Boredism.blackjack.round.phase === "insurance")) { await page.keyboard.press("n"); await waitFor(() => !window.Boredism.blackjack.busy); }
   for (let i = 0; i < 6 && (await page.evaluate(() => window.Boredism.blackjack.round.phase === "play")); i++) { await page.keyboard.press("s"); await waitFor(() => !window.Boredism.blackjack.busy); }
   const end = await page.evaluate(() => { const r = window.Boredism.blackjack.round; return { phase: r.phase, result: r.hands[0].result, pay: r.payout(), back: document.querySelectorAll(".bj-card.back").length, status: document.querySelector("#blackjackPanel .bj-status").textContent }; });
   check(end.phase === "done" && end.result && end.back === 0 && end.status.length > 0, "standing finishes the hand: the dealer's card turns up and the hand is paid " + JSON.stringify(end));

@@ -4,7 +4,9 @@
  * the dealer stands on all 17s and checks for blackjack when showing an ace
  * or a ten; blackjack pays 3 to 2; double down on any first two cards (after
  * a split too); split any two cards of the same value, up to four hands;
- * split aces get one card each. No insurance or surrender.
+ * split aces get one card each. Insurance (or even money on a blackjack)
+ * is offered when the dealer shows an ace: half the bet, paid 2 to 1 if the
+ * dealer has blackjack. No surrender (most tables don't offer it).
  *
  * Round is the rules alone (no DOM), for Node tests. Coins are handled by
  * the screen (js/coins.js): a bet is taken when you deal, double or split.
@@ -49,12 +51,26 @@
     this.hands = [{ cards: [a, c], bet: bet, done: false, doubled: false, split: false, result: null }];
     this.dealer = [b, d];
     this.active = 0;
-    this.phase = "play"; // play | done
+    this.phase = "play"; // insurance | play | done
     this.holeShown = false;
-    var up = this.dealer[0];
-    var peek = up.r === 1 || cardValue(up) === 10;
-    if (isBlackjack(this.hands[0].cards) || (peek && isBlackjack(this.dealer))) this.finish();
+    this.insurance = 0;
+    if (this.dealer[0].r === 1) this.phase = "insurance"; // asked before the dealer checks
+    else this.peek();
   }
+  // the dealer checks for blackjack (under an ace or a ten); a blackjack either way ends the round
+  Round.prototype.peek = function () {
+    var up = this.dealer[0];
+    var check = up.r === 1 || cardValue(up) === 10;
+    if (isBlackjack(this.hands[0].cards) || (check && isBlackjack(this.dealer))) this.finish();
+  };
+  // take insurance (half the bet) or not, when the dealer shows an ace
+  Round.prototype.insure = function (take) {
+    if (this.phase !== "insurance") return false;
+    this.insurance = take ? Math.floor(this.hands[0].bet / 2) : 0;
+    this.phase = "play";
+    this.peek();
+    return true;
+  };
   Round.prototype.hand = function () { return this.hands[this.active]; };
   Round.prototype.can = function (what) {
     if (this.phase !== "play") return false;
@@ -65,7 +81,7 @@
     return false;
   };
   // the coins an action needs on top of what's bet already
-  Round.prototype.cost = function (what) { return what === "double" || what === "split" ? this.hand().bet : 0; };
+  Round.prototype.cost = function (what) { return what === "double" || what === "split" ? this.hand().bet : what === "insure" ? Math.floor(this.hands[0].bet / 2) : 0; };
   Round.prototype.hit = function () {
     if (!this.can("hit")) return false;
     var h = this.hand();
@@ -134,10 +150,13 @@
   };
   // coins handed back for a hand (stake included)
   function payout(h) {
-    return h.result === "blackjack" ? h.bet + Math.floor(h.bet * 1.5) : h.result === "win" ? h.bet * 2 : h.result === "push" ? h.bet : 0;
+    return h.result === "blackjack" ? h.bet + Math.ceil(h.bet * 1.5) : h.result === "win" ? h.bet * 2 : h.result === "push" ? h.bet : 0;
   }
-  Round.prototype.payout = function () { return this.hands.reduce(function (s, h) { return s + payout(h); }, 0); };
-  Round.prototype.staked = function () { return this.hands.reduce(function (s, h) { return s + h.bet; }, 0); };
+  Round.prototype.payout = function () {
+    var ins = this.insurance && isBlackjack(this.dealer) ? this.insurance * 3 : 0;
+    return this.hands.reduce(function (s, h) { return s + payout(h); }, 0) + ins;
+  };
+  Round.prototype.staked = function () { return this.hands.reduce(function (s, h) { return s + h.bet; }, 0) + this.insurance; };
 
   // ---------------------------------------------------------------- screen
   var SUIT_PATHS = [
@@ -208,6 +227,17 @@
       actions[a[0]] = b;
     });
     wrap.appendChild(playRow);
+    var insRow = el("div", "lk-controls bj-actions");
+    var insYes = el("button", "ghost-btn", "Insurance"), insNo = el("button", "play-btn small", "No insurance");
+    insYes.type = insNo.type = "button";
+    insYes.setAttribute("aria-keyshortcuts", "I");
+    insNo.setAttribute("aria-keyshortcuts", "N");
+    insYes.addEventListener("click", function () { insure(true); });
+    insNo.addEventListener("click", function () { insure(false); });
+    insRow.appendChild(insYes);
+    insRow.appendChild(insNo);
+    insRow.hidden = true;
+    wrap.appendChild(insRow);
     wrap.appendChild(el("p", "mine-help", "Blackjack pays 3 to 2. The dealer stands on 17. Keys: H hit, S stand, D double, P split, Enter deals."));
     container.appendChild(wrap);
 
@@ -263,12 +293,15 @@
       return t;
     }
     function refresh() {
+      var asking = round && round.phase === "insurance";
       var playing = round && round.phase === "play";
-      var free = C.get() - (playing ? 0 : 0);
-      coinsEl.textContent = C.fmt(free);
-      betEl.textContent = C.fmt(playing ? round.staked() : bet);
-      betRow.hidden = !!playing;
+      coinsEl.textContent = C.fmt(C.get());
+      betEl.textContent = C.fmt(playing || asking ? round.staked() : bet);
+      betRow.hidden = !!(playing || asking);
       playRow.hidden = !playing;
+      insRow.hidden = !asking;
+      insYes.disabled = busy || !asking || round.cost("insure") > C.get() || round.cost("insure") < 1;
+      insNo.disabled = busy || !asking;
       dealBtn.disabled = busy || bet < C.MIN || bet > C.get();
       clearBtn.disabled = busy || bet === 0;
       Array.prototype.forEach.call(chips.children, function (b) { b.disabled = busy || bet + +b.textContent > C.get(); });
@@ -292,7 +325,21 @@
       refresh();
       var t = draw(true);
       for (var i = 0; i < 4; i++) K.tone(1200, 0.03, "square", 0.04, i * 0.23);
-      later(function () { busy = false; if (round.phase === "done") settle(); else { status.textContent = "Hit or stand?"; refresh(); focusAction(); } }, t + 200);
+      later(function () {
+        busy = false;
+        if (round.phase === "done") settle();
+        else if (round.phase === "insurance") {
+          status.textContent = (isBlackjack(round.hands[0].cards) ? "Even money? " : "Insurance? ") + "It costs " + C.fmt(round.cost("insure")) + " and pays 2 to 1 if the dealer has blackjack.";
+          refresh();
+        } else { status.textContent = "Hit or stand?"; refresh(); focusAction(); }
+      }, t + 200);
+    }
+    function insure(take) {
+      if (busy || !round || round.phase !== "insurance") return;
+      if (take && !C.take(round.cost("insure"))) { status.textContent = "Not enough coins for insurance."; return; }
+      round.insure(take);
+      if (round.phase === "done") settle();
+      else { status.textContent = take ? "The dealer doesn't have blackjack. Insurance lost." : "The dealer doesn't have blackjack. Hit or stand?"; refresh(); focusAction(); }
     }
     function act(a) {
       if (busy || !round || round.phase !== "play" || !round.can(a)) return;
@@ -319,8 +366,9 @@
         if (pay) C.add(pay);
         var net = pay - staked;
         var res = round.hands.map(function (h) { return h.result; });
-        status.textContent = res.indexOf("blackjack") >= 0 ? "Blackjack! +" + C.fmt(net) + "." :
-          net > 0 ? "You win " + C.fmt(net) + "." : net === 0 ? (res.every(function (r) { return r === "push"; }) ? "Push. Your bet comes back." : "Even.") : (res.every(function (r) { return r === "bust"; }) ? "Bust. " : "Dealer wins. ") + "\u2212" + C.fmt(-net) + ".";
+        var insured = round.insurance && isBlackjack(round.dealer) ? "Insurance pays " + C.fmt(round.insurance * 2) + ". " : "";
+        status.textContent = insured + (res.indexOf("blackjack") >= 0 ? "Blackjack! +" + C.fmt(net) + "." :
+          net > 0 ? "You win " + C.fmt(net) + "." : net === 0 ? (res.every(function (r) { return r === "push"; }) ? "Push. Your bet comes back." : "Even.") : (res.every(function (r) { return r === "bust"; }) ? "Bust. " : "Dealer wins. ") + "\u2212" + C.fmt(-net) + ".");
         if (net > 0) { K.tone(660, 0.1, "triangle", 0.2); K.tone(880, 0.1, "triangle", 0.2, 0.1); K.tone(1320, 0.2, "triangle", 0.2, 0.2); }
         else if (net < 0) K.tone(150, 0.3, "triangle", 0.2);
         draw(false);
@@ -340,6 +388,7 @@
       var k = e.key.toLowerCase();
       var map = { h: "hit", s: "stand", d: "double", p: "split" };
       if (map[k] && round && round.phase === "play") { e.preventDefault(); act(map[k]); }
+      else if ((k === "i" || k === "n") && round && round.phase === "insurance") { e.preventDefault(); insure(k === "i"); }
       else if (e.key === "Enter" && !(e.target && e.target.tagName === "BUTTON") && !(round && round.phase === "play")) { e.preventDefault(); deal(); }
     });
     C.on(function () { if (active) refresh(); });
@@ -354,6 +403,7 @@
       get round() { return round; },
       deal: deal,
       act: act,
+      insure: insure,
       get bet() { return bet; },
       set bet(v) { bet = v; refresh(); },
       get busy() { return busy; },

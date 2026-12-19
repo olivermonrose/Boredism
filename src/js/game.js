@@ -504,18 +504,19 @@
     mineism: { module: "Mineism", panel: "mineismPanel", desc: "", ctl: null },
     linkism: { module: "Linkism", panel: "linkismPanel", desc: "", ctl: null },
     blockism: { module: "Blockism", panel: "blockismPanel", desc: "", ctl: null },
-    guessism: { module: "Guessism", panel: "guessismPanel", desc: "Find the five-letter word in six tries. Every game is a new word.", ctl: null },
-    huntism: { module: "Huntism", panel: "huntismPanel", desc: "Trace words through touching letters. You have three minutes.", ctl: null },
+    guessism: { module: "Guessism", panel: "guessismPanel", desc: "", ctl: null },
+    huntism: { module: "Huntism", panel: "huntismPanel", desc: "", ctl: null },
     sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "", ctl: null },
     echo: { module: "Echo", panel: "echoPanel", desc: "", ctl: null },
     bricks: { module: "Bricks", panel: "bricksPanel", desc: "", ctl: null },
-    blackjack: { module: "Blackjack", panel: "blackjackPanel", desc: "Get closer to 21 than the dealer without going over. Blackjack pays 3 to 2.", ctl: null },
-    craps: { module: "Craps", panel: "crapsPanel", desc: "Bet on the roll of two dice. Seven or eleven wins the pass line on the first roll.", ctl: null },
-    roulette: { module: "Roulette", panel: "roulettePanel", desc: "Bet on where the ball stops. A single number pays 35 to 1.", ctl: null },
+    blackjack: { module: "Blackjack", panel: "blackjackPanel", desc: "", ctl: null },
+    craps: { module: "Craps", panel: "crapsPanel", desc: "", ctl: null },
+    roulette: { module: "Roulette", panel: "roulettePanel", desc: "", ctl: null },
     pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
   };
   // Coins for Luckism.: the other games pay a few when a game ends
   function earn(n, why) { if (root.Coins) root.Coins.add(n, why); }
+  var GEO_COINS = 300;
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
@@ -1289,6 +1290,9 @@
 
     var n = game.found.size;
     var p = pct(n);
+    // Luckism. coins: up to 300 for a full quiz, a little more than the best
+    // Gameism. game pays (Sudoku Hard, 250) (Oliver)
+    earn(Math.round(GEO_COINS * n / TOTAL), quiz.name);
     els.endPct.textContent = "You got " + p + "%";
     var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {

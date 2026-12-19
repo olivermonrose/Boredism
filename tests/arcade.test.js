@@ -452,6 +452,7 @@ test("Blackjack: natural pays 3 to 2; the dealer draws to 17 and stands on soft 
   assert.equal(r.hands[0].result, "blackjack");
   assert.equal(r.payout(), 25);
   r = new Blackjack.Round(stacked([10, 1, 8, 6]), 10); // dealer soft 17 stands
+  r.insure(false);
   r.stand();
   assert.deepEqual([r.dealer.length, r.hands[0].result], [2, "win"]);
   r = new Blackjack.Round(stacked([10, 10, 7, 5, 10]), 10); // dealer 15 draws a 10: bust
@@ -460,10 +461,28 @@ test("Blackjack: natural pays 3 to 2; the dealer draws to 17 and stands on soft 
   assert.equal(r.payout(), 20);
 });
 
-test("Blackjack: the dealer checks for blackjack under an ace before you play", () => {
-  const r = new Blackjack.Round(stacked([10, 1, 9, 13]), 10);
+test("Blackjack: under an ace, insurance is offered first, then the dealer checks for blackjack", () => {
+  let r = new Blackjack.Round(stacked([10, 1, 9, 13]), 10);
+  assert.equal(r.phase, "insurance");
+  assert.ok(!r.can("hit"));
+  r.insure(true);
   assert.equal(r.phase, "done");
   assert.equal(r.hands[0].result, "lose");
+  assert.equal(r.staked(), 15);
+  assert.equal(r.payout(), 15); // insurance 5 pays 2 to 1: the hand's loss is covered
+  r = new Blackjack.Round(stacked([10, 1, 9, 7]), 10);
+  r.insure(true);
+  assert.equal(r.phase, "play"); // no blackjack: play on, insurance lost
+  r.stand();
+  assert.equal(r.payout(), 20);
+  assert.equal(r.staked(), 15);
+  // under a ten: checked straight away, no insurance
+  r = new Blackjack.Round(stacked([10, 13, 9, 1]), 10);
+  assert.equal(r.phase, "done");
+  assert.equal(r.hands[0].result, "lose");
+  // 3 to 2 on an odd bet rounds the half coin up
+  r = new Blackjack.Round(stacked([1, 9, 13, 7]), 5);
+  assert.equal(r.payout(), 13);
 });
 
 test("Blackjack: double takes one card and doubles the bet; split makes two hands", () => {
@@ -500,6 +519,7 @@ test("Craps: come-out naturals, craps, the point, and odds at true odds", () => 
   assert.deepEqual(r.results.map((x) => [x.spot, x.paid]), [["pass", 20], ["passOdds", 90]]);
   assert.equal(t.point, 0);
   assert.equal(Craps.trueOdds(6, 25), 30);
+  assert.equal(Craps.trueOdds(5, 5), 8); // 7.5 rounds up
   assert.equal(Craps.layOdds(4, 20), 10);
   // one-roll bets
   t.bets.field = 10; t.bets.any7 = 10; t.bets.anyCraps = 10;
