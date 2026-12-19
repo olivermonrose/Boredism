@@ -136,7 +136,7 @@ test("Linkism levels are solvable, use every square, and pairs are at least 3 ap
       assert.ok(L.solved(L.solution), `size ${n} seed ${s}`);
       assert.equal(L.solution.reduce((t, p) => t + p.length, 0), n * n);
       assert.ok(L.solution.every((p) => p.length >= 3));
-      assert.ok(L.pairs.length >= n && L.pairs.length <= n + 1);
+      assert.ok(L.pairs.length >= n - 1 && L.pairs.length <= n);
     }
   }
 });

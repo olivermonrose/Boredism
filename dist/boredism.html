@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boredism</title>
-  <meta name="claude:search" content="Boredism is a collection of games. Gameism.: Stack, a falling-blocks puzzle; Mines, a mine-finding puzzle; Link, a line-joining puzzle; Blocks, a block-placing puzzle; and Sudoku in two difficulties. Wordism.: Guess, a five-letter word guessing game with unlimited words, and Hunt, a letter-grid word hunt. Geographism.: Globe., name all 197 countries on a spinning globe, and America., all 50 U.S. states, in Classic, Blind, Location and Flags modes.">
+  <meta name="claude:search" content="Boredism is a collection of games. Gameism.: Stack, a falling-blocks puzzle; Mines, a mine-finding puzzle; Link, a line-joining puzzle; Blocks, a block-placing puzzle; and Sudoku in two difficulties. Wordism.: Guess, a five-letter word guessing game with unlimited words, and Hunt, a letter-grid word hunt. Geographism.: Globe, name all 197 countries on a spinning globe, and America, all 50 U.S. states, in Classic, Blind, Location and Flags modes.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <style>
 /* Boredism: an e-paper look. Bold Helvetica (a bundled clone), soft ink on
@@ -1277,7 +1277,7 @@ body::after {
         <div class="menu-text">
           <button id="menuBack" class="link-btn back-link" type="button">&larr; Geographism.</button>
           <div class="hero">
-            <h1 id="menuTitle">Globe.</h1>
+            <h1 id="menuTitle">Globe</h1>
             <p id="menuSub" class="hero-sub">Name Every Country On Earth.</p>
           </div>
           <div class="cards">
@@ -1306,7 +1306,7 @@ body::after {
     <!-- Game -->
     <section id="game" class="screen" hidden>
       <div class="game-head">
-        <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globe.</button>
+        <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globe</button>
         <h1 id="gameTitle">Classic</h1>
         <p id="gameDesc"></p>
       </div>
@@ -4870,18 +4870,31 @@ body::after {
     return bad / 2;
   }
 
-  function pairsFor(n) { return { 5: 5, 6: 6, 7: 7, 8: 8, 9: 9 }[n] || n; }
+  // Fewer pairs make longer lines (Oliver wanted it a bit harder): one fewer
+  // than the grid's width, sometimes the width itself.
+  function pairsFor(n) { return n - 1; }
+
+  // How much the lines wander: each line's length beyond the straight
+  // (Manhattan) distance between its two marks. Marks close together joined
+  // by a long line are what make a level hard to read.
+  function detour(n, pieces) {
+    return pieces.reduce(function (s, p) {
+      var a = p[0], b = p[p.length - 1];
+      return s + p.length - 1 - (Math.abs(a % n - b % n) + Math.abs(Math.floor(a / n) - Math.floor(b / n)));
+    }, 0);
+  }
 
   // A level: size n, pairs [[a, b], ...] (square indexes), and the solution
   // it was made from.
   function Level(n, seed) {
     var random = rng(seed);
+    // Of 24 tries, keep the one with the least slack, and of those the most
+    // winding lines.
     var best = null, bestScore = Infinity;
-    for (var tries = 0; tries < 12; tries++) {
+    for (var tries = 0; tries < 24; tries++) {
       var pieces = cut(hamiltonian(n, random), pairsFor(n) + Math.floor(random() * 2), random);
-      var score = pieces.reduce(function (s, p) { return s + slack(n, p); }, 0);
+      var score = pieces.reduce(function (s, p) { return s + slack(n, p); }, 0) * 1000 - detour(n, pieces);
       if (score < bestScore) { best = pieces; bestScore = score; }
-      if (score === 0) break;
     }
     // shuffle which mark each pair gets
     for (var i = best.length - 1; i > 0; i--) {
@@ -4896,6 +4909,7 @@ body::after {
     this.pairs.forEach(function (p, k) { self.end[p[0]] = k; self.end[p[1]] = k; });
   }
   Level.neighbours = neighbours;
+  Level.detour = detour;
 
   // Is this set of drawn paths a win? Every pair joined end to end, every
   // square used once.
@@ -7142,7 +7156,7 @@ body::after {
   var QUIZZES = {
     globeism: {
       id: "globeism",
-      name: "Globe.",
+      name: "Globe",
       sub: "Name Every Country On Earth.",
       items: root.GEO_COUNTRIES,
       meta: root.GEO_GLOBE.meta,
@@ -7163,7 +7177,7 @@ body::after {
     // out (the "us-globe" class in the CSS).
     americanism: {
       id: "americanism",
-      name: "America.",
+      name: "America",
       sub: "Name All 50 States.",
       items: root.GEO_STATES,
       meta: root.GEO_US && root.GEO_US.meta,
@@ -7431,8 +7445,8 @@ body::after {
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
   };
   var GAMES = {
-    globeism: { name: "Globe.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
-    americanism: { name: "America.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
+    globeism: { name: "Globe", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
+    americanism: { name: "America", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
     tetrism: { name: "Stack", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
     mineism: { name: "Mines", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },

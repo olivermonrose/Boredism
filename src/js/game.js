@@ -23,7 +23,7 @@
   var QUIZZES = {
     globeism: {
       id: "globeism",
-      name: "Globe.",
+      name: "Globe",
       sub: "Name Every Country On Earth.",
       items: root.GEO_COUNTRIES,
       meta: root.GEO_GLOBE.meta,
@@ -44,7 +44,7 @@
     // out (the "us-globe" class in the CSS).
     americanism: {
       id: "americanism",
-      name: "America.",
+      name: "America",
       sub: "Name All 50 States.",
       items: root.GEO_STATES,
       meta: root.GEO_US && root.GEO_US.meta,
@@ -312,8 +312,8 @@
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
   };
   var GAMES = {
-    globeism: { name: "Globe.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
-    americanism: { name: "America.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
+    globeism: { name: "Globe", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
+    americanism: { name: "America", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
     tetrism: { name: "Stack", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
     mineism: { name: "Mines", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },

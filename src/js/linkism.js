@@ -84,18 +84,31 @@
     return bad / 2;
   }
 
-  function pairsFor(n) { return { 5: 5, 6: 6, 7: 7, 8: 8, 9: 9 }[n] || n; }
+  // Fewer pairs make longer lines (Oliver wanted it a bit harder): one fewer
+  // than the grid's width, sometimes the width itself.
+  function pairsFor(n) { return n - 1; }
+
+  // How much the lines wander: each line's length beyond the straight
+  // (Manhattan) distance between its two marks. Marks close together joined
+  // by a long line are what make a level hard to read.
+  function detour(n, pieces) {
+    return pieces.reduce(function (s, p) {
+      var a = p[0], b = p[p.length - 1];
+      return s + p.length - 1 - (Math.abs(a % n - b % n) + Math.abs(Math.floor(a / n) - Math.floor(b / n)));
+    }, 0);
+  }
 
   // A level: size n, pairs [[a, b], ...] (square indexes), and the solution
   // it was made from.
   function Level(n, seed) {
     var random = rng(seed);
+    // Of 24 tries, keep the one with the least slack, and of those the most
+    // winding lines.
     var best = null, bestScore = Infinity;
-    for (var tries = 0; tries < 12; tries++) {
+    for (var tries = 0; tries < 24; tries++) {
       var pieces = cut(hamiltonian(n, random), pairsFor(n) + Math.floor(random() * 2), random);
-      var score = pieces.reduce(function (s, p) { return s + slack(n, p); }, 0);
+      var score = pieces.reduce(function (s, p) { return s + slack(n, p); }, 0) * 1000 - detour(n, pieces);
       if (score < bestScore) { best = pieces; bestScore = score; }
-      if (score === 0) break;
     }
     // shuffle which mark each pair gets
     for (var i = best.length - 1; i > 0; i--) {
@@ -110,6 +123,7 @@
     this.pairs.forEach(function (p, k) { self.end[p[0]] = k; self.end[p[1]] = k; });
   }
   Level.neighbours = neighbours;
+  Level.detour = detour;
 
   // Is this set of drawn paths a win? Every pair joined end to end, every
   // square used once.
