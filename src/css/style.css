@@ -1191,6 +1191,71 @@ body::after {
   .blk-bar .tet-stat-value { font-size: 28px; }
 }
 
+/* ---------- Recallism.: the globe's lines straighten into a numbered list ---------- */
+.hub-mark .rc { display: none; }
+.hub-mark[data-art="list"] .rc, .hub-mark.rc-in .rc, .hub-mark.rc-out .rc { display: inline; }
+.hub-mark[data-art="list"] .mk-only { display: none; }
+.hub-mark.rc-in .mk-only, .hub-mark.rc-out .mk-only { display: inline; }
+.hub-mark.rc-in .hub-lines, .hub-mark.rc-out .hub-lines { display: none; }
+.hub-mark .rc-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+.hub-mark .rc text { font: 700 17px var(--font); fill: var(--fg); stroke: none; dominant-baseline: central; }
+.hub-mark .rc-nums text { text-anchor: end; font-size: 15px; }
+/* the names fill in one by one, then the page clears and starts again (no flash) */
+.hub-mark .rc-names text { opacity: 0; }
+.hub-mark[data-art="list"] .rc-names text { animation: 7.2s step-end infinite; }
+.hub-mark[data-art="list"] .rc-names text.rc-n1 { animation-name: rc-n1; }
+.hub-mark[data-art="list"] .rc-names text.rc-n2 { animation-name: rc-n2; }
+.hub-mark[data-art="list"] .rc-names text.rc-n3 { animation-name: rc-n3; }
+.hub-mark[data-art="list"] .rc-names text.rc-n4 { animation-name: rc-n4; }
+.hub-mark[data-art="list"] .rc-names text.rc-n5 { animation-name: rc-n5; }
+.hub-mark[data-art="list"] .rc-names text.rc-n6 { animation-name: rc-n6; }
+@keyframes rc-n1 { 0% { opacity: 0; } 18% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes rc-n2 { 0% { opacity: 0; } 30% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes rc-n3 { 0% { opacity: 0; } 42% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes rc-n4 { 0% { opacity: 0; } 54% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes rc-n5 { 0% { opacity: 0; } 66% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes rc-n6 { 0% { opacity: 0; } 78% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark[data-art="list"] .rc-names text { animation: none; opacity: 1; }
+}
+
+/* ---------- Recallism.: Presidents, Elements ---------- */
+.rc-game { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.rc-answer { display: flex; flex-direction: column; gap: 4px; width: min(480px, 100%); }
+.rc-answer-label { font-size: 14px; color: var(--muted); }
+.rc-input { font: 700 24px var(--font); letter-spacing: -0.02em; color: var(--fg); background: none; border: 0; border-bottom: 1.6px solid var(--fg); border-radius: 0; padding: 4px 0 6px; outline: none; width: 100%; }
+.rc-input:disabled { opacity: .45; }
+.rc-field { position: relative; width: 100%; display: flex; justify-content: center; }
+.rc-cover[hidden] { display: none; }
+.rc-cover.rc-end { cursor: pointer; }
+.rc-cover .play-btn, .rc-cover p { cursor: auto; }
+/* named ones turn solid; after the game, the missed ones show plain */
+.rc-cell.found { background: var(--fg); color: var(--bg); }
+.rc-cell.found .rc-num { color: var(--bg); }
+.rc-cell.flash { animation: rc-flash .36s steps(3, end); }
+@keyframes rc-flash { 0% { background: var(--bg); color: var(--fg); } 100% { background: var(--fg); color: var(--bg); } }
+/* Presidents: a numbered list, down the columns */
+.rc-list .rc-board { --rows: 12; display: grid; grid-template-rows: repeat(var(--rows), auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 18px; width: min(1000px, 100%); }
+.rc-list .rc-cell { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; border-bottom: 1px solid var(--rule); min-height: 1.5em; font-size: 15px; }
+.rc-list .rc-num { width: 2ch; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; flex: none; }
+.rc-list .rc-name { font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-list .rc-cell.missed .rc-name { font-weight: 400; }
+/* Elements: the periodic table, the f-block set below with a gap */
+.rc-table .rc-board { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); grid-template-rows: repeat(7, auto) 10px repeat(2, auto); gap: 3px; width: min(760px, 100%); }
+.rc-table .rc-cell { position: relative; aspect-ratio: 1; border: 1px solid var(--faint); border-radius: 3px; display: grid; place-items: center; container-type: inline-size; }
+.rc-table .rc-cell.missed { border-color: var(--fg); }
+.rc-table .rc-num { position: absolute; left: 3px; top: 2px; font-size: clamp(7px, 22cqw, 10px); color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1; }
+.rc-table .rc-sym { font-weight: 700; font-size: 42cqw; letter-spacing: -0.02em; }
+.rc-table .rc-cell.missed .rc-sym { font-weight: 400; }
+@media (max-width: 760px) {
+  .rc-game { gap: 10px; }
+  .rc-list .rc-board { --rows: 24; column-gap: 10px; }
+  .rc-list .rc-cell { font-size: 13px; padding: 1px 4px; gap: 5px; min-height: 0; line-height: 1.35; }
+  .rc-table .rc-board { gap: 2px; }
+  .rc-table .rc-num { display: none; }
+  .rc-input { font-size: 20px; }
+}
+
 /* ---------- Echo, Bricks, Pegs ---------- */
 .echo, .brk, .pegs { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .echo-bar, .brk-bar, .pegs-bar { gap: 8px 28px; align-items: center; }

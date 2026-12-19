@@ -422,3 +422,36 @@ test("Pegs: the free-ball cup catches a ball touching its outside walls, but not
     assert.equal(ev.some((e) => e.t === "cup"), caught, "dx " + dx);
   }
 });
+
+// ---------- Recallism. ----------
+const RecallSets = require("../src/data/recall.js");
+const Recall = require("../src/js/recall.js");
+const Answers = require("../src/js/answers.js");
+test("Recallism: 47 presidents in order; a shared last name fills every one", () => {
+  const P = RecallSets.presidents;
+  assert.equal(P.items.length, 47);
+  assert.equal(P.items[0].name, "George Washington");
+  assert.equal(P.items[46].name, "Donald Trump");
+  const g = new Recall.Game(P, Answers);
+  assert.equal(g.match("Washingto"), null);
+  assert.deepEqual(g.name(g.match("ADAMS").key), [1, 5]);
+  assert.deepEqual(g.name(g.match("grover cleveland").key), [21, 23]);
+  assert.deepEqual(g.name(g.match("Donald Trump").key), [44, 46]);
+  assert.deepEqual(g.name(g.match("van buren").key), [7]);
+  assert.equal(g.match("adams"), null, "already named");
+  assert.equal(g.match("Martin Van Buren"), null);
+  assert.ok(g.match("FDR") && g.match("FDR").key === "roosevelt");
+  assert.equal(g.score(), 7);
+});
+test("Recallism: 118 elements, each in its own square of the periodic table, British spellings too", () => {
+  const E = RecallSets.elements;
+  assert.equal(E.items.length, 118);
+  const at = (n) => E.items[n - 1];
+  assert.deepEqual([at(1).row, at(1).col, at(2).col, at(5).col, at(26).col, at(57).row, at(57).col, at(71).col, at(72).col, at(118).row, at(118).col, at(103).row], [1, 1, 18, 13, 8, 9, 3, 17, 4, 7, 18, 10]);
+  const spots = new Set(E.items.map((e) => e.row + "," + e.col));
+  assert.equal(spots.size, 118);
+  const g = new Recall.Game(E, Answers);
+  ["aluminium", "sulphur", "caesium", "Oganesson"].forEach((w) => assert.ok(g.match(w), w));
+  g.name("iron");
+  assert.equal(g.score(), 1);
+});

@@ -172,7 +172,7 @@ const hubState = () => page.evaluate(() => ({
 }));
 let hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
-check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Gameism.|,Wordism.|,Geographism.|" && !(await page.$("#homeCredits")) && !(await page.evaluate(() => "Credits" in window)), "home lists Gameism., Wordism. and Geographism., with no Luckism. or credits (Oliver) " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Gameism.|,Wordism.|,Geographism.|,Recallism.|" && !(await page.$("#homeCredits")) && !(await page.evaluate(() => "Credits" in window)), "home lists Gameism., Wordism., Geographism. and Recallism., with no Luckism. or credits " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
 const artState = () => page.evaluate(() => {
@@ -1933,6 +1933,72 @@ for (const look of ["paper", "slate"]) {
       check(await page.evaluate(() => !!window.Boredism.pegs.game.ball && window.Boredism.pegs.angle < 0), "a tap aims and shoots in Pegs on a phone");
       await page.screenshot({ path: SHOTS + "58-pegs-phone-dark.png" });
     }
+    await page.click("#arcadeBack"); await sleep(1300);
+  }
+}
+await page.evaluate(() => document.querySelector("#lookSwitch [data-look=paper]").click());
+await page.setViewport({ width: 1366, height: 900 });
+await page.evaluate(() => localStorage.clear());
+}
+
+// ---------------------------------------------------------------- Recallism.
+console.log("Recallism.: Presidents and Elements");
+{
+await page.setViewport({ width: 1366, height: 900 });
+await fresh();
+await page.click('#hubList .card[data-to="recallism"]');
+await sleep(450);
+const mid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), d: document.getElementById("rcLeft").getAttribute("d") }));
+await sleep(1500);
+const rc = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), d: document.getElementById("rcLeft").getAttribute("d"), tri: getComputedStyle(document.getElementById("hubTri")).display, lines: getComputedStyle(document.querySelector("#hubMark .hub-lines")).display, rules: document.querySelectorAll("#hubRecall .rc-line").length }));
+check(mid.art === "list" && /^M(9\d|1[01]\d)/.test(mid.d) && rc.d === "M60 24C60 93.33 60 162.67 60 232" && rc.tri === "none" && rc.lines === "none" && rc.rules === 7, "the globe's curved lines straighten into the rules of a numbered list " + JSON.stringify([mid, rc]));
+await sleep(2500);
+const shown = await page.evaluate(() => [...document.querySelectorAll("#hubRecall .rc-names text")].filter((t) => getComputedStyle(t).opacity === "1").map((t) => t.textContent));
+check(shown.length >= 2 && shown[0] === "Washington", "then names fill it in " + shown.join());
+hs = await hubState();
+check(hs.h1 === "Recallism." && hs.rows.join() === "Presidents|,Elements|", "Recallism. lists Presidents and Elements " + JSON.stringify(hs.rows));
+await page.screenshot({ path: SHOTS + "70-recallism.png" });
+// Presidents
+await page.click('#hubList .card[data-to="presidents"]'); await sleep(1300);
+const pr0 = await page.evaluate(() => ({ cells: document.querySelectorAll("#presidentsPanel .rc-cell").length, input: document.querySelector("#presidentsPanel .rc-input").disabled, time: document.querySelector("#presidentsPanel .tet-stat-value:nth-child(1)") && [...document.querySelectorAll("#presidentsPanel .tet-stat-value")].map((e) => e.textContent).join(), help: !document.getElementById("arcadeHelp").hidden }));
+check(pr0.cells === 47 && pr0.input && pr0.time === "0/47,8:00,0" && pr0.help, "Presidents: 47 numbered slots, 8:00, the answer box waits for Start " + JSON.stringify(pr0));
+await page.click("#presidentsPanel .play-btn");
+await page.keyboard.type("adams", { delay: 20 });
+await page.keyboard.type("cleveland", { delay: 20 });
+await sleep(100);
+const pr1 = await page.evaluate(() => ({ named: [...document.querySelectorAll("#presidentsPanel .rc-cell.found .rc-name")].map((e) => e.textContent), score: document.querySelector("#presidentsPanel .tet-stat-value").textContent, box: document.querySelector("#presidentsPanel .rc-input").value }));
+check(pr1.named.join() === "John Adams,John Quincy Adams,Grover Cleveland,Grover Cleveland" && pr1.score === "4/47" && pr1.box === "", "typing a last name fills every president who had it, no Enter needed " + JSON.stringify(pr1));
+await page.keyboard.type("Abraham Lincoln", { delay: 15 });
+check((await page.evaluate(() => window.Boredism.presidents.game.score())) === 5, "a full name works too");
+await page.click("#presidentsPanel .mine-tools .ghost-btn");
+const pr2 = await page.evaluate(() => ({ missed: document.querySelectorAll("#presidentsPanel .rc-cell.missed").length, cover: document.querySelector("#presidentsPanel .rc-cover").textContent, best: localStorage.getItem("boredism:best:recall:presidents"), btn: document.querySelector("#presidentsPanel .mine-tools .ghost-btn").textContent }));
+check(pr2.missed === 42 && /^5 of 47in \d:\d\d\. New best!/.test(pr2.cover) && pr2.best && pr2.btn === "Play again", "giving up shows the 42 missed, the score and a new best " + JSON.stringify(pr2));
+await page.screenshot({ path: SHOTS + "71-presidents.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+check((await hubState()).rows[0] === "Presidents|Best 5/47", "the best shows on Presidents' row");
+// Elements: a full game
+await page.click('#hubList .card[data-to="elements"]'); await sleep(1300);
+await page.click("#elementsPanel .play-btn");
+const names = await page.evaluate(() => window.RECALL_SETS.elements.items.map((e) => e.name));
+for (const n of names) await page.evaluate((n) => window.Boredism.elements.type(n), n);
+await sleep(200);
+const el = await page.evaluate(() => ({ found: document.querySelectorAll("#elementsPanel .rc-cell.found").length, cover: document.querySelector("#elementsPanel .rc-cover").textContent, fe: (() => { const c = [...document.querySelectorAll("#elementsPanel .rc-cell")][25]; return [c.style.gridRow, c.style.gridColumn, c.textContent]; })() }));
+check(el.found === 118 && el.cover.startsWith("All 118!") && el.fe.join() === "4,8,26Fe", "naming all 118 fills the table (iron in period 4, group 8) and ends the game " + JSON.stringify(el));
+f = await page.evaluate(() => { const r = document.querySelector("#elementsPanel .rc-board").getBoundingClientRect(); return { bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; });
+check(f.bottom <= 900 && f.sx <= 0, "the periodic table fits the screen " + JSON.stringify(f));
+await page.screenshot({ path: SHOTS + "72-elements.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+// phones, light and dark
+await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+await sleep(400);
+for (const look of ["paper", "slate"]) {
+  await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
+  await sleep(300);
+  if ((await page.evaluate(() => window.Boredism.place)) !== "recallism") { await page.click('#hubList .card[data-to="recallism"]'); await sleep(1600); }
+  for (const id of ["presidents", "elements"]) {
+    await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1300);
+    f = await page.evaluate((id) => { const r = document.querySelector(`#${id}Panel .rc-board`).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; }, id);
+    check(f.sx <= 0 && f.left >= 0 && f.right <= 390 && f.bottom <= 844, `on a phone (${look === "paper" ? "light" : "dark"}) ${id} fits the screen ` + JSON.stringify(f));
     await page.click("#arcadeBack"); await sleep(1300);
   }
 }

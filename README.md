@@ -70,6 +70,16 @@ Echo, Bricks and Pegs share `src/js/arcade-kit.js`: tones made with Web Audio (n
 
 **Hunt.** A random 4 by 4 grid (letters weighted like English, Q comes as Qu) that hides at least 40 common words. Drag through touching letters (corners count) or type a word and press Enter. 3-4 letters 1 point, 5: 2, 6: 3, 7: 5, 8+: 11. Rarer words count but aren't listed as missed. After 3 minutes you see the common words you missed; tap one to see it on the grid. Best score kept.
 
+## Recallism.
+
+Name everything in a list from memory before the time runs out, typed like Geographism (no Enter, case, accents and punctuation don't matter). On the home screen the globe's two curved lines and its equator straighten into the rules of a numbered list, the circle and triangle step away, and names fill the list in.
+
+**Presidents.** All 47 in order, in four columns of numbered slots, 8:00. Last names are enough, and a last name fills every president who had it (both Adamses, both Harrisons, both Johnsons, both Roosevelts, both Bushes); Cleveland and Trump fill two slots each. Full names and FDR, JFK, LBJ, Ike also count.
+
+**Elements.** All 118 on the periodic table (the f-block set below), 15:00. Each name drops into its square as its symbol; aluminium, sulphur and caesium count too.
+
+Named slots turn solid; after the game the missed ones show plain, and tapping the score card away leaves the whole list to read. The best (most named, then fastest) is kept as "best:recall:<set>" and shown in the stat row and on the list. Data: `src/data/recall.js`; game: `src/js/recall.js`.
+
 ## Phones
 
 While Default or Location is running on a phone, the game fills the visible screen (the part above the keyboard when it's open): score, pause and timer in a slim row, the answer box under them, and the globe taking the rest. The desktop layout doesn't change. On phones and tablets a button at the end of the answer box hides the keyboard (handy in Blind) until you tap the box again, and the end screen is a single column that fits the width. Flags on a phone works the same way, with the flag right under the answer box, then Previous/Next, and the globe filling the rest at the bottom; the numbered squares come back after the game.

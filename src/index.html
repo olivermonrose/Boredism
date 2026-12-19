@@ -73,6 +73,16 @@
               <g class="cab-t-top"><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/><rect x="133.5" y="57.5" width="9" height="9"/></g>
               <g class="cab-t-stem"><rect x="121.5" y="69.5" width="9" height="9"/></g>
             </g>
+            <!-- Recallism.: the globe's two curved lines and its equator straighten
+                 into the rules of a numbered list, and names fill it in (js/game.js) -->
+            <g id="hubRecall" class="rc">
+              <path id="rcLeft" class="rc-line" d="M60 24C60 93.33 60 162.67 60 232"/>
+              <path id="rcRight" class="rc-line" d="M24 40C88 40 152 40 216 40"/>
+              <path id="rcEquator" class="rc-line" d="M24 136C88 136 152 136 216 136"/>
+              <g class="rc-rules"><path class="rc-line" d="M24 72H216"/><path class="rc-line" d="M24 104H216"/><path class="rc-line" d="M24 168H216"/><path class="rc-line" d="M24 200H216"/></g>
+              <g class="rc-nums"><text x="48" y="56">1</text><text x="48" y="88">2</text><text x="48" y="120">3</text><text x="48" y="152">4</text><text x="48" y="184">5</text><text x="48" y="216">6</text></g>
+              <g class="rc-names"><text class="rc-n1" x="72" y="56">Washington</text><text class="rc-n2" x="72" y="88">Adams</text><text class="rc-n3" x="72" y="120">Jefferson</text><text class="rc-n4" x="72" y="152">Madison</text><text class="rc-n5" x="72" y="184">Monroe</text><text class="rc-n6" x="72" y="216">Adams</text></g>
+            </g>
             <g id="hubCab" class="cab">
               <path class="cab-line" pathLength="1" d="M48 4H192V166L204 196V236H36V196L48 166Z" stroke-linejoin="round"/>
               <path class="cab-line" pathLength="1" d="M48 42H192"/>
@@ -253,6 +263,8 @@
       <div id="pegsPanel" class="arcade-panel" hidden></div>
       <div id="guessismPanel" class="arcade-panel" hidden></div>
       <div id="huntismPanel" class="arcade-panel" hidden></div>
+      <div id="presidentsPanel" class="arcade-panel" hidden></div>
+      <div id="elementsPanel" class="arcade-panel" hidden></div>
     </section>
   </main>
 
@@ -288,6 +300,8 @@
   <script src="data/words.js"></script>
   <script src="js/guessism.js"></script>
   <script src="js/huntism.js"></script>
+  <script src="data/recall.js"></script>
+  <script src="js/recall.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
