@@ -328,6 +328,7 @@
       stopClock();
       elapsed = performance.now() - t0;
       if (board.status === "won") {
+        if (opts.earn) opts.earn(50, "Mines"); // Luckism. coins
         var b = best(), isBest = !b || elapsed < b.ms;
         if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
         noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");

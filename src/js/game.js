@@ -110,7 +110,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "blackjackPanel", "crapsPanel", "roulettePanel", "hubDie", "hubDice", "hubDiceBox", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -306,10 +306,12 @@
   // To add a genre or a game, add it here (and give a new game an opener).
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism"], art: "mark" },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism", "luckism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
+    // Luckism.: tables played with coins (js/coins.js), which the other games pay out
+    luckism: { name: "Luckism.", title: "Luckism.", parent: "home", items: ["blackjack", "craps", "roulette"], art: "dice" },
   };
   var GAMES = {
     globeism: { name: "Globe", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
@@ -334,6 +336,9 @@
       open: function (from, kbd) { showArcade("bricks", { from: from, kbd: kbd }); } },
     pegs: { name: "Pegs", parent: "gameism", meta: function () { var b = load("best:pegs", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("pegs", { from: from, kbd: kbd }); } },
+    blackjack: { name: "Blackjack", parent: "luckism", meta: "", open: function (from, kbd) { showArcade("blackjack", { from: from, kbd: kbd }); } },
+    craps: { name: "Craps", parent: "luckism", meta: "", open: function (from, kbd) { showArcade("craps", { from: from, kbd: kbd }); } },
+    roulette: { name: "Roulette", parent: "luckism", meta: "", open: function (from, kbd) { showArcade("roulette", { from: from, kbd: kbd }); } },
     guessism: { name: "Guess", parent: "wordism", meta: function () { var b = load("best:guessism", null); return b && b.streak ? "Best streak " + b.streak : ""; },
       open: function (from, kbd) { showArcade("guessism", { from: from, kbd: kbd }); } },
     huntism: { name: "Hunt", parent: "wordism", meta: function () { var b = load("best:huntism", null); return b ? "Best " + b.score : ""; },
@@ -346,6 +351,7 @@
   function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
   function metaOf(id) {
     if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
+    if (id === "luckism" && root.Coins) return root.Coins.fmt(root.Coins.get()) + " coins";
     return ""; // rows stay blank unless there's a personal best (Oliver)
   }
 
@@ -410,6 +416,11 @@
     if (board0 && shelf.art === "cabinet" && !reduceMotion) {
       // the game's board shrinks back into the cabinet's screen
       growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubScreen);
+      art = true;
+    }
+    if (board0 && shelf.art === "dice" && !reduceMotion) {
+      // the table shrinks back into the die
+      growBox(board0, els.hubDie.getBoundingClientRect(), els.hubDice);
       art = true;
     }
     if (board0 && shelf.art === "words" && !reduceMotion) {
@@ -489,21 +500,26 @@
   // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
   // time it's opened, and keeps it, so a game left half-way is still there.
   var ARCADE = {
-    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Every 7 lines is a new level, and each one falls much faster.", ctl: null },
-    mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 52 mines. The first square you dig is always safe.", ctl: null },
-    linkism: { module: "Linkism", panel: "linkismPanel", desc: "Join each pair of matching marks. Every square has to be used, and lines can't cross.", ctl: null },
-    blockism: { module: "Blockism", panel: "blockismPanel", desc: "Fill rows and columns to clear them. It's over when nothing fits.", ctl: null },
+    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "", ctl: null }, // Gameism. games: no line under the title (Oliver)
+    mineism: { module: "Mineism", panel: "mineismPanel", desc: "", ctl: null },
+    linkism: { module: "Linkism", panel: "linkismPanel", desc: "", ctl: null },
+    blockism: { module: "Blockism", panel: "blockismPanel", desc: "", ctl: null },
     guessism: { module: "Guessism", panel: "guessismPanel", desc: "Find the five-letter word in six tries. Every game is a new word.", ctl: null },
     huntism: { module: "Huntism", panel: "huntismPanel", desc: "Trace words through touching letters. You have three minutes.", ctl: null },
-    sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "Fill the grid so every row, column and box has 1 to 9 once. Every puzzle is new and has one answer.", ctl: null },
-    echo: { module: "Echo", panel: "echoPanel", desc: "Watch the lights, then play them back. Each round adds one more, and it speeds up.", ctl: null },
-    bricks: { module: "Bricks", panel: "bricksPanel", desc: "Keep the ball up with the paddle and break every brick. Every wall is a new shape.", ctl: null },
-    pegs: { module: "Pegs", panel: "pegsPanel", desc: "Clear all the solid pegs to advance. You have ten balls, and every level is new.", ctl: null },
+    sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "", ctl: null },
+    echo: { module: "Echo", panel: "echoPanel", desc: "", ctl: null },
+    bricks: { module: "Bricks", panel: "bricksPanel", desc: "", ctl: null },
+    blackjack: { module: "Blackjack", panel: "blackjackPanel", desc: "Get closer to 21 than the dealer without going over. Blackjack pays 3 to 2.", ctl: null },
+    craps: { module: "Craps", panel: "crapsPanel", desc: "Bet on the roll of two dice. Seven or eleven wins the pass line on the first roll.", ctl: null },
+    roulette: { module: "Roulette", panel: "roulettePanel", desc: "Bet on where the ball stops. A single number pays 35 to 1.", ctl: null },
+    pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
   };
+  // Coins for Luckism.: the other games pay a few when a game ends
+  function earn(n, why) { if (root.Coins) root.Coins.add(n, why); }
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
-      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate, words: root.BOREDISM_WORDS_READY });
+      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate, words: root.BOREDISM_WORDS_READY, earn: earn });
     }
     return a.ctl;
   }
@@ -518,7 +534,7 @@
     opts = opts || {};
     var from = snap(opts.from || currentHeading());
     var art0 = artView();
-    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : null;
+    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : art0 && art0.kind === "dice" ? els.hubDie.getBoundingClientRect() : null;
     stopMorph();
     leaveGame();
     place = id;
@@ -647,6 +663,58 @@
     wdTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
   }
 
+  // Luckism.: the mark's square shrinks into a die as the triangle steps
+  // away, and the circle shrinks into its centre pip; the other pips come up
+  // and it starts to roll. Going back runs it the other way.
+  var DC_SQUARE = "translate(64.631px, 64.631px) scale(0.46141)"; // over #hubDie
+  var DC_STROKE = 6.935;
+  var DC_PIP = "translate(105.34px, 99.78px) scale(0.12217)"; // the circle over the centre pip
+  var dcTimer = 0;
+  function diceParts() {
+    return {
+      away: els.hubMark.querySelectorAll(".mk-only:not(#hubGlobe)"),
+      pips: els.hubMark.querySelectorAll(".dc-tl, .dc-tr, .dc-bl, .dc-br"),
+      centre: els.hubMark.querySelectorAll(".dc-c"),
+      die: [els.hubDie],
+    };
+  }
+  function diceIn() {
+    var p = diceParts();
+    els.hubMark.classList.add("dc-in");
+    fadeAll(p.away, 1, 0, DEVELOP_MS);
+    fadeAll(p.die, 0, 0, CAB_MS);
+    fadeAll(p.pips, 0, 0, CAB_MS);
+    fadeAll(p.centre, 0, 0, CAB_MS);
+    els.hubSquare.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: DC_SQUARE, strokeWidth: DC_STROKE }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    els.hubGlobe.animate([{ transform: "translate(0px, 0px) scale(1)" }, { transform: DC_PIP }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    // once in place, the square and circle step over into the die and its pip; the other pips come up
+    fadeAll([els.hubSquare, els.hubGlobe], 1, 0, DEVELOP_MS, CAB_MS);
+    fadeAll(p.die, 0, 1, 10, CAB_MS);
+    fadeAll(p.centre, 0, 1, DEVELOP_MS, CAB_MS);
+    Array.prototype.forEach.call(p.pips, function (el, i) { fadeAll([el], 0, 1, DEVELOP_MS, CAB_MS + 120 + i * 90); });
+    clearTimeout(dcTimer);
+    dcTimer = setTimeout(settleArt, CAB_MS + 120 + 3 * 90 + DEVELOP_MS + 40);
+  }
+  function diceOut() {
+    var p = diceParts();
+    els.hubMark.classList.add("dc-out");
+    els.hubDiceBox.getAnimations().forEach(function (a) { if (a.animationName) a.pause(); });
+    fadeAll(els.hubMark.querySelectorAll(".dc-pip:not(.dc-c)"), 1, 0, DEVELOP_MS);
+    fadeAll(p.die, 1, 0, 10, 300);
+    fadeAll(p.centre, 1, 0, DEVELOP_MS, 300);
+    fadeAll([els.hubSquare], 1, 1, 300);
+    fadeAll([els.hubGlobe], 0, 1, DEVELOP_MS, 300);
+    els.hubSquare.animate([{ transform: DC_SQUARE, strokeWidth: DC_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    els.hubGlobe.animate([{ transform: DC_PIP }, { transform: "translate(0px, 0px) scale(1)" }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.away, 0, 1, DEVELOP_MS + 60, 300 + CAB_MS - DEVELOP_MS);
+    clearTimeout(dcTimer);
+    dcTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
+  }
+
   // ---------- the art beside the lists: the mark, the map, the globe ----------
   var worldMap = null;
   var mapCanvas = els.hubMap.querySelector("canvas");
@@ -665,8 +733,8 @@
   }
 
   function setArt(kind) {
-    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words"); // an <svg>: no .hidden property
-    if (kind === "cabinet" || kind === "words") els.hubMark.setAttribute("data-art", kind);
+    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words" && kind !== "dice"); // an <svg>: no .hidden property
+    if (kind === "cabinet" || kind === "words" || kind === "dice") els.hubMark.setAttribute("data-art", kind);
     else els.hubMark.removeAttribute("data-art");
     els.hubMap.hidden = kind !== "map";
     if (kind === "map") drawHubMap();
@@ -727,6 +795,7 @@
     if (!els.hub.hidden && !els.hubMap.hidden) return { kind: "map", view: mapDisc() };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "cabinet") return { kind: "cabinet" };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "words") return { kind: "words" };
+    if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "dice") return { kind: "dice" };
     if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
     return null;
   }
@@ -758,6 +827,8 @@
     if (art0.kind === "cabinet" && kind === "mark") { cabinetOut(); return true; }
     if (art0.kind === "mark" && kind === "words") { wordsIn(); return true; }
     if (art0.kind === "words" && kind === "mark") { wordsOut(); return true; }
+    if (art0.kind === "mark" && kind === "dice") { diceIn(); return true; }
+    if (art0.kind === "dice" && kind === "mark") { diceOut(); return true; }
     if (art0.kind === "globe" && kind === "map") {
       // The globe flattens back out into the map.
       els.hubMap.style.visibility = "hidden";
@@ -775,9 +846,11 @@
   // Put the art back to how it rests (after a morph, or when one is cut short).
   function settleArt() {
     var wordsArrived = els.hubMark.classList.contains("wd-in");
+    var diceArrived = els.hubMark.classList.contains("dc-in");
     els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
-    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out");
+    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out", "dc-in", "dc-out");
     clearTimeout(cabTimer);
+    clearTimeout(dcTimer);
     clearTimeout(wdTimer);
     els.hubMap.style.visibility = "";
     els.menuGlobe.style.visibility = "";
@@ -785,6 +858,8 @@
     if (SHELVES[place]) setArt(SHELVES[place].art);
     // Wordism.: start the typing loop now, so the first word types around the A that just landed
     if (wordsArrived) els.hubWords.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
+    // Luckism.: the die starts rolling from the five it landed on
+    if (diceArrived || SHELVES[place] && SHELVES[place].art === "dice") els.hubDice.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; a.play(); });
   }
 
   // ---------- transitions ----------
@@ -1645,7 +1720,7 @@
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get blackjack() { return ARCADE.blackjack.ctl; }, get craps() { return ARCADE.craps.ctl; }, get roulette() { return ARCADE.roulette.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

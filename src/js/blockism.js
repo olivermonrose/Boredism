@@ -286,6 +286,7 @@
 
     function finishIfOver() {
       if (!game.over) return;
+      if (opts.earn) opts.earn(Math.floor(game.score / 50), "Blocks"); // Luckism. coins
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
       noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");

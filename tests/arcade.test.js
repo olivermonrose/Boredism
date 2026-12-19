@@ -422,3 +422,120 @@ test("Pegs: the free-ball cup catches a ball touching its outside walls, but not
     assert.equal(ev.some((e) => e.t === "cup"), caught, "dx " + dx);
   }
 });
+
+// ---------- Luckism. ----------
+const Blackjack = require("../src/js/blackjack.js");
+const Craps = require("../src/js/craps.js");
+const Roulette = require("../src/js/roulette.js");
+
+// a shoe that deals the given cards in order (ranks: 1 = ace, 11-13 = faces)
+function stacked(ranks) {
+  const shoe = new Blackjack.Shoe(seeded(1));
+  shoe.cards = ranks.slice().reverse().map((r) => ({ r, s: 0 }));
+  shoe.low = () => false;
+  return shoe;
+}
+
+test("Blackjack scores soft and hard hands", () => {
+  const S = (...r) => Blackjack.score(r.map((x) => ({ r: x, s: 0 })));
+  assert.deepEqual(S(1, 6), { total: 17, soft: true });
+  assert.deepEqual(S(1, 6, 10), { total: 17, soft: false });
+  assert.equal(S(1, 1, 9).total, 21);
+  assert.equal(S(13, 12, 2).total, 22);
+  assert.ok(Blackjack.isBlackjack([{ r: 1, s: 0 }, { r: 12, s: 1 }]));
+});
+
+test("Blackjack: natural pays 3 to 2; the dealer draws to 17 and stands on soft 17", () => {
+  // deal order: player, dealer, player, dealer
+  let r = new Blackjack.Round(stacked([1, 9, 13, 7]), 10);
+  assert.equal(r.phase, "done");
+  assert.equal(r.hands[0].result, "blackjack");
+  assert.equal(r.payout(), 25);
+  r = new Blackjack.Round(stacked([10, 1, 8, 6]), 10); // dealer soft 17 stands
+  r.stand();
+  assert.deepEqual([r.dealer.length, r.hands[0].result], [2, "win"]);
+  r = new Blackjack.Round(stacked([10, 10, 7, 5, 10]), 10); // dealer 15 draws a 10: bust
+  r.stand();
+  assert.equal(r.hands[0].result, "win");
+  assert.equal(r.payout(), 20);
+});
+
+test("Blackjack: the dealer checks for blackjack under an ace before you play", () => {
+  const r = new Blackjack.Round(stacked([10, 1, 9, 13]), 10);
+  assert.equal(r.phase, "done");
+  assert.equal(r.hands[0].result, "lose");
+});
+
+test("Blackjack: double takes one card and doubles the bet; split makes two hands", () => {
+  let r = new Blackjack.Round(stacked([6, 10, 5, 7, 10, 10]), 10);
+  assert.equal(r.cost("double"), 10);
+  r.double();
+  assert.equal(r.hands[0].bet, 20);
+  assert.equal(r.hands[0].cards.length, 3);
+  assert.equal(r.phase, "done"); // dealer 17 vs 21
+  assert.equal(r.hands[0].result, "win");
+  r = new Blackjack.Round(stacked([8, 10, 8, 9, 3, 2]), 10);
+  assert.ok(r.can("split"));
+  r.split();
+  assert.equal(r.hands.length, 2);
+  assert.deepEqual(r.hands.map((h) => h.cards.map((c) => c.r)), [[8, 3], [8, 2]]);
+  assert.equal(r.staked(), 20);
+});
+
+test("Craps: come-out naturals, craps, the point, and odds at true odds", () => {
+  let t = new Craps.Table();
+  t.bets.pass = 10; t.bets.dont = 10;
+  let r = t.roll(5, 6);
+  assert.deepEqual(r.results.map((x) => [x.spot, x.paid]), [["pass", 20], ["dont", 0]]);
+  t.bets.dont = 10;
+  r = t.roll(6, 6);
+  assert.deepEqual(r.results.map((x) => [x.spot, x.paid]), [["dont", 10]]); // 12 ties
+  t.bets.pass = 10;
+  t.roll(2, 2);
+  assert.equal(t.point, 4);
+  assert.ok(!t.canBet("pass", 5) && !t.canTake("pass"));
+  assert.ok(t.canBet("passOdds", 30) && !t.canBet("passOdds", 35)); // 3x on 4
+  t.bets.passOdds = 30;
+  r = t.roll(3, 1);
+  assert.deepEqual(r.results.map((x) => [x.spot, x.paid]), [["pass", 20], ["passOdds", 90]]);
+  assert.equal(t.point, 0);
+  assert.equal(Craps.trueOdds(6, 25), 30);
+  assert.equal(Craps.layOdds(4, 20), 10);
+  // one-roll bets
+  t.bets.field = 10; t.bets.any7 = 10; t.bets.anyCraps = 10;
+  r = t.roll(1, 1);
+  assert.deepEqual(r.results.map((x) => [x.spot, x.paid]), [["field", 30], ["any7", 0], ["anyCraps", 80]]);
+});
+
+test("Roulette: a single-zero wheel and its payouts", () => {
+  assert.equal(Roulette.WHEEL.length, 37);
+  assert.deepEqual([...Roulette.WHEEL].sort((a, b) => a - b), Array.from({ length: 37 }, (_, i) => i));
+  assert.equal(Roulette.pays("n17", 17), 35);
+  assert.equal(Roulette.pays("red", 0), -1);
+  assert.equal(Roulette.pays("black", 17), 1);
+  assert.equal(Roulette.pays("d2", 17), 2);
+  assert.equal(Roulette.pays("c2", 17), 2);
+  assert.equal(Roulette.pays("c1", 17), -1);
+  assert.deepEqual(Roulette.settle({ n17: 5, red: 10, even: 10 }, 17), { paid: 180, won: 175, lost: 20 });
+  // the house edge is one pocket in 37 for every bet
+  for (const k of ["n5", "red", "odd", "high", "d1", "c3"]) {
+    let back = 0;
+    for (let n = 0; n <= 36; n++) { const m = Roulette.pays(k, n); if (m >= 0) back += m + 1; }
+    assert.equal(back, 36, k);
+  }
+});
+
+test("Coins start at 500, can't go below zero, and only whole coins are added", () => {
+  const store = {};
+  global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+  try {
+    const C = require("../src/js/coins.js");
+    assert.equal(C.get(), 500);
+    assert.ok(C.take(200));
+    assert.ok(!C.take(400));
+    assert.equal(C.get(), 300);
+    C.add(12.7);
+    C.add(-5);
+    assert.equal(C.get(), 312);
+  } finally { delete global.localStorage; }
+});

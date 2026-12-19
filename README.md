@@ -112,3 +112,15 @@ The flag files are stored gzipped and base64-encoded in `src/data/flags.js` (abo
 Map data: [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries (public domain), via [world-atlas](https://github.com/topojson/world-atlas). State outlines: U.S. Census Bureau cartographic boundaries, 2017 (public domain), via [us-atlas](https://github.com/topojson/us-atlas); the Great Lakes from Natural Earth 1:10m lakes. Flags (public domain, used as published): countries from [svg-country-flags](https://github.com/hampusborgos/country-flags), states from [region-flags](https://github.com/behdad/region-flags), Utah, Minnesota and Mississippi from Wikimedia Commons (flags are not redrawn or recoloured). The globe uses [d3-geo](https://github.com/d3/d3-geo), [d3-array](https://github.com/d3/d3-array) and [topojson-client](https://github.com/topojson/topojson-client) (ISC licence), copied into `src/js/vendor/`.
 
 Font: Latin subsets of [TeX Gyre Heros](https://www.gust.org.pl/projects/e-foundry/tex-gyre/heros) by the GUST e-foundry, renamed "Boredism Sans" as its licence requests for changed copies (GUST Font License, in `src/fonts/`).
+
+## Luckism.
+
+A fourth genre: **Blackjack**, **Craps** and **Roulette**, played with coins (`src/js/coins.js`, `src/js/blackjack.js`, `src/js/craps.js`, `src/js/roulette.js`). Home art: the mark's square shrinks into a die, its circle into the centre pip, and the die rolls face to face (step-end CSS loop); opening a table grows the die into it.
+
+**Coins.** One purse, `boredism:coins`, starting at 500 and never refilled for free. Bets are taken when played (Deal, Roll, Spin). Gameism. and Wordism. games pay coins when a game ends: Stack 1 per line, Mines 50 for a win, Link 10 to 30 by size, Blocks score/50, Sudoku 60 (Standard) or 120 (Hard), Echo 2 per round, Bricks score/40, Pegs 40 per level cleared (score/2500 on game over), Guess 40 down to 15 by tries, Hunt 1 per point. A note shows "+N coins from <game>".
+
+**Blackjack.** Six decks (reshuffled at 75%), dealer stands on all 17s and peeks under an ace or ten, blackjack 3:2, double on any two, split same-value cards up to four hands, split aces get one card. No insurance or surrender. Keys H, S, D, P, Enter.
+
+**Craps.** Pass line, don't pass (12 ties), pass/don't odds at true odds (3-4-5x / 6x), field (2 and 12 double), any 7 (4:1), any craps (7:1). Line bets stay once the point is set.
+
+**Roulette.** Single zero. Straight up 35:1; red/black, odd/even, 1-18/19-36 1:1; dozens and columns 2:1. Black pockets solid, red outlined, zero grey. The table lies across on wide screens and down on phones.

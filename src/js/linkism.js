@@ -362,6 +362,7 @@
       drawing = -1;
       draw();
       if (level.solved(paths)) {
+        if (!won && opts.earn) opts.earn((n - 3) * 5, "Link"); // Luckism. coins: 10 for 5x5 up to 30 for 9x9
         won = true;
         note.hidden = false;
         nextBtn.focus({ preventScroll: true });

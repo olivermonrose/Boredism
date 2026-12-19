@@ -622,6 +622,7 @@
     function win() {
       stopClock();
       game.won = true;
+      if (opts.earn) opts.earn(mode === "hard" ? 120 : 60, "Sudoku"); // Luckism. coins
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");

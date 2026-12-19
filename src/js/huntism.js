@@ -293,6 +293,7 @@
       stop();
       status = "over";
       trace = []; typed = ""; drawTrace();
+      if (opts.earn) opts.earn(board.score, "Hunt"); // Luckism. coins: 1 a point
       var b = best(), isBest = board.score > 0 && (!b || board.score > b.score);
       if (isBest) save("best:huntism", { score: board.score, date: Date.now() });
       // the grid stays up so you can look for the words you missed (tap one to see it)

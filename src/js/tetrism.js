@@ -338,6 +338,10 @@
     }
     var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines");
     left.appendChild(stats);
+    // what a clear was worth pops up under Lines, not over the well (Oliver)
+    var callout = el("div", "tet-callout");
+    callout.setAttribute("aria-live", "polite");
+    left.appendChild(callout);
     var bestEl = el("div", "tet-best");
     // (no best line under the game: Oliver; bests show on the game lists)
 
@@ -345,9 +349,6 @@
     var wellC = el("canvas", "tet-canvas");
     wellC.setAttribute("aria-label", "Stack well");
     well.appendChild(wellC);
-    var callout = el("div", "tet-callout");
-    callout.setAttribute("aria-live", "polite");
-    well.appendChild(callout);
     var over = el("div", "tet-overlay");
     var overTitle = el("p", "tet-over-title");
     var overText = el("p", "tet-over-text");
@@ -525,6 +526,7 @@
     function gameOver() {
       setStatus("over");
       cancelAnimationFrame(raf);
+      if (opts.earn) opts.earn(eng.lines, "Stack"); // Luckism. coins: 1 a line
       var b = best(), isBest = eng.score > 0 && (!b || eng.score > b.score);
       if (isBest && opts.save) opts.save(BEST, { score: eng.score, lines: eng.lines, level: eng.level, date: Date.now() });
       overTitle.textContent = "Game over";

@@ -911,11 +911,13 @@ body::after {
 .tet-well { position: relative; outline: 1.6px solid var(--fg); outline-offset: 0; }
 .tet-canvas { display: block; outline: none; }
 .tet-callout {
-  position: absolute; left: 0; right: 0; top: 18%;
-  text-align: center; font-size: 22px; font-weight: 700; letter-spacing: -0.02em;
-  pointer-events: none;
-  text-shadow: 0 0 6px var(--bg), 0 0 2px var(--bg);
+  font-size: 18px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
+  max-width: 150px; min-height: 2.4em; /* room kept, so nothing moves when it pops up */
 }
+#arcadeDesc:empty { display: none; }
+/* Gameism. games: no how-to-play line under the board either (Oliver) */
+#tetrismPanel .mine-help, #mineismPanel .mine-help, #linkismPanel .mine-help, #blockismPanel .mine-help, #sudokismPanel .mine-help,
+#echoPanel .mine-help, #bricksPanel .mine-help, #pegsPanel .mine-help { display: none; }
 .tet-overlay {
   position: absolute; inset: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
@@ -952,6 +954,7 @@ body::after {
   .tet-stats { gap: 8px; }
   .tet-stat-value { font-size: 24px; }
   .tet-best { font-size: 12px; max-width: 90px; }
+  .tet-callout { font-size: 13px; max-width: 96px; min-height: 2.5em; }
   .tet-pause { padding: 8px 12px; }
 }
 
@@ -1174,6 +1177,114 @@ body::after {
   .blk-bar .tet-stat-value { font-size: 28px; }
 }
 
+/* ---------- Luckism.: the mark becomes a die ---------- */
+.hub-mark .dc { display: none; }
+.hub-mark[data-art="dice"] .dc, .hub-mark.dc-out .dc { display: inline; }
+.hub-mark[data-art="dice"] .mk-only, .hub-mark[data-art="dice"] #hubSquare { display: none; }
+.hub-mark.dc-in .mk-only, .hub-mark.dc-in #hubSquare, .hub-mark.dc-out .mk-only, .hub-mark.dc-out #hubSquare { display: inline; }
+.hub-mark #hubDie { stroke: var(--fg); stroke-width: 3.2; fill: var(--bg); }
+.hub-mark .dc-pip { fill: var(--fg); stroke: none; }
+.hub-mark .dc-ml, .hub-mark .dc-mr { opacity: 0; } /* at rest: the five */
+#hubDiceBox { transform-origin: 120px 120px; transform-box: view-box; }
+/* it rolls: a jolt, then the next face, every second (step-end, like e-paper) */
+.hub-mark[data-art="dice"] #hubDiceBox, .hub-mark[data-art="dice"] .dc-pip { animation-duration: 6s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.hub-mark[data-art="dice"] #hubDiceBox { animation-name: dc-roll; }
+.hub-mark.dc-in #hubDiceBox, .hub-mark.dc-in .dc-pip { animation-name: none !important; }
+@keyframes dc-roll {
+  0.000% { transform: none; }
+  13.667% { transform: rotate(-9deg) translateY(-4px); }
+  15.167% { transform: rotate(7deg); }
+  16.667% { transform: none; }
+  30.333% { transform: rotate(-9deg) translateY(-4px); }
+  31.833% { transform: rotate(7deg); }
+  33.333% { transform: none; }
+  47.000% { transform: rotate(-9deg) translateY(-4px); }
+  48.500% { transform: rotate(7deg); }
+  50.000% { transform: none; }
+  63.667% { transform: rotate(-9deg) translateY(-4px); }
+  65.167% { transform: rotate(7deg); }
+  66.667% { transform: none; }
+  80.333% { transform: rotate(-9deg) translateY(-4px); }
+  81.833% { transform: rotate(7deg); }
+  83.333% { transform: none; }
+  97% { transform: rotate(-9deg) translateY(-4px); }
+  98.5% { transform: rotate(7deg); }
+  100% { transform: none; }
+}
+.hub-mark[data-art="dice"] .dc-tl { animation-name: dc-tl; }
+@keyframes dc-tl {
+  0.000% { opacity: 1; }
+  16.667% { opacity: 1; }
+  33.333% { opacity: 1; }
+  50.000% { opacity: 1; }
+  66.667% { opacity: 1; }
+  83.333% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.hub-mark[data-art="dice"] .dc-tr { animation-name: dc-tr; }
+@keyframes dc-tr {
+  0.000% { opacity: 1; }
+  16.667% { opacity: 0; }
+  33.333% { opacity: 1; }
+  50.000% { opacity: 0; }
+  66.667% { opacity: 1; }
+  83.333% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.hub-mark[data-art="dice"] .dc-ml { animation-name: dc-ml; }
+@keyframes dc-ml {
+  0.000% { opacity: 0; }
+  16.667% { opacity: 0; }
+  33.333% { opacity: 1; }
+  50.000% { opacity: 0; }
+  66.667% { opacity: 0; }
+  83.333% { opacity: 0; }
+  100% { opacity: 0; }
+}
+.hub-mark[data-art="dice"] .dc-c { animation-name: dc-c; }
+@keyframes dc-c {
+  0.000% { opacity: 1; }
+  16.667% { opacity: 1; }
+  33.333% { opacity: 0; }
+  50.000% { opacity: 0; }
+  66.667% { opacity: 0; }
+  83.333% { opacity: 1; }
+  100% { opacity: 1; }
+}
+.hub-mark[data-art="dice"] .dc-mr { animation-name: dc-mr; }
+@keyframes dc-mr {
+  0.000% { opacity: 0; }
+  16.667% { opacity: 0; }
+  33.333% { opacity: 1; }
+  50.000% { opacity: 0; }
+  66.667% { opacity: 0; }
+  83.333% { opacity: 0; }
+  100% { opacity: 0; }
+}
+.hub-mark[data-art="dice"] .dc-bl { animation-name: dc-bl; }
+@keyframes dc-bl {
+  0.000% { opacity: 1; }
+  16.667% { opacity: 0; }
+  33.333% { opacity: 1; }
+  50.000% { opacity: 0; }
+  66.667% { opacity: 1; }
+  83.333% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.hub-mark[data-art="dice"] .dc-br { animation-name: dc-br; }
+@keyframes dc-br {
+  0.000% { opacity: 1; }
+  16.667% { opacity: 1; }
+  33.333% { opacity: 1; }
+  50.000% { opacity: 1; }
+  66.667% { opacity: 1; }
+  83.333% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark[data-art="dice"] #hubDiceBox, .hub-mark[data-art="dice"] .dc-pip { animation: none; }
+}
+
 /* ---------- Echo, Bricks, Pegs ---------- */
 .echo, .brk, .pegs { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .echo-bar, .brk-bar, .pegs-bar { gap: 8px 28px; align-items: center; }
@@ -1226,9 +1337,142 @@ body::after {
   .echo-bar .tet-stat, .brk-bar .tet-stat, .pegs-bar .tet-stat { min-width: 48px; }
 }
 
+/* ---------- Luckism.: Blackjack, Craps, Roulette ---------- */
+.lk { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.lk-bar { gap: 8px 28px; align-items: center; }
+.lk-bar .tet-stat { align-items: center; min-width: 64px; }
+.lk-bar .tet-stat-value { font-size: 28px; font-variant-numeric: tabular-nums; }
+.lk-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; }
+.lk-controls[hidden] { display: none; }
+.lk-chips { display: flex; gap: 8px; }
+.lk-chip {
+  width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--fg); background: var(--bg); color: var(--fg);
+  font: 700 15px var(--font); font-variant-numeric: tabular-nums; cursor: pointer; padding: 0;
+  box-shadow: inset 0 0 0 4px var(--bg), inset 0 0 0 5.5px var(--fg);
+}
+.lk-chip[aria-pressed="true"] { background: var(--fg); color: var(--bg); box-shadow: inset 0 0 0 4px var(--fg), inset 0 0 0 5.5px var(--bg); }
+.lk-chip:disabled { opacity: .35; cursor: default; }
+.lk-marker {
+  position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 12px; background: var(--fg); color: var(--bg); border: 2px solid var(--bg);
+  font: 700 11px/20px var(--font); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 1;
+}
+.bj-status { margin: 0; font-size: 17px; font-weight: 700; min-height: 1.4em; text-align: center; }
+.coin-toast {
+  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 80;
+  background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 15px;
+  opacity: 0; pointer-events: none; transition: opacity .28s steps(4, end);
+}
+.coin-toast.on { opacity: 1; }
+
+/* Blackjack */
+.bj-table { width: min(640px, 100%); box-sizing: border-box; border: 1.6px solid var(--fg); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-height: 330px; }
+.bj-side, .bj-hand { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.bj-hands { display: flex; flex-wrap: wrap; gap: 18px 26px; justify-content: center; }
+.bj-hand { padding: 6px 8px; border: 2px solid transparent; border-radius: 8px; }
+.bj-hand.active { border-color: var(--fg); }
+.bj-label { font-size: 15px; font-weight: 700; white-space: pre; font-variant-numeric: tabular-nums; min-height: 1.2em; }
+.bj-hand.r-lose .bj-label, .bj-hand.r-bust .bj-label { color: var(--muted); }
+.bj-cards { display: flex; min-height: 90px; }
+.bj-card {
+  position: relative; width: 62px; height: 88px; flex: none; box-sizing: border-box; border: 1.6px solid var(--fg); border-radius: 7px;
+  background: var(--bg); color: var(--fg); fill: var(--fg); animation: bj-deal .28s steps(4, end) both;
+}
+.bj-card + .bj-card { margin-left: -20px; }
+.bj-card.still { animation: none; }
+@keyframes bj-deal { from { opacity: 0; } to { opacity: 1; } }
+.bj-card.back { background: var(--fg); box-shadow: inset 0 0 0 4px var(--bg); }
+.bj-rank { position: absolute; left: 5px; top: 4px; display: flex; flex-direction: column; align-items: center; font: 700 16px/1 var(--font); letter-spacing: -0.03em; }
+.bj-rank-b { left: auto; top: auto; right: 5px; bottom: 4px; transform: rotate(180deg); }
+.bj-pip { width: 11px; height: 11px; margin-top: 2px; }
+.bj-suit { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); }
+
+/* Craps */
+.cr-table { width: min(640px, 100%); box-sizing: border-box; border: 1.6px solid var(--fg); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.cr-points { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.cr-point { border: 1.6px solid var(--fg); text-align: center; font-weight: 700; font-size: 18px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.cr-point.on { background: var(--fg); color: var(--bg); }
+.cr-dice-row { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 64px; }
+.cr-die { width: 58px; height: 58px; box-sizing: border-box; border: 2.4px solid var(--fg); border-radius: 9px; padding: 8px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; background: var(--bg); }
+.cr-pip { width: 10px; height: 10px; border-radius: 50%; }
+.cr-pip.on { background: var(--fg); }
+.cr-roll-box { display: flex; flex-direction: column; gap: 2px; min-width: 15em; }
+.cr-roll-text { font-weight: 700; font-size: 17px; min-height: 1.3em; }
+.cr-status { margin: 0; font-size: 14px; color: var(--muted); min-height: 1.3em; }
+.cr-spots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; grid-template-areas: "pass pass" "dont field" "passOdds dontOdds" "any7 anyCraps"; }
+.cr-pass { grid-area: pass; } .cr-dont { grid-area: dont; } .cr-field { grid-area: field; }
+.cr-passOdds { grid-area: passOdds; } .cr-dontOdds { grid-area: dontOdds; } .cr-any7 { grid-area: any7; } .cr-anyCraps { grid-area: anyCraps; }
+.cr-spot { position: relative; border: 1.6px solid var(--fg); background: var(--bg); color: var(--fg); padding: 7px 12px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; border-radius: 0; font: inherit; }
+.cr-pass { padding: 10px 12px; }
+.cr-name { font-weight: 700; font-size: 16px; }
+.cr-pays { color: var(--muted); font-size: 12.5px; }
+.cr-spot:disabled { opacity: .38; cursor: default; }
+.cr-spot.won { background: var(--fg); color: var(--bg); }
+.cr-spot.won .cr-pays { color: var(--bg); }
+
+/* Roulette */
+.ru-top { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.ru-wheel { display: block; }
+.ru-side { display: flex; flex-direction: column; gap: 10px; min-width: 9em; max-width: 380px; align-items: flex-start; }
+.ru-status { text-align: left; font-size: 15px; min-height: 2.6em; }
+.ru-controls { justify-content: flex-start; }
+.ru-result { font-weight: 700; font-size: 20px; min-height: 1.3em; }
+.ru-history { display: flex; flex-wrap: wrap; gap: 4px; max-width: 160px; }
+.ru-h { width: 26px; height: 26px; box-sizing: border-box; display: grid; place-items: center; font: 700 11px var(--font); font-variant-numeric: tabular-nums; border: 1.5px solid var(--fg); }
+.ru-h.black { background: var(--fg); color: var(--bg); }
+.ru-h.zero { background: var(--wash); }
+.ru-table { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); grid-auto-rows: 38px; gap: 3px; width: min(760px, 100%); }
+.ru-table.tall { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .9fr) minmax(0, 1.2fr); grid-auto-rows: 27px; width: 100%; }
+.ru-cell { position: relative; border: 1.5px solid var(--fg); background: var(--bg); color: var(--fg); font: 700 15px var(--font); font-variant-numeric: tabular-nums; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.ru-cell.black { background: var(--fg); color: var(--bg); }
+.ru-cell.zero { background: var(--wash); }
+.ru-cell.out { font-size: 13.5px; }
+.ru-cell.hit { outline: 3px solid var(--fg); outline-offset: 2px; z-index: 2; }
+.ru-cell:disabled { cursor: default; }
+.ru-swatch { width: 12px; height: 12px; box-sizing: border-box; border: 1.5px solid var(--fg); flex: none; }
+.ru-swatch.black { background: var(--fg); }
+.ru-table.tall .ru-cell { font-size: 13px; }
+.ru-table.tall .ru-cell.out { font-size: 11.5px; }
+.ru-table.tall .lk-marker { top: -5px; right: -5px; min-width: 20px; height: 20px; font-size: 10px; line-height: 16px; }
+
+@media (max-width: 760px) {
+  .lk { gap: 10px; }
+  .lk-bar { gap: 6px 18px; }
+  .lk-bar .tet-stat-value { font-size: 22px; }
+  .lk-bar .tet-stat { min-width: 48px; }
+  .lk-chip { width: 42px; height: 42px; font-size: 14px; }
+  .lk-controls { gap: 8px; }
+  .lk-controls .ghost-btn, .lk-controls .play-btn.small { padding: 9px 13px; font-size: 14px; }
+  .bj-table { padding: 12px; min-height: 280px; }
+  .bj-card { width: 50px; height: 72px; }
+  .bj-card + .bj-card { margin-left: -16px; }
+  .bj-cards { min-height: 74px; }
+  .bj-rank { font-size: 13px; }
+  .bj-pip { width: 9px; height: 9px; }
+  .bj-suit { width: 22px; height: 22px; }
+  .cr-table { padding: 10px; gap: 10px; }
+  .cr-point { font-size: 16px; padding: 4px 0; }
+  .cr-die { width: 48px; height: 48px; padding: 6px; }
+  .cr-pip { width: 8px; height: 8px; }
+  .cr-name { font-size: 14px; }
+  .cr-pays { font-size: 11px; }
+  .cr-spot { padding: 7px 9px; }
+  .cr-roll-text { font-size: 14px; }
+  .cr-roll-box { min-width: 0; flex: 1; }
+  .cr-status { font-size: 12.5px; }
+  .ru-top { gap: 14px; }
+  .ru-result { font-size: 16px; }
+  .ru-side { min-width: 0; flex: 1; gap: 6px; }
+  .ru-top { align-items: flex-start; }
+  .ru-status { font-size: 13px; min-height: 0; }
+  .ru-controls .lk-chips { gap: 5px; }
+  .ru-controls .lk-chip { width: 40px; height: 40px; font-size: 13px; }
+  .ru-controls .ghost-btn, .ru-controls .play-btn.small { padding: 7px 10px; font-size: 13px; }
+}
+
 /* Every control in the bold cut, to sit with the bold headings (the regular
    cut looked thin on buttons). Body copy stays regular. */
-.ghost-btn, .link-size, .look-switch button, .kit-sound, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }
+.ghost-btn, .link-size, .look-switch button, .kit-sound, .lk-chip, .ru-cell, .cr-spot, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }
 </style>
 </head>
 <body>
@@ -1296,6 +1540,20 @@ body::after {
               <g class="cab-t-top"><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/><rect x="133.5" y="57.5" width="9" height="9"/></g>
               <g class="cab-t-stem"><rect x="121.5" y="69.5" width="9" height="9"/></g>
               <rect class="cab-refresh" x="72" y="56" width="96" height="96"/>
+            </g>
+            <!-- Luckism.: the mark's square becomes a die and its circle the
+                 centre pip; then the die rolls, face after face (css/style.css) -->
+            <g id="hubDice" class="dc">
+              <g id="hubDiceBox">
+                <rect id="hubDie" x="65" y="65" width="110" height="110"/>
+                <circle class="dc-pip dc-tl" cx="90" cy="90" r="9"/>
+                <circle class="dc-pip dc-tr" cx="150" cy="90" r="9"/>
+                <circle class="dc-pip dc-ml" cx="90" cy="120" r="9"/>
+                <circle class="dc-pip dc-c" cx="120" cy="120" r="9"/>
+                <circle class="dc-pip dc-mr" cx="150" cy="120" r="9"/>
+                <circle class="dc-pip dc-bl" cx="90" cy="150" r="9"/>
+                <circle class="dc-pip dc-br" cx="150" cy="150" r="9"/>
+              </g>
             </g>
             <g id="hubCab" class="cab">
               <path class="cab-line" pathLength="1" d="M48 4H192V166L204 196V236H36V196L48 166Z" stroke-linejoin="round"/>
@@ -1462,6 +1720,9 @@ body::after {
       <div id="echoPanel" class="arcade-panel" hidden></div>
       <div id="bricksPanel" class="arcade-panel" hidden></div>
       <div id="pegsPanel" class="arcade-panel" hidden></div>
+      <div id="blackjackPanel" class="arcade-panel" hidden></div>
+      <div id="crapsPanel" class="arcade-panel" hidden></div>
+      <div id="roulettePanel" class="arcade-panel" hidden></div>
       <div id="guessismPanel" class="arcade-panel" hidden></div>
       <div id="huntismPanel" class="arcade-panel" hidden></div>
     </section>
@@ -4033,6 +4294,10 @@ body::after {
     }
     var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines");
     left.appendChild(stats);
+    // what a clear was worth pops up under Lines, not over the well (Oliver)
+    var callout = el("div", "tet-callout");
+    callout.setAttribute("aria-live", "polite");
+    left.appendChild(callout);
     var bestEl = el("div", "tet-best");
     // (no best line under the game: Oliver; bests show on the game lists)
 
@@ -4040,9 +4305,6 @@ body::after {
     var wellC = el("canvas", "tet-canvas");
     wellC.setAttribute("aria-label", "Stack well");
     well.appendChild(wellC);
-    var callout = el("div", "tet-callout");
-    callout.setAttribute("aria-live", "polite");
-    well.appendChild(callout);
     var over = el("div", "tet-overlay");
     var overTitle = el("p", "tet-over-title");
     var overText = el("p", "tet-over-text");
@@ -4220,6 +4482,7 @@ body::after {
     function gameOver() {
       setStatus("over");
       cancelAnimationFrame(raf);
+      if (opts.earn) opts.earn(eng.lines, "Stack"); // Luckism. coins: 1 a line
       var b = best(), isBest = eng.score > 0 && (!b || eng.score > b.score);
       if (isBest && opts.save) opts.save(BEST, { score: eng.score, lines: eng.lines, level: eng.level, date: Date.now() });
       overTitle.textContent = "Game over";
@@ -4719,6 +4982,7 @@ body::after {
       stopClock();
       elapsed = performance.now() - t0;
       if (board.status === "won") {
+        if (opts.earn) opts.earn(50, "Mines"); // Luckism. coins
         var b = best(), isBest = !b || elapsed < b.ms;
         if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
         noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
@@ -5203,6 +5467,7 @@ body::after {
       drawing = -1;
       draw();
       if (level.solved(paths)) {
+        if (!won && opts.earn) opts.earn((n - 3) * 5, "Link"); // Luckism. coins: 10 for 5x5 up to 30 for 9x9
         won = true;
         note.hidden = false;
         nextBtn.focus({ preventScroll: true });
@@ -5545,6 +5810,7 @@ body::after {
 
     function finishIfOver() {
       if (!game.over) return;
+      if (opts.earn) opts.earn(Math.floor(game.score / 50), "Blocks"); // Luckism. coins
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
       noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
@@ -6269,6 +6535,7 @@ body::after {
     function win() {
       stopClock();
       game.won = true;
+      if (opts.earn) opts.earn(mode === "hard" ? 120 : 60, "Sudoku"); // Luckism. coins
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
@@ -6663,6 +6930,7 @@ body::after {
     function lose(why) {
       state = "over";
       clearTimers();
+      if (opts.earn) opts.earn(game.score * 2, "Echo"); // Luckism. coins: 2 a round
       pads.forEach(function (p) { p.classList.remove("lit"); });
       // show the one that was next
       var want = game.seq[game.at];
@@ -7103,6 +7371,7 @@ body::after {
     function run() { if (!raf && active && !paused && !game.over) { last = 0; raf = requestAnimationFrame(loop); } }
 
     function finish() {
+      if (opts.earn) opts.earn(Math.floor(game.score / 40), "Bricks"); // Luckism. coins
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:bricks", { score: game.score, date: Date.now() });
       noteText.textContent = "Score " + game.score.toLocaleString("en-US") + ", level " + game.level + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
@@ -7611,6 +7880,7 @@ body::after {
       setTimeout(function () {
         popping = false;
         if (e.done) {
+          if (opts.earn) opts.earn(40, "Pegs"); // Luckism. coins: 40 a level
           var isBest = keepBest();
           noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
           noteBtn.textContent = "Next level";
@@ -7618,6 +7888,7 @@ body::after {
           showBest();
           noteBtn.focus({ preventScroll: true });
         } else if (e.over) {
+          if (opts.earn) opts.earn(Math.floor(game.score / 2500), "Pegs");
           var nb = keepBest(), b = best();
           noteText.textContent = "Out of balls with " + game.orangeLeft() + " solid peg" + (game.orangeLeft() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
           noteBtn.textContent = "Play again";
@@ -7696,6 +7967,1115 @@ body::after {
   var api = { Game: Game, Level: Level, multiplier: multiplier, mount: mount, rng: rng, ORANGE: ORANGE, BLUE: BLUE, PURPLE: PURPLE };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Pegs = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/* Coins for Luckism. (Blackjack, Craps, Roulette).
+ *
+ * One purse for the whole of Boredism, kept as "boredism:coins". It starts
+ * at 500 and is never topped up for free: the only way to get more is to
+ * win at the tables or to play the Gameism. and Wordism. games, which pay a
+ * few coins when a game ends (see EARN in README). Coins are taken from the
+ * purse when a bet is played (Deal, Roll, Spin), never before, so leaving a
+ * table with chips still on it costs nothing.
+ *
+ * Also here: the chip picker and the betting buttons the three tables share,
+ * and a small note that shows coins as they come in.
+ */
+(function (root) {
+  "use strict";
+
+  var KEY = "boredism:coins";
+  var START = 500;
+  var CHIPS = [5, 25, 100, 500];
+  var MIN = 5;
+  var listeners = [];
+
+  function store() { return root.localStorage || (typeof localStorage !== "undefined" ? localStorage : null); }
+  function read() {
+    try {
+      var v = JSON.parse(store().getItem(KEY));
+      if (typeof v === "number" && isFinite(v) && v >= 0) return Math.floor(v);
+    } catch (e) {}
+    return START;
+  }
+  function write(v) {
+    try { store().setItem(KEY, JSON.stringify(v)); } catch (e) {}
+    listeners.forEach(function (f) { f(v); });
+  }
+  function get() { return read(); }
+  // take n coins if there are enough; true if taken
+  function take(n) {
+    var v = read();
+    if (n <= 0) return true;
+    if (n > v) return false;
+    write(v - n);
+    return true;
+  }
+  // add n coins; why: the game they came from, for the note
+  function add(n, why) {
+    n = Math.floor(n);
+    if (!(n > 0)) return;
+    write(read() + n);
+    if (why) toast("+" + fmt(n) + (n === 1 ? " coin" : " coins") + " from " + why);
+  }
+  function on(f) { listeners.push(f); }
+  function fmt(n) { return Math.floor(n).toLocaleString("en-US"); }
+
+  // a note at the bottom of the screen that steps in and out, e-paper style
+  var toastEl = null, toastTimer = 0;
+  function toast(text) {
+    if (typeof document === "undefined") return;
+    if (!toastEl) {
+      toastEl = document.createElement("div");
+      toastEl.className = "coin-toast";
+      toastEl.setAttribute("role", "status");
+      toastEl.setAttribute("aria-live", "polite");
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = text;
+    toastEl.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, 2600);
+  }
+
+  // ---------- shared table pieces ----------
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  // The chips to bet with: pick a value, then tap places on the table.
+  function chipPicker() {
+    var wrap = el("div", "lk-chips");
+    wrap.setAttribute("role", "group");
+    wrap.setAttribute("aria-label", "Chip value");
+    var value = CHIPS[0], buttons = [];
+    CHIPS.forEach(function (c) {
+      var b = el("button", "lk-chip", String(c));
+      b.type = "button";
+      b.setAttribute("aria-label", c + " coin chip");
+      b.addEventListener("click", function () { set(c); });
+      wrap.appendChild(b);
+      buttons.push(b);
+    });
+    function set(c) {
+      value = c;
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(+b.textContent === c)); });
+    }
+    set(value);
+    return { el: wrap, get value() { return value; }, set: set };
+  }
+  // A stat in the bar (same look as the other games).
+  function stat(bar, label, value) {
+    var s = el("div", "tet-stat");
+    var v = el("div", "tet-stat-value", value === undefined ? "0" : value);
+    s.appendChild(v);
+    s.appendChild(el("div", "tet-stat-label", label));
+    bar.appendChild(s);
+    return v;
+  }
+  // A chip shown on the table: a disc with the amount.
+  function marker(amount) {
+    var m = el("span", "lk-marker", short(amount));
+    m.setAttribute("aria-hidden", "true");
+    return m;
+  }
+  function short(n) { return n >= 10000 ? Math.round(n / 1000) + "K" : n >= 1000 ? (Math.round(n / 100) / 10) + "K" : String(n); }
+
+  var api = { get: get, take: take, add: add, on: on, fmt: fmt, toast: toast, chipPicker: chipPicker, stat: stat, marker: marker, short: short, CHIPS: CHIPS, MIN: MIN, START: START, el: el };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Coins = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/* Blackjack, for Luckism.
+ *
+ * Common casino rules: six decks, reshuffled once three quarters are dealt;
+ * the dealer stands on all 17s and checks for blackjack when showing an ace
+ * or a ten; blackjack pays 3 to 2; double down on any first two cards (after
+ * a split too); split any two cards of the same value, up to four hands;
+ * split aces get one card each. No insurance or surrender.
+ *
+ * Round is the rules alone (no DOM), for Node tests. Coins are handled by
+ * the screen (js/coins.js): a bet is taken when you deal, double or split.
+ */
+(function (root) {
+  "use strict";
+
+  var DECKS = 6;
+  var RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+  var SUITS = ["spades", "hearts", "diamonds", "clubs"];
+
+  function Shoe(random, decks) {
+    this.random = random || Math.random;
+    this.decks = decks || DECKS;
+    this.shuffle();
+  }
+  Shoe.prototype.shuffle = function () {
+    var c = [];
+    for (var d = 0; d < this.decks; d++) for (var s = 0; s < 4; s++) for (var r = 1; r <= 13; r++) c.push({ r: r, s: s });
+    for (var i = c.length - 1; i > 0; i--) { var j = Math.floor(this.random() * (i + 1)), t = c[i]; c[i] = c[j]; c[j] = t; }
+    this.cards = c;
+    this.size = c.length;
+  };
+  Shoe.prototype.draw = function () { if (!this.cards.length) this.shuffle(); return this.cards.pop(); };
+  Shoe.prototype.low = function () { return this.cards.length < this.size / 4; };
+
+  function cardValue(c) { return c.r === 1 ? 11 : Math.min(10, c.r); }
+  // { total, soft } with aces counted 11 while that doesn't bust
+  function score(cards) {
+    var t = 0, aces = 0;
+    cards.forEach(function (c) { t += cardValue(c); if (c.r === 1) aces++; });
+    while (t > 21 && aces) { t -= 10; aces--; }
+    return { total: t, soft: aces > 0 };
+  }
+  function isBlackjack(cards) { return cards.length === 2 && score(cards).total === 21; }
+
+  // One round. bet: coins on the first hand. Results per hand once done:
+  // "blackjack" (paid 3:2), "win", "push", "lose", "bust".
+  function Round(shoe, bet) {
+    this.shoe = shoe;
+    var a = shoe.draw(), b = shoe.draw(), c = shoe.draw(), d = shoe.draw();
+    this.hands = [{ cards: [a, c], bet: bet, done: false, doubled: false, split: false, result: null }];
+    this.dealer = [b, d];
+    this.active = 0;
+    this.phase = "play"; // play | done
+    this.holeShown = false;
+    var up = this.dealer[0];
+    var peek = up.r === 1 || cardValue(up) === 10;
+    if (isBlackjack(this.hands[0].cards) || (peek && isBlackjack(this.dealer))) this.finish();
+  }
+  Round.prototype.hand = function () { return this.hands[this.active]; };
+  Round.prototype.can = function (what) {
+    if (this.phase !== "play") return false;
+    var h = this.hand();
+    if (what === "hit" || what === "stand") return true;
+    if (what === "double") return h.cards.length === 2;
+    if (what === "split") return h.cards.length === 2 && this.hands.length < 4 && cardValue(h.cards[0]) === cardValue(h.cards[1]);
+    return false;
+  };
+  // the coins an action needs on top of what's bet already
+  Round.prototype.cost = function (what) { return what === "double" || what === "split" ? this.hand().bet : 0; };
+  Round.prototype.hit = function () {
+    if (!this.can("hit")) return false;
+    var h = this.hand();
+    h.cards.push(this.shoe.draw());
+    var t = score(h.cards).total;
+    if (t >= 21) this.next(); // bust, or 21: nothing more to do
+    return true;
+  };
+  Round.prototype.stand = function () { if (!this.can("stand")) return false; this.next(); return true; };
+  Round.prototype.double = function () {
+    if (!this.can("double")) return false;
+    var h = this.hand();
+    h.bet *= 2;
+    h.doubled = true;
+    h.cards.push(this.shoe.draw());
+    this.next();
+    return true;
+  };
+  Round.prototype.split = function () {
+    if (!this.can("split")) return false;
+    var h = this.hand();
+    var aces = h.cards[0].r === 1;
+    var other = { cards: [h.cards.pop()], bet: h.bet, done: false, doubled: false, split: true, result: null };
+    h.split = true;
+    h.cards.push(this.shoe.draw());
+    other.cards.push(this.shoe.draw());
+    this.hands.splice(this.active + 1, 0, other);
+    if (aces) { h.done = true; other.done = true; this.next(); }
+    else if (score(h.cards).total === 21) this.next();
+    return true;
+  };
+  // on to the next hand that still needs playing, or the dealer
+  Round.prototype.next = function () {
+    this.hand().done = true;
+    while (this.active < this.hands.length && this.hands[this.active].done) {
+      this.active++;
+      if (this.active < this.hands.length) {
+        var h = this.hands[this.active];
+        if (!h.done && score(h.cards).total === 21) h.done = true; // 21 straight after a split
+      }
+    }
+    if (this.active >= this.hands.length) { this.active = this.hands.length - 1; this.finish(); }
+  };
+  // the dealer plays (if any hand is still alive) and every hand is settled
+  Round.prototype.finish = function () {
+    this.phase = "done";
+    this.holeShown = true;
+    var self = this;
+    var dealerBJ = isBlackjack(this.dealer);
+    var alive = this.hands.some(function (h) { return score(h.cards).total <= 21; });
+    var natural = this.hands.length === 1 && !this.hands[0].split && isBlackjack(this.hands[0].cards);
+    if (alive && !dealerBJ && !natural) {
+      while (score(this.dealer).total < 17) this.dealer.push(this.shoe.draw());
+    }
+    var d = score(this.dealer).total;
+    this.hands.forEach(function (h) {
+      var p = score(h.cards).total, bj = !h.split && self.hands.length === 1 && isBlackjack(h.cards);
+      if (p > 21) h.result = "bust";
+      else if (bj && dealerBJ) h.result = "push";
+      else if (bj) h.result = "blackjack";
+      else if (dealerBJ) h.result = "lose";
+      else if (d > 21 || p > d) h.result = "win";
+      else if (p === d) h.result = "push";
+      else h.result = "lose";
+    });
+  };
+  // coins handed back for a hand (stake included)
+  function payout(h) {
+    return h.result === "blackjack" ? h.bet + Math.floor(h.bet * 1.5) : h.result === "win" ? h.bet * 2 : h.result === "push" ? h.bet : 0;
+  }
+  Round.prototype.payout = function () { return this.hands.reduce(function (s, h) { return s + payout(h); }, 0); };
+  Round.prototype.staked = function () { return this.hands.reduce(function (s, h) { return s + h.bet; }, 0); };
+
+  // ---------------------------------------------------------------- screen
+  var SUIT_PATHS = [
+    "M12 2C9.2 6 4 9.2 4 13.6 4 16.2 6 18 8.4 18c1.3 0 2.5-.5 3.1-1.4L10.2 22h3.6l-1.3-5.4c.6.9 1.8 1.4 3.1 1.4 2.4 0 4.4-1.8 4.4-4.4C20 9.2 14.8 6 12 2z",
+    "M12 21.2C6.6 17 2 13.4 2 8.6 2 5.5 4.3 3 7.3 3c2 0 3.7 1.1 4.7 2.8C13 4.1 14.7 3 16.7 3 19.7 3 22 5.5 22 8.6c0 4.8-4.6 8.4-10 12.6z",
+    "M12 1.8 20.2 12 12 22.2 3.8 12z",
+    "M12 2a4.3 4.3 0 0 0-3.9 6.1A4.3 4.3 0 1 0 10.6 16L9.9 22h4.2l-.7-6a4.3 4.3 0 1 0 2.5-7.9A4.3 4.3 0 0 0 12 2z",
+  ];
+  function suitSvg(s, cls) { return '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SUIT_PATHS[s] + '"/></svg>'; }
+  function cardName(c) { return ["Ace", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King"][c.r - 1] + " of " + SUITS[c.s]; }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var active = false, shoe = new Shoe(), round = null, bet = load("blackjack:bet", 25), busy = false, timers = [];
+
+    var wrap = el("div", "lk bj");
+    var bar = el("div", "mine-bar lk-bar");
+    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "Bet");
+    bar.appendChild(K.soundButton());
+    wrap.appendChild(bar);
+
+    var table = el("div", "bj-table");
+    var dealerRow = el("div", "bj-side");
+    var dealerLabel = el("div", "bj-label");
+    var dealerCards = el("div", "bj-cards");
+    dealerRow.appendChild(dealerLabel);
+    dealerRow.appendChild(dealerCards);
+    var handsRow = el("div", "bj-hands");
+    var status = el("p", "bj-status");
+    status.setAttribute("aria-live", "polite");
+    table.appendChild(dealerRow);
+    table.appendChild(status);
+    table.appendChild(handsRow);
+    wrap.appendChild(table);
+
+    // betting: chips add to the bet; Deal plays it
+    var betRow = el("div", "lk-controls");
+    var chips = el("div", "lk-chips");
+    chips.setAttribute("role", "group");
+    chips.setAttribute("aria-label", "Add to the bet");
+    C.CHIPS.forEach(function (c) {
+      var b = el("button", "lk-chip", String(c));
+      b.type = "button";
+      b.setAttribute("aria-label", "Add " + c + " to the bet");
+      b.addEventListener("click", function () { addBet(c); });
+      chips.appendChild(b);
+    });
+    var clearBtn = el("button", "ghost-btn", "Clear");
+    clearBtn.type = "button";
+    var dealBtn = el("button", "play-btn small", "Deal");
+    dealBtn.type = "button";
+    betRow.appendChild(chips);
+    betRow.appendChild(clearBtn);
+    betRow.appendChild(dealBtn);
+    wrap.appendChild(betRow);
+
+    var playRow = el("div", "lk-controls bj-actions");
+    var actions = {};
+    [["hit", "Hit", "H"], ["stand", "Stand", "S"], ["double", "Double", "D"], ["split", "Split", "P"]].forEach(function (a) {
+      var b = el("button", a[0] === "hit" || a[0] === "stand" ? "play-btn small" : "ghost-btn", a[1]);
+      b.type = "button";
+      b.setAttribute("aria-keyshortcuts", a[2]);
+      b.addEventListener("click", function () { act(a[0]); });
+      playRow.appendChild(b);
+      actions[a[0]] = b;
+    });
+    wrap.appendChild(playRow);
+    wrap.appendChild(el("p", "mine-help", "Blackjack pays 3 to 2. The dealer stands on 17. Keys: H hit, S stand, D double, P split, Enter deals."));
+    container.appendChild(wrap);
+
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function cardEl(c, hidden, delay) {
+      var d = el("div", "bj-card" + (hidden ? " back" : "") + (c.s === 1 || c.s === 2 ? " red" : ""));
+      if (hidden) d.setAttribute("aria-label", "Face-down card");
+      else {
+        d.setAttribute("aria-label", cardName(c));
+        var rank = RANKS[c.r - 1];
+        d.innerHTML = '<span class="bj-rank">' + rank + suitSvg(c.s, "bj-pip") + '</span>' + suitSvg(c.s, "bj-suit") + '<span class="bj-rank bj-rank-b">' + rank + suitSvg(c.s, "bj-pip") + "</span>";
+      }
+      d.setAttribute("role", "img");
+      if (delay !== undefined) d.style.animationDelay = delay + "ms";
+      return d;
+    }
+    function totalText(cards) {
+      var s = score(cards);
+      if (isBlackjack(cards)) return "Blackjack";
+      return (s.soft && s.total < 21 ? (s.total - 10) + " or " + s.total : String(s.total));
+    }
+    var RESULT = { blackjack: "Blackjack!", win: "Win", push: "Push", lose: "Lose", bust: "Bust" };
+
+    // draw the table; fresh: cards dealt since the last draw step in one by one
+    var shown = { dealer: 0, hands: [] };
+    function draw(stagger) {
+      var t = 0, step = stagger ? 230 : 0;
+      dealerLabel.textContent = "Dealer" + (round ? "  " + (round.holeShown ? totalText(round.dealer) : totalText([round.dealer[0]])) : "");
+      dealerCards.textContent = "";
+      if (round) round.dealer.forEach(function (c, i) {
+        var fresh = i >= shown.dealer || (i === 1 && round.holeShown && !shown.hole);
+        dealerCards.appendChild(cardEl(c, i === 1 && !round.holeShown, fresh ? (t += step) - step : undefined));
+        if (!fresh) dealerCards.lastChild.classList.add("still");
+      });
+      handsRow.textContent = "";
+      if (round) round.hands.forEach(function (h, k) {
+        var box = el("div", "bj-hand" + (round.phase === "play" && k === round.active && round.hands.length > 1 ? " active" : ""));
+        var cards = el("div", "bj-cards");
+        h.cards.forEach(function (c, i) {
+          var fresh = i >= (shown.hands[k] || 0);
+          cards.appendChild(cardEl(c, false, fresh ? (t += step) - step : undefined));
+          if (!fresh) cards.lastChild.classList.add("still");
+        });
+        var info = el("div", "bj-label");
+        // the total, then (with more than one hand) its bet, then how it ended
+        info.textContent = totalText(h.cards) + (round.hands.length > 1 || h.doubled ? "  \u00b7  bet " + C.fmt(h.bet) : "") + (h.result ? "  \u00b7  " + RESULT[h.result] : "");
+        if (h.result) box.classList.add("r-" + h.result);
+        box.appendChild(cards);
+        box.appendChild(info);
+        handsRow.appendChild(box);
+      });
+      if (round) { shown.dealer = round.dealer.length; shown.hole = round.holeShown; shown.hands = round.hands.map(function (h) { return h.cards.length; }); }
+      return t;
+    }
+    function refresh() {
+      var playing = round && round.phase === "play";
+      var free = C.get() - (playing ? 0 : 0);
+      coinsEl.textContent = C.fmt(free);
+      betEl.textContent = C.fmt(playing ? round.staked() : bet);
+      betRow.hidden = !!playing;
+      playRow.hidden = !playing;
+      dealBtn.disabled = busy || bet < C.MIN || bet > C.get();
+      clearBtn.disabled = busy || bet === 0;
+      Array.prototype.forEach.call(chips.children, function (b) { b.disabled = busy || bet + +b.textContent > C.get(); });
+      if (playing) ["hit", "stand", "double", "split"].forEach(function (a) {
+        actions[a].disabled = busy || !round.can(a) || round.cost(a) > C.get();
+      });
+    }
+    function addBet(c) { if (busy || (round && round.phase === "play")) return; if (bet + c <= C.get()) { bet += c; K.tone(880, 0.04, "square", 0.06); } refresh(); }
+    clearBtn.addEventListener("click", function () { bet = 0; refresh(); });
+
+    function deal() {
+      if (busy || (round && round.phase === "play")) return;
+      if (bet < C.MIN) { status.textContent = "Add some chips to bet."; return; }
+      if (!C.take(bet)) { status.textContent = "Not enough coins. Play a Gameism. or Wordism. game to earn more."; return; }
+      save("blackjack:bet", bet);
+      if (shoe.low()) { shoe.shuffle(); }
+      shown = { dealer: 0, hands: [] };
+      round = new Round(shoe, bet);
+      status.textContent = "";
+      busy = true;
+      refresh();
+      var t = draw(true);
+      for (var i = 0; i < 4; i++) K.tone(1200, 0.03, "square", 0.04, i * 0.23);
+      later(function () { busy = false; if (round.phase === "done") settle(); else { status.textContent = "Hit or stand?"; refresh(); focusAction(); } }, t + 200);
+    }
+    function act(a) {
+      if (busy || !round || round.phase !== "play" || !round.can(a)) return;
+      var cost = round.cost(a);
+      if (cost && !C.take(cost)) { status.textContent = "Not enough coins to " + a + "."; return; }
+      round[a]();
+      K.tone(a === "stand" ? 500 : 1200, 0.04, "square", 0.05);
+      busy = true;
+      refresh();
+      var t = draw(true);
+      later(function () {
+        busy = false;
+        if (round.phase === "done") settle();
+        else { status.textContent = round.hands.length > 1 ? "Hand " + (round.active + 1) + " of " + round.hands.length + "." : ""; refresh(); focusAction(); }
+      }, t + 120);
+    }
+    // the dealer's cards turn up one by one, then the hands are paid
+    function settle() {
+      busy = true;
+      refresh();
+      var t = draw(true);
+      later(function () {
+        var pay = round.payout(), staked = round.staked();
+        if (pay) C.add(pay);
+        var net = pay - staked;
+        var res = round.hands.map(function (h) { return h.result; });
+        status.textContent = res.indexOf("blackjack") >= 0 ? "Blackjack! +" + C.fmt(net) + "." :
+          net > 0 ? "You win " + C.fmt(net) + "." : net === 0 ? (res.every(function (r) { return r === "push"; }) ? "Push. Your bet comes back." : "Even.") : (res.every(function (r) { return r === "bust"; }) ? "Bust. " : "Dealer wins. ") + "\u2212" + C.fmt(-net) + ".";
+        if (net > 0) { K.tone(660, 0.1, "triangle", 0.2); K.tone(880, 0.1, "triangle", 0.2, 0.1); K.tone(1320, 0.2, "triangle", 0.2, 0.2); }
+        else if (net < 0) K.tone(150, 0.3, "triangle", 0.2);
+        draw(false);
+        if (bet > C.get()) bet = Math.max(0, Math.floor(C.get() / C.MIN) * C.MIN);
+        busy = false;
+        refresh();
+        if (C.get() < C.MIN) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+        dealBtn.focus({ preventScroll: true });
+      }, t + 350);
+    }
+    function focusAction() { if (document.activeElement && document.activeElement.closest && document.activeElement.closest(".bj")) { var b = actions.hit; if (!b.disabled) b.focus({ preventScroll: true }); } }
+    dealBtn.addEventListener("click", deal);
+
+    document.addEventListener("keydown", function (e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      var k = e.key.toLowerCase();
+      var map = { h: "hit", s: "stand", d: "double", p: "split" };
+      if (map[k] && round && round.phase === "play") { e.preventDefault(); act(map[k]); }
+      else if (e.key === "Enter" && !(e.target && e.target.tagName === "BUTTON") && !(round && round.phase === "play")) { e.preventDefault(); deal(); }
+    });
+    C.on(function () { if (active) refresh(); });
+
+    dealerLabel.textContent = "Dealer";
+    status.textContent = "Pick your bet, then deal.";
+    return {
+      show: function () { active = true; if (bet > C.get()) bet = Math.max(0, Math.floor(C.get() / C.MIN) * C.MIN); refresh(); },
+      hide: function () { active = false; },
+      readColors: function () {},
+      frame: table,
+      get round() { return round; },
+      deal: deal,
+      act: act,
+      get bet() { return bet; },
+      set bet(v) { bet = v; refresh(); },
+      get busy() { return busy; },
+      shoe: shoe,
+    };
+  }
+
+  var api = { Shoe: Shoe, Round: Round, score: score, isBlackjack: isBlackjack, payout: payout, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Blackjack = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/* Craps, for Luckism.
+ *
+ * The main bets of a casino table:
+ *   Pass line (1:1): the first roll (come-out) wins on 7 or 11 and loses on
+ *     2, 3 or 12; any other total becomes the point, and then it wins if the
+ *     point comes again before a 7.
+ *   Don't pass (1:1): the opposite, except a 12 on the come-out is a tie.
+ *   Odds: once there's a point, more behind a line bet, paid at true odds
+ *     (pass: 2:1 on 4 and 10, 3:2 on 5 and 9, 6:5 on 6 and 8; don't: the
+ *     other way round). Up to 3x, 4x and 5x the line bet for 4/10, 5/9, 6/8
+ *     (pass) or 6x (don't).
+ *   One roll: Field (3, 4, 9, 10, 11 pay 1:1; 2 and 12 pay 2:1), Any 7 (4:1),
+ *     Any craps (2, 3 or 12; 7:1).
+ * Line bets can't come down once there's a point. Coins are taken when you
+ * roll (js/coins.js).
+ *
+ * Table is the rules alone (no DOM), for Node tests.
+ */
+(function (root) {
+  "use strict";
+
+  var SPOTS = ["pass", "dont", "passOdds", "dontOdds", "field", "any7", "anyCraps"];
+  var ODDS_MAX = { 4: 3, 10: 3, 5: 4, 9: 4, 6: 5, 8: 5 };
+  // winnings for a bet of `a` (stake not included)
+  function trueOdds(point, a) { return point === 4 || point === 10 ? a * 2 : point === 5 || point === 9 ? Math.floor(a * 3 / 2) : Math.floor(a * 6 / 5); }
+  function layOdds(point, a) { return point === 4 || point === 10 ? Math.floor(a / 2) : point === 5 || point === 9 ? Math.floor(a * 2 / 3) : Math.floor(a * 5 / 6); }
+
+  function Table() {
+    this.point = 0;
+    this.bets = {};
+    SPOTS.forEach(function (s) { this.bets[s] = 0; }, this);
+  }
+  // can `amount` more go on `spot` right now? (on top of what's there)
+  Table.prototype.canBet = function (spot, amount) {
+    var b = this.bets, p = this.point;
+    if (spot === "pass" || spot === "dont") return !p;
+    if (spot === "passOdds") return !!p && b.pass > 0 && b.passOdds + amount <= b.pass * ODDS_MAX[p];
+    if (spot === "dontOdds") return !!p && b.dont > 0 && b.dontOdds + amount <= b.dont * 6;
+    return SPOTS.indexOf(spot) >= 0;
+  };
+  // can the bet on `spot` be taken back? (line bets stay once there's a point)
+  Table.prototype.canTake = function (spot) { return !((spot === "pass" || spot === "dont") && this.point); };
+  // Roll the dice. Returns { total, results: [{spot, stake, win, paid}], point, was }
+  // where paid = coins handed back (stake + win, 0 if lost, stake on a tie).
+  Table.prototype.roll = function (d1, d2) {
+    var n = d1 + d2, p = this.point, b = this.bets, out = [];
+    function settle(spot, win, tie) {
+      if (!b[spot]) return;
+      var stake = b[spot];
+      out.push({ spot: spot, stake: stake, win: win === false ? 0 : win, paid: tie ? stake : win === false ? 0 : stake + win });
+      b[spot] = 0;
+    }
+    // one-roll bets
+    if (b.field) settle("field", n === 2 || n === 12 ? b.field * 2 : [3, 4, 9, 10, 11].indexOf(n) >= 0 ? b.field : false);
+    if (b.any7) settle("any7", n === 7 ? b.any7 * 4 : false);
+    if (b.anyCraps) settle("anyCraps", n === 2 || n === 3 || n === 12 ? b.anyCraps * 7 : false);
+    if (!p) {
+      if (n === 7 || n === 11) { settle("pass", b.pass); settle("dont", false); }
+      else if (n === 2 || n === 3) { settle("pass", false); settle("dont", b.dont); }
+      else if (n === 12) { settle("pass", false); settle("dont", 0, true); }
+      else this.point = n;
+    } else if (n === p) {
+      settle("pass", b.pass); settle("passOdds", trueOdds(p, b.passOdds));
+      settle("dont", false); settle("dontOdds", false);
+      this.point = 0;
+    } else if (n === 7) {
+      settle("pass", false); settle("passOdds", false);
+      settle("dont", b.dont); settle("dontOdds", layOdds(p, b.dontOdds));
+      this.point = 0;
+    }
+    return { total: n, dice: [d1, d2], results: out, point: this.point, was: p };
+  };
+  Table.prototype.onTable = function () { var b = this.bets; return SPOTS.reduce(function (s, k) { return s + b[k]; }, 0); };
+
+  // ---------------------------------------------------------------- screen
+  var PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  var LABEL = { pass: "Pass line", dont: "Don\u2019t pass", passOdds: "Pass odds", dontOdds: "Don\u2019t odds", field: "Field", any7: "Any 7", anyCraps: "Any craps" };
+  var PAYS = { pass: "1 to 1", dont: "1 to 1, 12 ties", passOdds: "True odds", dontOdds: "True odds", field: "3 4 9 10 11 \u00b7 2 and 12 pay double", any7: "4 to 1", anyCraps: "2 3 12 \u00b7 7 to 1" };
+  function dieFace(el, n) {
+    el.textContent = "";
+    for (var i = 0; i < 9; i++) {
+      var p = document.createElement("span");
+      p.className = "cr-pip" + (PIPS[n].indexOf(i) >= 0 ? " on" : "");
+      el.appendChild(p);
+    }
+    el.setAttribute("aria-label", String(n));
+  }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    var active = false, table = new Table(), staged = {}, order = [], last = null, rolling = false, random = opts.random || Math.random;
+
+    var wrap = el("div", "lk cr");
+    var bar = el("div", "mine-bar lk-bar");
+    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "On the table"), pointEl = C.stat(bar, "Point", "Off");
+    bar.appendChild(K.soundButton());
+    wrap.appendChild(bar);
+
+    var felt = el("div", "cr-table");
+    // the point boxes, with the puck on the point
+    var points = el("div", "cr-points");
+    var pointBoxes = {};
+    [4, 5, 6, 8, 9, 10].forEach(function (n) { var b = el("div", "cr-point", String(n)); points.appendChild(b); pointBoxes[n] = b; });
+    felt.appendChild(points);
+    // dice
+    var diceRow = el("div", "cr-dice-row");
+    var dice = [el("div", "cr-die"), el("div", "cr-die")];
+    dice.forEach(function (d) { d.setAttribute("role", "img"); diceRow.appendChild(d); });
+    dieFace(dice[0], 6); dieFace(dice[1], 1);
+    var rollBox = el("div", "cr-roll-box");
+    var rollText = el("div", "cr-roll-text", "");
+    rollText.setAttribute("aria-live", "polite");
+    rollBox.appendChild(rollText);
+    diceRow.appendChild(rollBox);
+    felt.appendChild(diceRow);
+    // bet spots
+    var spots = el("div", "cr-spots");
+    var spotEls = {};
+    SPOTS.forEach(function (s) {
+      var b = el("button", "cr-spot cr-" + s);
+      b.type = "button";
+      b.innerHTML = '<span class="cr-name"></span><span class="cr-pays"></span>';
+      b.querySelector(".cr-name").textContent = LABEL[s];
+      b.querySelector(".cr-pays").textContent = PAYS[s];
+      b.addEventListener("click", function () { place(s); });
+      b.addEventListener("contextmenu", function (e) { e.preventDefault(); takeBack(s); });
+      spots.appendChild(b);
+      spotEls[s] = b;
+    });
+    felt.appendChild(spots);
+    wrap.appendChild(felt);
+
+    var status = el("p", "cr-status");
+    status.setAttribute("aria-live", "polite");
+    rollBox.appendChild(status);
+    var controls = el("div", "lk-controls");
+    var picker = C.chipPicker();
+    controls.appendChild(picker.el);
+    var undoBtn = el("button", "ghost-btn", "Undo"); undoBtn.type = "button";
+    var sameBtn = el("button", "ghost-btn", "Same bets"); sameBtn.type = "button";
+    var rollBtn = el("button", "play-btn small", "Roll"); rollBtn.type = "button";
+    controls.appendChild(undoBtn);
+    controls.appendChild(sameBtn);
+    controls.appendChild(rollBtn);
+    wrap.appendChild(controls);
+    wrap.appendChild(el("p", "mine-help", "Pick a chip, then tap a bet to put it down (right-click or Undo takes it back). Space or Enter rolls."));
+    container.appendChild(wrap);
+
+    function stagedTotal() { var t = 0; for (var k in staged) t += staged[k]; return t; }
+    function free() { return C.get() - stagedTotal(); }
+    function place(s) {
+      if (rolling) return;
+      var v = picker.value;
+      if (v > free()) { status.textContent = "Not enough coins for that chip."; return; }
+      if (!table.canBet(s, (staged[s] || 0) + v)) {
+        status.textContent = s === "pass" || s === "dont" ? "Line bets go down before the point is set." :
+          s === "passOdds" || s === "dontOdds" ? (!table.point ? "Odds go behind a line bet once there's a point." : !table.bets[s === "passOdds" ? "pass" : "dont"] ? "Odds need a " + (s === "passOdds" ? "pass line" : "don\u2019t pass") + " bet." : "That's the most odds allowed here.") : "";
+        return;
+      }
+      staged[s] = (staged[s] || 0) + v;
+      order.push([s, v]);
+      status.textContent = "";
+      K.tone(880, 0.04, "square", 0.06);
+      refresh();
+    }
+    function takeBack(s) {
+      if (rolling || !staged[s]) return;
+      for (var i = order.length - 1; i >= 0; i--) if (order[i][0] === s) { staged[s] -= order[i][1]; order.splice(i, 1); break; }
+      if (!staged[s]) delete staged[s];
+      refresh();
+    }
+    undoBtn.addEventListener("click", function () {
+      if (rolling || !order.length) return;
+      var o = order.pop();
+      staged[o[0]] -= o[1];
+      if (!staged[o[0]]) delete staged[o[0]];
+      refresh();
+    });
+    sameBtn.addEventListener("click", function () {
+      if (rolling || !last) return;
+      staged = {}; order = [];
+      var ok = true;
+      for (var k in last) {
+        if (table.canBet(k, last[k]) && last[k] <= free()) { staged[k] = last[k]; order.push([k, last[k]]); } else ok = false;
+      }
+      status.textContent = ok ? "" : "Some of those bets can't go down right now.";
+      refresh();
+    });
+
+    function refresh() {
+      coinsEl.textContent = C.fmt(free());
+      betEl.textContent = C.fmt(table.onTable() + stagedTotal());
+      pointEl.textContent = table.point ? String(table.point) : "Off";
+      [4, 5, 6, 8, 9, 10].forEach(function (n) { pointBoxes[n].classList.toggle("on", table.point === n); });
+      SPOTS.forEach(function (s) {
+        var b = spotEls[s], amount = table.bets[s] + (staged[s] || 0);
+        var m = b.querySelector(".lk-marker");
+        if (m) m.remove();
+        if (amount) b.appendChild(C.marker(amount));
+        var odds = s === "passOdds" || s === "dontOdds";
+        b.disabled = rolling || (odds ? !table.point || !table.bets[s === "passOdds" ? "pass" : "dont"] : (s === "pass" || s === "dont") && !!table.point && !amount);
+        b.setAttribute("aria-label", LABEL[s] + ", pays " + PAYS[s] + (amount ? ", " + amount + " bet" : ""));
+      });
+      undoBtn.disabled = rolling || !order.length;
+      sameBtn.disabled = rolling || !last || stagedTotal() > 0;
+      rollBtn.disabled = rolling || (table.onTable() + stagedTotal() === 0);
+    }
+
+    function roll(forced) {
+      if (rolling) return;
+      var st = stagedTotal();
+      if (table.onTable() + st === 0) { status.textContent = "Put a bet down first."; return; }
+      if (!C.take(st)) { status.textContent = "Not enough coins."; return; }
+      for (var k in staged) table.bets[k] += staged[k];
+      if (st) last = staged;
+      staged = {}; order = [];
+      rolling = true;
+      status.textContent = "";
+      rollText.textContent = "";
+      refresh();
+      var d1 = forced ? forced[0] : 1 + Math.floor(random() * 6), d2 = forced ? forced[1] : 1 + Math.floor(random() * 6);
+      // the dice tumble through a few faces, in steps
+      var n = 0, steps = 7;
+      (function tumble() {
+        if (n < steps) {
+          dieFace(dice[0], 1 + Math.floor(Math.random() * 6));
+          dieFace(dice[1], 1 + Math.floor(Math.random() * 6));
+          dice.forEach(function (d, i) { d.style.transform = "rotate(" + ((n % 2 ? 1 : -1) * (8 + i * 5)) + "deg)"; });
+          K.tone(180 + Math.random() * 80, 0.03, "square", 0.05);
+          n++;
+          setTimeout(tumble, 70 + n * 12);
+          return;
+        }
+        dice.forEach(function (d) { d.style.transform = ""; });
+        dieFace(dice[0], d1); dieFace(dice[1], d2);
+        land(table.roll(d1, d2));
+      })();
+    }
+    function land(r) {
+      rolling = false;
+      var paid = 0, lost = 0;
+      r.results.forEach(function (x) { paid += x.paid; if (!x.paid) lost += x.stake; else lost += 0; });
+      var won = r.results.reduce(function (s, x) { return s + (x.paid > x.stake ? x.paid - x.stake : 0); }, 0);
+      if (paid) C.add(paid);
+      var what = r.total + (r.total === 7 && r.was ? ", seven out" : !r.was && r.point ? ", the point is " + r.point : r.was && r.total === r.was ? ", point made" : !r.was && (r.total === 7 || r.total === 11) ? ", a natural" : !r.was && (r.total === 2 || r.total === 3 || r.total === 12) ? ", craps" : "");
+      rollText.textContent = what.charAt(0).toUpperCase() + what.slice(1);
+      var parts = [];
+      if (won) parts.push("You win " + C.fmt(won) + ".");
+      if (lost) parts.push("You lose " + C.fmt(lost) + ".");
+      status.textContent = parts.join(" ");
+      if (won) { K.tone(660, 0.1, "triangle", 0.2); K.tone(990, 0.18, "triangle", 0.2, 0.1); }
+      else if (lost) K.tone(150, 0.3, "triangle", 0.2);
+      // flash the spots that paid
+      r.results.forEach(function (x) { if (x.paid > x.stake) { spotEls[x.spot].classList.add("won"); setTimeout(function () { spotEls[x.spot].classList.remove("won"); }, 1200); } });
+      refresh();
+      if (C.get() < C.MIN && !table.onTable()) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+    }
+    rollBtn.addEventListener("click", function () { roll(); });
+    document.addEventListener("keydown", function (e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); roll(); }
+    });
+    C.on(function () { if (active) refresh(); });
+
+    status.textContent = "Pick a chip and put a bet down, then roll.";
+    return {
+      show: function () { active = true; refresh(); },
+      hide: function () { active = false; },
+      readColors: function () {},
+      frame: felt,
+      table: table,
+      place: place,
+      roll: roll,
+      get staged() { return staged; },
+      get rolling() { return rolling; },
+      picker: picker,
+    };
+  }
+
+  var api = { Table: Table, trueOdds: trueOdds, layOdds: layOdds, SPOTS: SPOTS, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Craps = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/* Roulette, for Luckism.
+ *
+ * A single-zero (European) wheel: 37 pockets, the better odds of the two
+ * common wheels. Bets: a single number (35 to 1); red or black, odd or
+ * even, 1-18 or 19-36 (1 to 1); a dozen or a column (2 to 1). Zero loses
+ * every outside bet. Coins are taken when you spin (js/coins.js).
+ *
+ * In black and white: black pockets are solid ink, red pockets are paper
+ * with an ink edge, and zero is the washed-out grey of the page.
+ *
+ * Spin is the rules alone (no DOM), for Node tests.
+ */
+(function (root) {
+  "use strict";
+
+  var WHEEL = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+  var RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
+  function isRed(n) { return RED.indexOf(n) >= 0; }
+  function colour(n) { return n === 0 ? "zero" : isRed(n) ? "red" : "black"; }
+
+  // what a bet pays (winnings per coin, stake not included), or -1 if it loses
+  function pays(key, n) {
+    if (key.indexOf("n") === 0) return +key.slice(1) === n ? 35 : -1;
+    if (n === 0) return -1;
+    switch (key) {
+      case "red": return isRed(n) ? 1 : -1;
+      case "black": return !isRed(n) ? 1 : -1;
+      case "odd": return n % 2 ? 1 : -1;
+      case "even": return n % 2 ? -1 : 1;
+      case "low": return n <= 18 ? 1 : -1;
+      case "high": return n >= 19 ? 1 : -1;
+      case "d1": case "d2": case "d3": return Math.ceil(n / 12) === +key[1] ? 2 : -1;
+      case "c1": case "c2": case "c3": return ((n - 1) % 3) + 1 === +key[1] ? 2 : -1;
+    }
+    return -1;
+  }
+  // settle a set of bets {key: coins} on number n: { paid (stake + winnings back), won, lost }
+  function settle(bets, n) {
+    var paid = 0, won = 0, lost = 0;
+    for (var k in bets) {
+      var m = pays(k, n), a = bets[k];
+      if (m >= 0) { paid += a * (m + 1); won += a * m; } else lost += a;
+    }
+    return { paid: paid, won: won, lost: lost };
+  }
+  var NAMES = { red: "Red", black: "Black", odd: "Odd", even: "Even", low: "1 to 18", high: "19 to 36", d1: "1st 12", d2: "2nd 12", d3: "3rd 12", c1: "2 to 1", c2: "2 to 1", c3: "2 to 1" };
+
+  // ---------------------------------------------------------------- screen
+  function mount(container, opts) {
+    opts = opts || {};
+    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    var active = false, bets = {}, order = [], last = null, spinning = false, history = [], random = opts.random || Math.random;
+    var colors = {}, wheelAngle = 0, ballAngle = -Math.PI / 2, ballR = 1, result = null, raf = 0, size = 220;
+
+    var wrap = el("div", "lk ru");
+    var bar = el("div", "mine-bar lk-bar");
+    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "Bet");
+    bar.appendChild(K.soundButton());
+    wrap.appendChild(bar);
+
+    var top = el("div", "ru-top");
+    var wheelBox = el("div", "ru-wheel-box");
+    var canvas = el("canvas", "ru-wheel");
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", "Roulette wheel");
+    wheelBox.appendChild(canvas);
+    top.appendChild(wheelBox);
+    var side = el("div", "ru-side");
+    var resultEl = el("div", "ru-result", "");
+    resultEl.setAttribute("aria-live", "polite");
+    var histEl = el("div", "ru-history");
+    histEl.setAttribute("aria-label", "Last numbers");
+    side.appendChild(resultEl);
+    side.appendChild(histEl);
+    top.appendChild(side);
+    wrap.appendChild(top);
+
+    // the table: zero, 1 to 36 in three rows (or columns, on a phone), then the outside bets
+    var grid = el("div", "ru-table");
+    var cells = {};
+    function cell(key, text, cls) {
+      var b = el("button", "ru-cell " + (cls || ""));
+      b.type = "button";
+      b.setAttribute("data-key", key);
+      var t = el("span", "ru-t", text);
+      b.appendChild(t);
+      b.addEventListener("click", function () { place(key); });
+      b.addEventListener("contextmenu", function (e) { e.preventDefault(); takeBack(key); });
+      grid.appendChild(b);
+      cells[key] = b;
+      return b;
+    }
+    cell("n0", "0", "zero");
+    for (var n = 1; n <= 36; n++) cell("n" + n, String(n), colour(n));
+    ["c3", "c2", "c1"].forEach(function (k) { cell(k, "2 to 1", "out col"); });
+    ["d1", "d2", "d3"].forEach(function (k) { cell(k, NAMES[k], "out"); });
+    ["low", "even", "red", "black", "odd", "high"].forEach(function (k) {
+      var b = cell(k, NAMES[k], "out");
+      if (k === "red" || k === "black") b.insertBefore(el("span", "ru-swatch " + k), b.firstChild);
+    });
+    wrap.appendChild(grid);
+
+    // the result, the chips and the buttons sit beside the wheel, so it all fits on one screen
+    var status = el("p", "bj-status ru-status");
+    status.setAttribute("aria-live", "polite");
+    side.appendChild(status);
+    var controls = el("div", "lk-controls ru-controls");
+    var picker = C.chipPicker();
+    controls.appendChild(picker.el);
+    var undoBtn = el("button", "ghost-btn", "Undo"); undoBtn.type = "button";
+    var rebetBtn = el("button", "ghost-btn", "Same bets"); rebetBtn.type = "button";
+    var spinBtn = el("button", "play-btn small", "Spin"); spinBtn.type = "button";
+    controls.appendChild(undoBtn);
+    controls.appendChild(rebetBtn);
+    controls.appendChild(spinBtn);
+    side.appendChild(controls);
+    wrap.appendChild(el("p", "mine-help", "Pick a chip, then tap the table (right-click or Undo takes it back). Black numbers are solid, red ones are outlined. Space or Enter spins."));
+    container.appendChild(wrap);
+
+    // lay the table out across (wide screens) or down (phones)
+    var tall = false;
+    function layout() {
+      tall = root.innerWidth < 760;
+      grid.classList.toggle("tall", tall);
+      function at(key, r, c, rs, cs) { var b = cells[key]; b.style.gridRow = r + " / span " + (rs || 1); b.style.gridColumn = c + " / span " + (cs || 1); }
+      if (!tall) {
+        at("n0", 1, 1, 3, 1);
+        for (var n = 1; n <= 36; n++) at("n" + n, 3 - ((n - 1) % 3), 2 + Math.floor((n - 1) / 3));
+        at("c3", 1, 14); at("c2", 2, 14); at("c1", 3, 14);
+        at("d1", 4, 2, 1, 4); at("d2", 4, 6, 1, 4); at("d3", 4, 10, 1, 4);
+        ["low", "even", "red", "black", "odd", "high"].forEach(function (k, i) { at(k, 5, 2 + i * 2, 1, 2); });
+      } else {
+        at("n0", 1, 1, 1, 3);
+        for (n = 1; n <= 36; n++) at("n" + n, 2 + Math.floor((n - 1) / 3), 1 + ((n - 1) % 3));
+        at("c1", 14, 1); at("c2", 14, 2); at("c3", 14, 3);
+        at("d1", 2, 4, 4, 1); at("d2", 6, 4, 4, 1); at("d3", 10, 4, 4, 1);
+        ["low", "even", "red", "black", "odd", "high"].forEach(function (k, i) { at(k, 2 + i * 2, 5, 2, 1); });
+      }
+      size = tall ? Math.min(150, root.innerWidth * 0.38) : 190;
+      K.fitCanvas(canvas, size, size);
+      drawWheel();
+    }
+
+    function total() { var t = 0; for (var k in bets) t += bets[k]; return t; }
+    function name(key) { return key[0] === "n" ? key.slice(1) : NAMES[key] === "2 to 1" ? "Column " + key[1] : NAMES[key]; }
+    function place(key) {
+      if (spinning) return;
+      var v = picker.value;
+      if (total() + v > C.get()) { status.textContent = "Not enough coins for that chip."; return; }
+      bets[key] = (bets[key] || 0) + v;
+      order.push([key, v]);
+      status.textContent = "";
+      K.tone(880, 0.04, "square", 0.06);
+      refresh();
+    }
+    function takeBack(key) {
+      if (spinning || !bets[key]) return;
+      for (var i = order.length - 1; i >= 0; i--) if (order[i][0] === key) { bets[key] -= order[i][1]; order.splice(i, 1); break; }
+      if (!bets[key]) delete bets[key];
+      refresh();
+    }
+    undoBtn.addEventListener("click", function () {
+      if (spinning || !order.length) return;
+      var o = order.pop();
+      bets[o[0]] -= o[1];
+      if (!bets[o[0]]) delete bets[o[0]];
+      refresh();
+    });
+    rebetBtn.addEventListener("click", function () {
+      if (spinning || !last) return;
+      var t = 0; for (var k in last) t += last[k];
+      if (t > C.get()) { status.textContent = "Not enough coins for the same bets."; return; }
+      bets = {}; order = [];
+      for (k in last) { bets[k] = last[k]; order.push([k, last[k]]); }
+      refresh();
+    });
+
+    function refresh() {
+      coinsEl.textContent = C.fmt(C.get() - total());
+      betEl.textContent = C.fmt(total());
+      for (var k in cells) {
+        var b = cells[k], m = b.querySelector(".lk-marker");
+        if (m) m.remove();
+        if (bets[k]) b.appendChild(C.marker(bets[k]));
+        b.disabled = spinning;
+        b.setAttribute("aria-label", name(k) + (bets[k] ? ", " + bets[k] + " bet" : ""));
+      }
+      undoBtn.disabled = spinning || !order.length;
+      rebetBtn.disabled = spinning || !last || total() > 0;
+      spinBtn.disabled = spinning || total() === 0;
+    }
+
+    // ---------- the wheel ----------
+    function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), wash: K.css("--wash"), muted: K.css("--muted"), font: K.css("--font") }; }
+    var SEG = Math.PI * 2 / 37;
+    function drawWheel() {
+      if (!colors.ink) readColors();
+      var g = canvas.getContext("2d"), dpr = root.devicePixelRatio || 1;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, size, size);
+      var c = size / 2, R = c - 2, r1 = R * 0.78, r2 = R * 0.5;
+      g.save();
+      g.translate(c, c);
+      // outer rim
+      g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fillStyle = colors.paper; g.fill();
+      g.lineWidth = 2; g.strokeStyle = colors.ink; g.stroke();
+      g.rotate(wheelAngle);
+      for (var i = 0; i < 37; i++) {
+        var a0 = -Math.PI / 2 + (i - 0.5) * SEG, a1 = a0 + SEG, num = WHEEL[i], col = colour(num);
+        g.beginPath(); g.arc(0, 0, r1, a0, a1); g.arc(0, 0, r2, a1, a0, true); g.closePath();
+        g.fillStyle = col === "black" ? colors.ink : col === "zero" ? colors.wash : colors.paper;
+        g.fill();
+        g.lineWidth = 1; g.strokeStyle = colors.ink; g.stroke();
+        // number
+        var am = a0 + SEG / 2, tr = (r1 + R) / 2;
+        g.save();
+        g.rotate(am + Math.PI / 2);
+        g.fillStyle = colors.ink;
+        g.font = "700 " + Math.max(7, Math.round(size / 26)) + "px " + colors.font;
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(String(num), 0, -tr);
+        g.restore();
+      }
+      g.beginPath(); g.arc(0, 0, r1, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = colors.ink; g.stroke();
+      // the hub: the Boredism circle
+      g.beginPath(); g.arc(0, 0, r2, 0, Math.PI * 2); g.fillStyle = colors.paper; g.fill(); g.lineWidth = 1.5; g.stroke();
+      g.restore();
+      // the ball (paper with an ink ring, so it shows on black pockets too)
+      var br = (r2 + (r1 - r2) * 0.5) + (R - r1) * ballR * 0.9;
+      var bx = c + Math.cos(ballAngle) * br, by = c + Math.sin(ballAngle) * br;
+      g.beginPath(); g.arc(bx, by, Math.max(3, size / 45), 0, Math.PI * 2);
+      g.fillStyle = colors.paper; g.fill(); g.lineWidth = 1.6; g.strokeStyle = colors.ink; g.stroke();
+      // the number in the middle once it lands
+      if (result !== null && !spinning) {
+        g.fillStyle = colors.ink; g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = "700 " + Math.round(size / 6.5) + "px " + colors.font;
+        g.fillText(String(result), c, c + 1);
+      }
+    }
+
+    function spin(forced) {
+      if (spinning) return;
+      var t = total();
+      if (!t) { status.textContent = "Put a bet down first."; return; }
+      if (!C.take(t)) { status.textContent = "Not enough coins."; return; }
+      last = bets;
+      var placed = bets;
+      spinning = true;
+      result = null;
+      status.textContent = "";
+      resultEl.textContent = "";
+      refresh();
+      var n = forced !== undefined ? forced : WHEEL[Math.floor(random() * 37)];
+      var idx = WHEEL.indexOf(n);
+      var reduce = root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var dur = reduce ? 300 : 4200;
+      var w0 = wheelAngle % (Math.PI * 2), w1 = w0 + Math.PI * 2 * 2.5 + random() * Math.PI;
+      // where the pocket ends up, and the ball with it
+      var pocket = -Math.PI / 2 + idx * SEG;
+      var b0 = ballAngle, b1 = w1 + pocket;
+      while (b1 > b0 - Math.PI * 2 * 4) b1 -= Math.PI * 2; // the ball runs the other way, about four laps
+      var start = performance.now(), lastTick = -1;
+      cancelAnimationFrame(raf);
+      (function frame(now) {
+        var k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3), eb = 1 - Math.pow(1 - k, 2.2);
+        wheelAngle = w0 + (w1 - w0) * e;
+        ballAngle = b0 + (b1 - b0) * eb;
+        ballR = k < 0.6 ? 1 : Math.max(0, 1 - (k - 0.6) / 0.3);
+        // clicks as the ball passes the frets, slowing down
+        var tick = Math.floor(ballAngle / SEG);
+        if (k > 0.55 && tick !== lastTick && Math.random() < 0.5) K.tone(2400, 0.012, "square", 0.03);
+        lastTick = tick;
+        drawWheel();
+        if (k < 1) { raf = requestAnimationFrame(frame); return; }
+        raf = 0;
+        land(n, placed);
+      })(start);
+    }
+    function land(n, placed) {
+      spinning = false;
+      result = n;
+      ballR = 0;
+      var s = settle(placed, n);
+      if (s.paid) C.add(s.paid);
+      bets = {}; order = [];
+      history.unshift(n);
+      history = history.slice(0, 10);
+      resultEl.textContent = n + (n === 0 ? "" : isRed(n) ? " red" : " black") + (n === 0 ? "" : ", " + (n % 2 ? "odd" : "even"));
+      histEl.textContent = "";
+      history.forEach(function (h) { histEl.appendChild(el("span", "ru-h " + colour(h), String(h))); });
+      status.textContent = s.won ? "You win " + C.fmt(s.won) + "." + (s.lost ? " You lose " + C.fmt(s.lost) + " on the rest." : "") : "You lose " + C.fmt(s.lost) + ".";
+      if (s.won) { K.tone(660, 0.1, "triangle", 0.2); K.tone(990, 0.18, "triangle", 0.2, 0.1); }
+      else K.tone(150, 0.3, "triangle", 0.2);
+      cells["n" + n].classList.add("hit");
+      setTimeout(function () { cells["n" + n].classList.remove("hit"); }, 2400);
+      drawWheel();
+      refresh();
+      if (C.get() < C.MIN) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+    }
+    spinBtn.addEventListener("click", function () { spin(); });
+    document.addEventListener("keydown", function (e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)) return;
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); spin(); }
+    });
+    root.addEventListener("resize", function () { if (active) layout(); });
+    C.on(function () { if (active) refresh(); });
+
+    status.textContent = "Pick a chip and bet on the table, then spin.";
+    return {
+      show: function () { active = true; readColors(); layout(); refresh(); },
+      hide: function () { active = false; },
+      readColors: function () { readColors(); drawWheel(); },
+      frame: top,
+      place: place,
+      spin: spin,
+      get bets() { return bets; },
+      get spinning() { return spinning; },
+      get result() { return result; },
+      picker: picker,
+    };
+  }
+
+  var api = { WHEEL: WHEEL, isRed: isRed, colour: colour, pays: pays, settle: settle, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Roulette = api;
 })(typeof window !== "undefined" ? window : this);
 
 </script>
@@ -7971,6 +9351,7 @@ body::after {
         stats.streak++;
         if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); }
         var n = game.rows.length;
+        if (opts.earn) opts.earn([40, 35, 30, 25, 20, 15][n - 1], "Guess"); // Luckism. coins
         noteText.textContent = ["Got it in one!", "Got it in 2.", "Got it in 3.", "Got it in 4.", "Got it in 5.", "Got it in 6. Close one."][n - 1];
       } else {
         stats.streak = 0;
@@ -8371,6 +9752,7 @@ body::after {
       stop();
       status = "over";
       trace = []; typed = ""; drawTrace();
+      if (opts.earn) opts.earn(board.score, "Hunt"); // Luckism. coins: 1 a point
       var b = best(), isBest = board.score > 0 && (!b || board.score > b.score);
       if (isBest) save("best:huntism", { score: board.score, date: Date.now() });
       // the grid stays up so you can look for the words you missed (tap one to see it)
@@ -8602,7 +9984,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "blackjackPanel", "crapsPanel", "roulettePanel", "hubDie", "hubDice", "hubDiceBox", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -8798,10 +10180,12 @@ body::after {
   // To add a genre or a game, add it here (and give a new game an opener).
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism"], art: "mark" },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism", "luckism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
+    // Luckism.: tables played with coins (js/coins.js), which the other games pay out
+    luckism: { name: "Luckism.", title: "Luckism.", parent: "home", items: ["blackjack", "craps", "roulette"], art: "dice" },
   };
   var GAMES = {
     globeism: { name: "Globe", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
@@ -8826,6 +10210,9 @@ body::after {
       open: function (from, kbd) { showArcade("bricks", { from: from, kbd: kbd }); } },
     pegs: { name: "Pegs", parent: "gameism", meta: function () { var b = load("best:pegs", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("pegs", { from: from, kbd: kbd }); } },
+    blackjack: { name: "Blackjack", parent: "luckism", meta: "", open: function (from, kbd) { showArcade("blackjack", { from: from, kbd: kbd }); } },
+    craps: { name: "Craps", parent: "luckism", meta: "", open: function (from, kbd) { showArcade("craps", { from: from, kbd: kbd }); } },
+    roulette: { name: "Roulette", parent: "luckism", meta: "", open: function (from, kbd) { showArcade("roulette", { from: from, kbd: kbd }); } },
     guessism: { name: "Guess", parent: "wordism", meta: function () { var b = load("best:guessism", null); return b && b.streak ? "Best streak " + b.streak : ""; },
       open: function (from, kbd) { showArcade("guessism", { from: from, kbd: kbd }); } },
     huntism: { name: "Hunt", parent: "wordism", meta: function () { var b = load("best:huntism", null); return b ? "Best " + b.score : ""; },
@@ -8838,6 +10225,7 @@ body::after {
   function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
   function metaOf(id) {
     if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
+    if (id === "luckism" && root.Coins) return root.Coins.fmt(root.Coins.get()) + " coins";
     return ""; // rows stay blank unless there's a personal best (Oliver)
   }
 
@@ -8902,6 +10290,11 @@ body::after {
     if (board0 && shelf.art === "cabinet" && !reduceMotion) {
       // the game's board shrinks back into the cabinet's screen
       growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubScreen);
+      art = true;
+    }
+    if (board0 && shelf.art === "dice" && !reduceMotion) {
+      // the table shrinks back into the die
+      growBox(board0, els.hubDie.getBoundingClientRect(), els.hubDice);
       art = true;
     }
     if (board0 && shelf.art === "words" && !reduceMotion) {
@@ -8981,21 +10374,26 @@ body::after {
   // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
   // time it's opened, and keeps it, so a game left half-way is still there.
   var ARCADE = {
-    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "Fill rows to clear them. Every 7 lines is a new level, and each one falls much faster.", ctl: null },
-    mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 52 mines. The first square you dig is always safe.", ctl: null },
-    linkism: { module: "Linkism", panel: "linkismPanel", desc: "Join each pair of matching marks. Every square has to be used, and lines can't cross.", ctl: null },
-    blockism: { module: "Blockism", panel: "blockismPanel", desc: "Fill rows and columns to clear them. It's over when nothing fits.", ctl: null },
+    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "", ctl: null }, // Gameism. games: no line under the title (Oliver)
+    mineism: { module: "Mineism", panel: "mineismPanel", desc: "", ctl: null },
+    linkism: { module: "Linkism", panel: "linkismPanel", desc: "", ctl: null },
+    blockism: { module: "Blockism", panel: "blockismPanel", desc: "", ctl: null },
     guessism: { module: "Guessism", panel: "guessismPanel", desc: "Find the five-letter word in six tries. Every game is a new word.", ctl: null },
     huntism: { module: "Huntism", panel: "huntismPanel", desc: "Trace words through touching letters. You have three minutes.", ctl: null },
-    sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "Fill the grid so every row, column and box has 1 to 9 once. Every puzzle is new and has one answer.", ctl: null },
-    echo: { module: "Echo", panel: "echoPanel", desc: "Watch the lights, then play them back. Each round adds one more, and it speeds up.", ctl: null },
-    bricks: { module: "Bricks", panel: "bricksPanel", desc: "Keep the ball up with the paddle and break every brick. Every wall is a new shape.", ctl: null },
-    pegs: { module: "Pegs", panel: "pegsPanel", desc: "Clear all the solid pegs to advance. You have ten balls, and every level is new.", ctl: null },
+    sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "", ctl: null },
+    echo: { module: "Echo", panel: "echoPanel", desc: "", ctl: null },
+    bricks: { module: "Bricks", panel: "bricksPanel", desc: "", ctl: null },
+    blackjack: { module: "Blackjack", panel: "blackjackPanel", desc: "Get closer to 21 than the dealer without going over. Blackjack pays 3 to 2.", ctl: null },
+    craps: { module: "Craps", panel: "crapsPanel", desc: "Bet on the roll of two dice. Seven or eleven wins the pass line on the first roll.", ctl: null },
+    roulette: { module: "Roulette", panel: "roulettePanel", desc: "Bet on where the ball stops. A single number pays 35 to 1.", ctl: null },
+    pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
   };
+  // Coins for Luckism.: the other games pay a few when a game ends
+  function earn(n, why) { if (root.Coins) root.Coins.add(n, why); }
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
-      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate, words: root.BOREDISM_WORDS_READY });
+      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate, words: root.BOREDISM_WORDS_READY, earn: earn });
     }
     return a.ctl;
   }
@@ -9010,7 +10408,7 @@ body::after {
     opts = opts || {};
     var from = snap(opts.from || currentHeading());
     var art0 = artView();
-    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : null;
+    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : art0 && art0.kind === "dice" ? els.hubDie.getBoundingClientRect() : null;
     stopMorph();
     leaveGame();
     place = id;
@@ -9139,6 +10537,58 @@ body::after {
     wdTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
   }
 
+  // Luckism.: the mark's square shrinks into a die as the triangle steps
+  // away, and the circle shrinks into its centre pip; the other pips come up
+  // and it starts to roll. Going back runs it the other way.
+  var DC_SQUARE = "translate(64.631px, 64.631px) scale(0.46141)"; // over #hubDie
+  var DC_STROKE = 6.935;
+  var DC_PIP = "translate(105.34px, 99.78px) scale(0.12217)"; // the circle over the centre pip
+  var dcTimer = 0;
+  function diceParts() {
+    return {
+      away: els.hubMark.querySelectorAll(".mk-only:not(#hubGlobe)"),
+      pips: els.hubMark.querySelectorAll(".dc-tl, .dc-tr, .dc-bl, .dc-br"),
+      centre: els.hubMark.querySelectorAll(".dc-c"),
+      die: [els.hubDie],
+    };
+  }
+  function diceIn() {
+    var p = diceParts();
+    els.hubMark.classList.add("dc-in");
+    fadeAll(p.away, 1, 0, DEVELOP_MS);
+    fadeAll(p.die, 0, 0, CAB_MS);
+    fadeAll(p.pips, 0, 0, CAB_MS);
+    fadeAll(p.centre, 0, 0, CAB_MS);
+    els.hubSquare.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: DC_SQUARE, strokeWidth: DC_STROKE }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    els.hubGlobe.animate([{ transform: "translate(0px, 0px) scale(1)" }, { transform: DC_PIP }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    // once in place, the square and circle step over into the die and its pip; the other pips come up
+    fadeAll([els.hubSquare, els.hubGlobe], 1, 0, DEVELOP_MS, CAB_MS);
+    fadeAll(p.die, 0, 1, 10, CAB_MS);
+    fadeAll(p.centre, 0, 1, DEVELOP_MS, CAB_MS);
+    Array.prototype.forEach.call(p.pips, function (el, i) { fadeAll([el], 0, 1, DEVELOP_MS, CAB_MS + 120 + i * 90); });
+    clearTimeout(dcTimer);
+    dcTimer = setTimeout(settleArt, CAB_MS + 120 + 3 * 90 + DEVELOP_MS + 40);
+  }
+  function diceOut() {
+    var p = diceParts();
+    els.hubMark.classList.add("dc-out");
+    els.hubDiceBox.getAnimations().forEach(function (a) { if (a.animationName) a.pause(); });
+    fadeAll(els.hubMark.querySelectorAll(".dc-pip:not(.dc-c)"), 1, 0, DEVELOP_MS);
+    fadeAll(p.die, 1, 0, 10, 300);
+    fadeAll(p.centre, 1, 0, DEVELOP_MS, 300);
+    fadeAll([els.hubSquare], 1, 1, 300);
+    fadeAll([els.hubGlobe], 0, 1, DEVELOP_MS, 300);
+    els.hubSquare.animate([{ transform: DC_SQUARE, strokeWidth: DC_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    els.hubGlobe.animate([{ transform: DC_PIP }, { transform: "translate(0px, 0px) scale(1)" }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.away, 0, 1, DEVELOP_MS + 60, 300 + CAB_MS - DEVELOP_MS);
+    clearTimeout(dcTimer);
+    dcTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
+  }
+
   // ---------- the art beside the lists: the mark, the map, the globe ----------
   var worldMap = null;
   var mapCanvas = els.hubMap.querySelector("canvas");
@@ -9157,8 +10607,8 @@ body::after {
   }
 
   function setArt(kind) {
-    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words"); // an <svg>: no .hidden property
-    if (kind === "cabinet" || kind === "words") els.hubMark.setAttribute("data-art", kind);
+    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words" && kind !== "dice"); // an <svg>: no .hidden property
+    if (kind === "cabinet" || kind === "words" || kind === "dice") els.hubMark.setAttribute("data-art", kind);
     else els.hubMark.removeAttribute("data-art");
     els.hubMap.hidden = kind !== "map";
     if (kind === "map") drawHubMap();
@@ -9219,6 +10669,7 @@ body::after {
     if (!els.hub.hidden && !els.hubMap.hidden) return { kind: "map", view: mapDisc() };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "cabinet") return { kind: "cabinet" };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "words") return { kind: "words" };
+    if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "dice") return { kind: "dice" };
     if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
     return null;
   }
@@ -9250,6 +10701,8 @@ body::after {
     if (art0.kind === "cabinet" && kind === "mark") { cabinetOut(); return true; }
     if (art0.kind === "mark" && kind === "words") { wordsIn(); return true; }
     if (art0.kind === "words" && kind === "mark") { wordsOut(); return true; }
+    if (art0.kind === "mark" && kind === "dice") { diceIn(); return true; }
+    if (art0.kind === "dice" && kind === "mark") { diceOut(); return true; }
     if (art0.kind === "globe" && kind === "map") {
       // The globe flattens back out into the map.
       els.hubMap.style.visibility = "hidden";
@@ -9267,9 +10720,11 @@ body::after {
   // Put the art back to how it rests (after a morph, or when one is cut short).
   function settleArt() {
     var wordsArrived = els.hubMark.classList.contains("wd-in");
+    var diceArrived = els.hubMark.classList.contains("dc-in");
     els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
-    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out");
+    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out", "dc-in", "dc-out");
     clearTimeout(cabTimer);
+    clearTimeout(dcTimer);
     clearTimeout(wdTimer);
     els.hubMap.style.visibility = "";
     els.menuGlobe.style.visibility = "";
@@ -9277,6 +10732,8 @@ body::after {
     if (SHELVES[place]) setArt(SHELVES[place].art);
     // Wordism.: start the typing loop now, so the first word types around the A that just landed
     if (wordsArrived) els.hubWords.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
+    // Luckism.: the die starts rolling from the five it landed on
+    if (diceArrived || SHELVES[place] && SHELVES[place].art === "dice") els.hubDice.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; a.play(); });
   }
 
   // ---------- transitions ----------
@@ -10137,7 +11594,7 @@ body::after {
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get blackjack() { return ARCADE.blackjack.ctl; }, get craps() { return ARCADE.craps.ctl; }, get roulette() { return ARCADE.roulette.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");
