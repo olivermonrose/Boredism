@@ -385,6 +385,11 @@
     timeBox.appendChild(timeEl);
     timeBox.appendChild(el("div", "tet-stat-label", "Time"));
     bar.appendChild(timeBox);
+    var bestBox = el("div", "tet-stat sud-time");
+    var bestStat = el("div", "tet-stat-value", "–");
+    bestBox.appendChild(bestStat);
+    bestBox.appendChild(el("div", "tet-stat-label", "Best"));
+    bar.appendChild(bestBox);
     var newBtn = el("button", "ghost-btn", "New puzzle");
     newBtn.type = "button";
     bar.appendChild(newBtn);
@@ -442,7 +447,7 @@
     function size() {
       var w = Math.min(container.clientWidth || 600, 540);
       var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 300 : 420);
+      var h = root.innerHeight - (phone ? 300 : 445);
       cell = Math.max(28, Math.floor(Math.min(w, Math.max(h, 270)) / 9));
       var px = cell * 9, dpr = root.devicePixelRatio || 1;
       canvas.style.width = px + "px";
@@ -543,6 +548,7 @@
     function best(m) { return load(bestKey(m || mode), null); }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? clock(b.ms) : "–";
       bestEl.textContent = b ? MODE_NAMES[mode] + " best time " + clock(b.ms) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No " + MODE_NAMES[mode] + " best time yet";
     }
     function markModes() {

@@ -733,16 +733,14 @@ body::after {
 .hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
 .hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
 .hub-mark .cab-logo { stroke-width: 1.1; }
-.hub-mark .cab-screen .cab-refresh { opacity: 0; }
 /* One 4.8 s loop, every change a hard step like an e-paper screen. */
-.hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above, .hub-mark .cab-refresh {
+.hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above {
   transform-box: view-box; animation: 4.8s step-end infinite;
 }
 .hub-mark .cab-t-top { animation-name: cab-t-top; }
 .hub-mark .cab-t-stem { animation-name: cab-t-stem; }
 .hub-mark .cab-row { animation-name: cab-row; }
 .hub-mark .cab-above { animation-name: cab-above; }
-.hub-mark .cab-refresh { animation-name: cab-refresh; }
 @keyframes cab-t-top {
   0% { transform: translateY(0); } 12% { transform: translateY(12px); } 18% { transform: translateY(24px); }
   24% { transform: translateY(36px); } 30% { transform: translateY(48px); } 36% { transform: translateY(60px); }
@@ -760,11 +758,8 @@ body::after {
 @keyframes cab-above {
   0% { transform: translateY(0); } 62% { transform: translateY(12px); } 90%, 100% { transform: translateY(0); }
 }
-@keyframes cab-refresh {
-  0% { opacity: 0; } 87% { opacity: 1; } 92%, 100% { opacity: 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above, .hub-mark .cab-refresh { animation: none; }
+  .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above { animation: none; }
   .hub-mark .cab-t-top, .hub-mark .cab-t-stem { transform: translateY(72px); }
 }
 
@@ -915,6 +910,21 @@ body::after {
   max-width: 150px; min-height: 2.4em; /* room kept, so nothing moves when it pops up */
 }
 #arcadeDesc:empty { display: none; }
+/* "?" beside the game's name: its rules drop down over the game, only when asked for */
+.arcade-title-row { position: relative; display: flex; align-items: center; gap: 14px; }
+.help-btn {
+  width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1.6px solid var(--fg); background: var(--bg); color: var(--fg);
+  font: 700 18px/1 var(--font); cursor: pointer; padding: 0; display: grid; place-items: center;
+}
+.help-btn.on, .help-btn:hover { background: var(--fg); color: var(--bg); }
+.help-btn[hidden] { display: none; }
+.arcade-rules {
+  position: absolute; left: 0; top: calc(100% + 10px); z-index: 30; width: min(440px, calc(100vw - 32px)); box-sizing: border-box;
+  background: var(--bg); border: 1.6px solid var(--fg); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+}
+.arcade-rules[hidden] { display: none; }
+.game-head .arcade-rules p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--fg); }
+@media (max-width: 760px) { .help-btn { width: 30px; height: 30px; font-size: 16px; } }
 /* no how-to-play line under any game's board either (Oliver) */
 #arcade .mine-help { display: none; }
 .tet-overlay {
@@ -962,6 +972,13 @@ body::after {
 .mine-bar { display: flex; align-items: flex-end; gap: 36px; flex-wrap: wrap; justify-content: center; }
 .mine-bar .tet-stat { align-items: flex-start; min-width: 96px; }
 .mine-tools { display: flex; gap: 10px; }
+@media (max-width: 760px) {
+  /* stats and buttons on one line on a phone, now that Best sits there too */
+  .mine-bar:not(.echo-bar):not(.brk-bar):not(.pegs-bar):not(.hs-bar) { gap: 6px 18px; align-items: center; }
+  .mine-bar:not(.echo-bar):not(.brk-bar):not(.pegs-bar):not(.hs-bar) .tet-stat { min-width: 0; align-items: center; }
+  .mine-bar:not(.echo-bar):not(.brk-bar):not(.pegs-bar):not(.hs-bar) .tet-stat-value { font-size: 24px; }
+  .mine-bar .mine-tools .ghost-btn { padding: 8px 12px; font-size: 14px; }
+}
 .mine-flag[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .mine-field { position: relative; outline: 1.6px solid var(--fg); }
 .mine-canvas { display: block; outline: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
@@ -1008,7 +1025,7 @@ body::after {
   /* phones: room for the board and its keys */
   #arcade .game-head { margin-bottom: 14px; }
   #arcade .game-head h1 { font-size: 30px; margin: 6px 0 0; }
-  #arcade .game-head p { display: none; }
+  #arcade .game-head #arcadeDesc { display: none; }
 }
 
 /* ---------- phones: the end screen ----------
@@ -1540,12 +1557,11 @@ body::after {
             <g id="hubScreen" class="cab cab-screen">
               <rect class="cab-dots" x="72" y="56" width="96" height="96"/>
               <!-- a T drops into the gap, the full row blinks and clears,
-                   then the screen refreshes, e-paper style, and it starts again -->
+                   then it starts again (no black refresh flash: Oliver) -->
               <g class="cab-row"><rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/><rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/><rect x="157.5" y="141.5" width="9" height="9"/></g>
               <g class="cab-above"><rect x="73.5" y="129.5" width="9" height="9"/><rect x="85.5" y="129.5" width="9" height="9"/><rect x="145.5" y="129.5" width="9" height="9"/><rect x="157.5" y="129.5" width="9" height="9"/><rect x="73.5" y="117.5" width="9" height="9"/></g>
               <g class="cab-t-top"><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/><rect x="133.5" y="57.5" width="9" height="9"/></g>
               <g class="cab-t-stem"><rect x="121.5" y="69.5" width="9" height="9"/></g>
-              <rect class="cab-refresh" x="72" y="56" width="96" height="96"/>
             </g>
             <!-- Luckism.: the mark's square becomes a die and its circle the
                  centre pip; then the die rolls, face after face (css/style.css) -->
@@ -1715,7 +1731,12 @@ body::after {
     <section id="arcade" class="screen" hidden>
       <div class="game-head">
         <button id="arcadeBack" class="link-btn back-link" type="button">&larr; Gameism.</button>
-        <h1 id="arcadeTitle">Stack</h1>
+        <div class="arcade-title-row">
+          <h1 id="arcadeTitle">Stack</h1>
+          <!-- the rules, only when asked for (Oliver wants no instructions on screen) -->
+          <button id="arcadeHelp" class="help-btn" type="button" aria-expanded="false" aria-controls="arcadeRules" aria-label="How to play">?</button>
+          <div id="arcadeRules" class="arcade-rules" role="region" aria-label="How to play" hidden></div>
+        </div>
         <p id="arcadeDesc"></p>
       </div>
       <div id="tetrismPanel" class="arcade-panel" hidden></div>
@@ -4298,7 +4319,7 @@ body::after {
       stats.appendChild(s);
       return v;
     }
-    var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines");
+    var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines"), bestStat = stat("Best");
     left.appendChild(stats);
     // what a clear was worth pops up under Lines, not over the well (Oliver)
     var callout = el("div", "tet-callout");
@@ -4450,6 +4471,7 @@ body::after {
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? num(b.score) : "0";
       bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
@@ -4460,7 +4482,7 @@ body::after {
       over.hidden = s === "playing";
       pauseBtn.textContent = s === "paused" ? "Resume" : "Pause";
       pauseBtn.disabled = s === "ready" || s === "over";
-      if (s === "ready") { overTitle.textContent = "Stack"; overText.textContent = "Fill rows to clear them. Don't let the blocks reach the top."; playBtn.textContent = "Play"; }
+      if (s === "ready") { overTitle.textContent = "Stack"; overText.textContent = ""; playBtn.textContent = "Play"; }
       if (s === "paused") { overTitle.textContent = "Paused"; overText.textContent = ""; playBtn.textContent = "Resume"; }
     }
     function start() {
@@ -4829,6 +4851,7 @@ body::after {
     }
     var minesEl = stat("Mines left");
     var timeEl = stat("Time");
+    var bestStat = stat("Best");
     var tools = el("div", "mine-tools");
     var flagBtn = el("button", "ghost-btn mine-flag", "Flag");
     flagBtn.type = "button";
@@ -4966,6 +4989,7 @@ body::after {
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? clock(b.ms) : "–";
       bestEl.textContent = b ? "Best time " + clock(b.ms) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best time yet";
     }
 
@@ -5706,6 +5730,7 @@ body::after {
     }
     var scoreEl = stat("Score");
     var streakEl = stat("Streak");
+    var bestStat = stat("Best");
     var newBtn = el("button", "ghost-btn", "New game");
     newBtn.type = "button";
     var tools = el("div", "mine-tools");
@@ -5764,6 +5789,7 @@ body::after {
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? num(b.score) : "0";
       bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
@@ -6306,6 +6332,11 @@ body::after {
     timeBox.appendChild(timeEl);
     timeBox.appendChild(el("div", "tet-stat-label", "Time"));
     bar.appendChild(timeBox);
+    var bestBox = el("div", "tet-stat sud-time");
+    var bestStat = el("div", "tet-stat-value", "–");
+    bestBox.appendChild(bestStat);
+    bestBox.appendChild(el("div", "tet-stat-label", "Best"));
+    bar.appendChild(bestBox);
     var newBtn = el("button", "ghost-btn", "New puzzle");
     newBtn.type = "button";
     bar.appendChild(newBtn);
@@ -6363,7 +6394,7 @@ body::after {
     function size() {
       var w = Math.min(container.clientWidth || 600, 540);
       var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 300 : 420);
+      var h = root.innerHeight - (phone ? 300 : 445);
       cell = Math.max(28, Math.floor(Math.min(w, Math.max(h, 270)) / 9));
       var px = cell * 9, dpr = root.devicePixelRatio || 1;
       canvas.style.width = px + "px";
@@ -6464,6 +6495,7 @@ body::after {
     function best(m) { return load(bestKey(m || mode), null); }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? clock(b.ms) : "–";
       bestEl.textContent = b ? MODE_NAMES[mode] + " best time " + clock(b.ms) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No " + MODE_NAMES[mode] + " best time yet";
     }
     function markModes() {
@@ -9684,6 +9716,7 @@ body::after {
     var timeEl = stat("Time");
     var scoreEl = stat("Points");
     var countEl = stat("Words");
+    var bestStat = stat("Best");
     wrap.appendChild(bar);
 
     var field = el("div", "hs-field");
@@ -9733,6 +9766,7 @@ body::after {
     function best() { return load("best:huntism", null); }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? b.score : 0;
       bestEl.textContent = b ? "Best " + b.score + " points" + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
     function size() {
@@ -10046,7 +10080,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "blackjackPanel", "crapsPanel", "roulettePanel", "hubDie", "hubDice", "hubDiceBox", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "blackjackPanel", "crapsPanel", "roulettePanel", "hubDie", "hubDice", "hubDiceBox", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -10468,6 +10502,99 @@ body::after {
   // Credits for Luckism.: the other games pay a few when a game ends
   function earn(n, why) { if (root.Credits) root.Credits.add(n, why); }
   var GEO_CREDITS = 300;
+  // Each game's rules, shown only when "?" is tapped (Oliver: nothing on screen)
+  var RULES = {
+      "tetrism": [
+          "Fill a row to clear it. Every 7 lines is a new level, and pieces fall faster.",
+          "Left, right and down move the piece. Up turns it.",
+          "Double-tap down, or press Space, to drop it.",
+          "P or Esc pauses."
+      ],
+      "mineism": [
+          "Dig every square that isn't a mine. The first square is always safe.",
+          "A number says how many mines touch that square.",
+          "Right-click, long-press, F, or switch on Flag to mark a mine.",
+          "Click a number whose mines are all flagged to open the squares around it."
+      ],
+      "linkism": [
+          "Join each pair of matching marks with a line.",
+          "Lines can't cross, and every square has to be used.",
+          "Drag back along a line to shorten it."
+      ],
+      "blockism": [
+          "Drag a piece onto the board.",
+          "Fill a row or a column to clear it. Clears close together build a streak.",
+          "The game ends when none of your pieces fit."
+      ],
+      "sudokism": [
+          "Fill every row, column and 3 by 3 box with 1 to 9, once each.",
+          "Pick a square, then a number. Clashes are underlined.",
+          "Notes (N) jot down possibilities. Backspace erases, Z undoes.",
+          "Arrow keys move between squares."
+      ],
+      "echo": [
+          "Watch the lights, then play them back in the same order.",
+          "Each round adds one more light, and it gets faster.",
+          "Tap the triangles or use the arrow keys. You have 3 seconds for each one."
+      ],
+      "bricks": [
+          "Keep the ball in play with the paddle and break every brick.",
+          "Solid bricks take two hits.",
+          "Move with the mouse, a finger anywhere on the board, or the arrow keys.",
+          "Tap, click or Space launches. P pauses."
+      ],
+      "pegs": [
+          "Clear all the solid pegs with ten balls to finish the level.",
+          "Aim with the mouse, a finger or the arrow keys (Shift for fine aim). The dotted line shows the path.",
+          "Click, tap, Shoot or Space shoots.",
+          "The peg with a dot is worth 500. Land in the moving cup for a free ball."
+      ],
+      "guessism": [
+          "Find the five-letter word in six tries.",
+          "Solid: right letter, right square. Ring: in the word, wrong square. Faded: not in the word.",
+          "Tap any square in your row to type there."
+      ],
+      "huntism": [
+          "Find words of 3 letters or more in three minutes.",
+          "Drag through letters that touch, sideways or corner to corner, or type a word and press Enter.",
+          "Each square once per word. Longer words score more."
+      ],
+      "blackjack": [
+          "Get closer to 21 than the dealer without going over. Aces are 1 or 11, faces 10.",
+          "Blackjack pays 3 to 2. The dealer stands on 17.",
+          "Double: one more card for twice the bet. Split: two cards of the same value become two hands.",
+          "Insurance is offered when the dealer shows an ace.",
+          "Keys: H hit, S stand, D double, P split, Enter deals."
+      ],
+      "craps": [
+          "Pass line: the first roll wins on 7 or 11 and loses on 2, 3 or 12. Any other number becomes the point; roll it again before a 7 to win.",
+          "Don't pass is the opposite (12 on the first roll ties).",
+          "Odds go behind a line bet once there's a point and pay true odds.",
+          "Field, Any 7 and Any craps last one roll.",
+          "Pick a chip, tap a bet. Right-click or Undo takes it back. Space rolls."
+      ],
+      "roulette": [
+          "Bet on where the ball stops. One zero.",
+          "A single number pays 35 to 1. A dozen or a column pays 2 to 1. Red, black, odd, even, 1 to 18 and 19 to 36 pay 1 to 1. Zero loses them all.",
+          "Black numbers are solid, red ones outlined.",
+          "Pick a chip, tap the table. Right-click or Undo takes it back. Space spins."
+      ]
+  };
+  function showRules(open) {
+    els.arcadeRules.hidden = !open;
+    els.arcadeHelp.setAttribute("aria-expanded", String(open));
+    els.arcadeHelp.classList.toggle("on", open);
+  }
+  els.arcadeHelp.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var open = els.arcadeRules.hidden;
+    showRules(open);
+    // closed with a click: give Space and the arrows back to the game
+    if (!open && e.detail) els.arcadeHelp.blur();
+  });
+  els.arcadeRules.addEventListener("click", function () { showRules(false); });
+  document.addEventListener("pointerdown", function (e) { if (!els.arcadeRules.hidden && !els.arcadeRules.contains(e.target) && e.target !== els.arcadeHelp) showRules(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !els.arcadeRules.hidden) { showRules(false); els.arcadeHelp.focus({ preventScroll: true }); e.stopImmediatePropagation(); } }, true);
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
@@ -10492,6 +10619,10 @@ body::after {
     place = id;
     els.arcadeTitle.textContent = GAMES[id].name;
     els.arcadeDesc.textContent = ARCADE[id].desc;
+    els.arcadeRules.textContent = "";
+    (RULES[id] || []).forEach(function (line) { var p = document.createElement("p"); p.textContent = line; els.arcadeRules.appendChild(p); });
+    els.arcadeHelp.hidden = !RULES[id];
+    showRules(false);
     els.arcadeBack.textContent = "\u2190 " + nameOf(GAMES[id].parent);
     for (var k in ARCADE) els[ARCADE[k].panel].hidden = k !== id;
     showScreen("arcade");

@@ -176,6 +176,7 @@
     }
     var scoreEl = stat("Score");
     var streakEl = stat("Streak");
+    var bestStat = stat("Best");
     var newBtn = el("button", "ghost-btn", "New game");
     newBtn.type = "button";
     var tools = el("div", "mine-tools");
@@ -234,6 +235,7 @@
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? num(b.score) : "0";
       bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 

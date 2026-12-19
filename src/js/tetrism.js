@@ -336,7 +336,7 @@
       stats.appendChild(s);
       return v;
     }
-    var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines");
+    var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines"), bestStat = stat("Best");
     left.appendChild(stats);
     // what a clear was worth pops up under Lines, not over the well (Oliver)
     var callout = el("div", "tet-callout");
@@ -488,6 +488,7 @@
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? num(b.score) : "0";
       bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
@@ -498,7 +499,7 @@
       over.hidden = s === "playing";
       pauseBtn.textContent = s === "paused" ? "Resume" : "Pause";
       pauseBtn.disabled = s === "ready" || s === "over";
-      if (s === "ready") { overTitle.textContent = "Stack"; overText.textContent = "Fill rows to clear them. Don't let the blocks reach the top."; playBtn.textContent = "Play"; }
+      if (s === "ready") { overTitle.textContent = "Stack"; overText.textContent = ""; playBtn.textContent = "Play"; }
       if (s === "paused") { overTitle.textContent = "Paused"; overText.textContent = ""; playBtn.textContent = "Resume"; }
     }
     function start() {

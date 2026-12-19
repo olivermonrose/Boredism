@@ -1294,6 +1294,7 @@ check(cabMid.art === "cabinet" && cabMid.anims > 0 && cab.art === "cabinet" && c
   await page.evaluate(() => document.getAnimations().forEach((a) => a.play()));
   const logo = await page.evaluate(() => document.querySelectorAll("#hubCab .cab-logo").length);
   check(logo === 4, "the cabinet's marquee carries the whole Boredism mark");
+  check(!(await page.$(".cab-refresh")), "the cabinet loop has no black refresh flash (Oliver)");
 }
 await page.screenshot({ path: SHOTS + "40-gameism.png" });
 
@@ -1302,6 +1303,22 @@ await page.click('#hubList .card[data-to="tetrism"]');
 await sleep(900);
 let tet = await page.evaluate(() => ({ place: window.Boredism.place, arcade: !document.getElementById("arcade").hidden, title: document.getElementById("arcadeTitle").textContent, panel: !document.getElementById("tetrismPanel").hidden, mine: document.getElementById("mineismPanel").hidden, grow: document.getElementById("screenGrow").hidden, status: window.Boredism.tetrism.status }));
 check(tet.place === "tetrism" && tet.arcade && tet.title === "Stack" && tet.panel && tet.mine && tet.grow && tet.status === "ready", "Stack opens ready to play " + JSON.stringify(tet));
+{
+  // the rules sit behind "?" beside the name, and cover the game without moving it
+  const rs = () => page.evaluate(() => { const r = document.getElementById("arcadeRules"), h = document.getElementById("arcadeHelp"), w = document.querySelector("#tetrismPanel .tet-well, #tetrismPanel canvas").getBoundingClientRect();
+    return { open: !r.hidden, exp: h.getAttribute("aria-expanded"), lines: r.querySelectorAll("p").length, text: r.textContent, top: Math.round(w.top), sx: document.documentElement.scrollWidth - innerWidth }; });
+  const r0 = await rs();
+  await page.click("#arcadeHelp"); await sleep(50);
+  const r1 = await rs();
+  await page.keyboard.press("Escape"); await sleep(50);
+  const r2 = await rs();
+  await page.click("#arcadeHelp"); await sleep(50);
+  await page.mouse.click(5, 300); await sleep(50);
+  const r3 = await rs();
+  check(!r0.open && r0.exp === "false" && r1.open && r1.exp === "true" && r1.lines >= 3 && /Fill a row/.test(r1.text) && r1.top === r0.top && r1.sx <= 0 && !r2.open && !r3.open, "? shows Stack's rules over the game; Esc or a tap outside closes them " + JSON.stringify([r0, r1, r2, r3]));
+  const best = await page.evaluate(() => [...document.querySelectorAll("#tetrismPanel .tet-stat-label")].map((e) => e.textContent).join());
+  check(best === "Score,Level,Lines,Best", "Stack shows Best beside Score, Level and Lines " + best);
+}
 await page.keyboard.press("Enter");
 await sleep(50);
 const t0 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine; return { st: window.Boredism.tetrism.status, x: e.cur.x, r: e.cur.r, t: e.cur.t }; });

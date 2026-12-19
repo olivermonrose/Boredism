@@ -67,12 +67,11 @@
             <g id="hubScreen" class="cab cab-screen">
               <rect class="cab-dots" x="72" y="56" width="96" height="96"/>
               <!-- a T drops into the gap, the full row blinks and clears,
-                   then the screen refreshes, e-paper style, and it starts again -->
+                   then it starts again (no black refresh flash: Oliver) -->
               <g class="cab-row"><rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/><rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/><rect x="157.5" y="141.5" width="9" height="9"/></g>
               <g class="cab-above"><rect x="73.5" y="129.5" width="9" height="9"/><rect x="85.5" y="129.5" width="9" height="9"/><rect x="145.5" y="129.5" width="9" height="9"/><rect x="157.5" y="129.5" width="9" height="9"/><rect x="73.5" y="117.5" width="9" height="9"/></g>
               <g class="cab-t-top"><rect x="109.5" y="57.5" width="9" height="9"/><rect x="121.5" y="57.5" width="9" height="9"/><rect x="133.5" y="57.5" width="9" height="9"/></g>
               <g class="cab-t-stem"><rect x="121.5" y="69.5" width="9" height="9"/></g>
-              <rect class="cab-refresh" x="72" y="56" width="96" height="96"/>
             </g>
             <!-- Luckism.: the mark's square becomes a die and its circle the
                  centre pip; then the die rolls, face after face (css/style.css) -->
@@ -242,7 +241,12 @@
     <section id="arcade" class="screen" hidden>
       <div class="game-head">
         <button id="arcadeBack" class="link-btn back-link" type="button">&larr; Gameism.</button>
-        <h1 id="arcadeTitle">Stack</h1>
+        <div class="arcade-title-row">
+          <h1 id="arcadeTitle">Stack</h1>
+          <!-- the rules, only when asked for (Oliver wants no instructions on screen) -->
+          <button id="arcadeHelp" class="help-btn" type="button" aria-expanded="false" aria-controls="arcadeRules" aria-label="How to play">?</button>
+          <div id="arcadeRules" class="arcade-rules" role="region" aria-label="How to play" hidden></div>
+        </div>
         <p id="arcadeDesc"></p>
       </div>
       <div id="tetrismPanel" class="arcade-panel" hidden></div>

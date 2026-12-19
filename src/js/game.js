@@ -110,7 +110,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "blackjackPanel", "crapsPanel", "roulettePanel", "hubDie", "hubDice", "hubDiceBox", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "blackjackPanel", "crapsPanel", "roulettePanel", "hubDie", "hubDice", "hubDiceBox", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -532,6 +532,99 @@
   // Credits for Luckism.: the other games pay a few when a game ends
   function earn(n, why) { if (root.Credits) root.Credits.add(n, why); }
   var GEO_CREDITS = 300;
+  // Each game's rules, shown only when "?" is tapped (Oliver: nothing on screen)
+  var RULES = {
+      "tetrism": [
+          "Fill a row to clear it. Every 7 lines is a new level, and pieces fall faster.",
+          "Left, right and down move the piece. Up turns it.",
+          "Double-tap down, or press Space, to drop it.",
+          "P or Esc pauses."
+      ],
+      "mineism": [
+          "Dig every square that isn't a mine. The first square is always safe.",
+          "A number says how many mines touch that square.",
+          "Right-click, long-press, F, or switch on Flag to mark a mine.",
+          "Click a number whose mines are all flagged to open the squares around it."
+      ],
+      "linkism": [
+          "Join each pair of matching marks with a line.",
+          "Lines can't cross, and every square has to be used.",
+          "Drag back along a line to shorten it."
+      ],
+      "blockism": [
+          "Drag a piece onto the board.",
+          "Fill a row or a column to clear it. Clears close together build a streak.",
+          "The game ends when none of your pieces fit."
+      ],
+      "sudokism": [
+          "Fill every row, column and 3 by 3 box with 1 to 9, once each.",
+          "Pick a square, then a number. Clashes are underlined.",
+          "Notes (N) jot down possibilities. Backspace erases, Z undoes.",
+          "Arrow keys move between squares."
+      ],
+      "echo": [
+          "Watch the lights, then play them back in the same order.",
+          "Each round adds one more light, and it gets faster.",
+          "Tap the triangles or use the arrow keys. You have 3 seconds for each one."
+      ],
+      "bricks": [
+          "Keep the ball in play with the paddle and break every brick.",
+          "Solid bricks take two hits.",
+          "Move with the mouse, a finger anywhere on the board, or the arrow keys.",
+          "Tap, click or Space launches. P pauses."
+      ],
+      "pegs": [
+          "Clear all the solid pegs with ten balls to finish the level.",
+          "Aim with the mouse, a finger or the arrow keys (Shift for fine aim). The dotted line shows the path.",
+          "Click, tap, Shoot or Space shoots.",
+          "The peg with a dot is worth 500. Land in the moving cup for a free ball."
+      ],
+      "guessism": [
+          "Find the five-letter word in six tries.",
+          "Solid: right letter, right square. Ring: in the word, wrong square. Faded: not in the word.",
+          "Tap any square in your row to type there."
+      ],
+      "huntism": [
+          "Find words of 3 letters or more in three minutes.",
+          "Drag through letters that touch, sideways or corner to corner, or type a word and press Enter.",
+          "Each square once per word. Longer words score more."
+      ],
+      "blackjack": [
+          "Get closer to 21 than the dealer without going over. Aces are 1 or 11, faces 10.",
+          "Blackjack pays 3 to 2. The dealer stands on 17.",
+          "Double: one more card for twice the bet. Split: two cards of the same value become two hands.",
+          "Insurance is offered when the dealer shows an ace.",
+          "Keys: H hit, S stand, D double, P split, Enter deals."
+      ],
+      "craps": [
+          "Pass line: the first roll wins on 7 or 11 and loses on 2, 3 or 12. Any other number becomes the point; roll it again before a 7 to win.",
+          "Don't pass is the opposite (12 on the first roll ties).",
+          "Odds go behind a line bet once there's a point and pay true odds.",
+          "Field, Any 7 and Any craps last one roll.",
+          "Pick a chip, tap a bet. Right-click or Undo takes it back. Space rolls."
+      ],
+      "roulette": [
+          "Bet on where the ball stops. One zero.",
+          "A single number pays 35 to 1. A dozen or a column pays 2 to 1. Red, black, odd, even, 1 to 18 and 19 to 36 pay 1 to 1. Zero loses them all.",
+          "Black numbers are solid, red ones outlined.",
+          "Pick a chip, tap the table. Right-click or Undo takes it back. Space spins."
+      ]
+  };
+  function showRules(open) {
+    els.arcadeRules.hidden = !open;
+    els.arcadeHelp.setAttribute("aria-expanded", String(open));
+    els.arcadeHelp.classList.toggle("on", open);
+  }
+  els.arcadeHelp.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var open = els.arcadeRules.hidden;
+    showRules(open);
+    // closed with a click: give Space and the arrows back to the game
+    if (!open && e.detail) els.arcadeHelp.blur();
+  });
+  els.arcadeRules.addEventListener("click", function () { showRules(false); });
+  document.addEventListener("pointerdown", function (e) { if (!els.arcadeRules.hidden && !els.arcadeRules.contains(e.target) && e.target !== els.arcadeHelp) showRules(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !els.arcadeRules.hidden) { showRules(false); els.arcadeHelp.focus({ preventScroll: true }); e.stopImmediatePropagation(); } }, true);
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
@@ -556,6 +649,10 @@
     place = id;
     els.arcadeTitle.textContent = GAMES[id].name;
     els.arcadeDesc.textContent = ARCADE[id].desc;
+    els.arcadeRules.textContent = "";
+    (RULES[id] || []).forEach(function (line) { var p = document.createElement("p"); p.textContent = line; els.arcadeRules.appendChild(p); });
+    els.arcadeHelp.hidden = !RULES[id];
+    showRules(false);
     els.arcadeBack.textContent = "\u2190 " + nameOf(GAMES[id].parent);
     for (var k in ARCADE) els[ARCADE[k].panel].hidden = k !== id;
     showScreen("arcade");

@@ -724,16 +724,14 @@ body::after {
 .hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
 .hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
 .hub-mark .cab-logo { stroke-width: 1.1; }
-.hub-mark .cab-screen .cab-refresh { opacity: 0; }
 /* One 4.8 s loop, every change a hard step like an e-paper screen. */
-.hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above, .hub-mark .cab-refresh {
+.hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above {
   transform-box: view-box; animation: 4.8s step-end infinite;
 }
 .hub-mark .cab-t-top { animation-name: cab-t-top; }
 .hub-mark .cab-t-stem { animation-name: cab-t-stem; }
 .hub-mark .cab-row { animation-name: cab-row; }
 .hub-mark .cab-above { animation-name: cab-above; }
-.hub-mark .cab-refresh { animation-name: cab-refresh; }
 @keyframes cab-t-top {
   0% { transform: translateY(0); } 12% { transform: translateY(12px); } 18% { transform: translateY(24px); }
   24% { transform: translateY(36px); } 30% { transform: translateY(48px); } 36% { transform: translateY(60px); }
@@ -751,11 +749,8 @@ body::after {
 @keyframes cab-above {
   0% { transform: translateY(0); } 62% { transform: translateY(12px); } 90%, 100% { transform: translateY(0); }
 }
-@keyframes cab-refresh {
-  0% { opacity: 0; } 87% { opacity: 1; } 92%, 100% { opacity: 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above, .hub-mark .cab-refresh { animation: none; }
+  .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above { animation: none; }
   .hub-mark .cab-t-top, .hub-mark .cab-t-stem { transform: translateY(72px); }
 }
 
@@ -906,6 +901,21 @@ body::after {
   max-width: 150px; min-height: 2.4em; /* room kept, so nothing moves when it pops up */
 }
 #arcadeDesc:empty { display: none; }
+/* "?" beside the game's name: its rules drop down over the game, only when asked for */
+.arcade-title-row { position: relative; display: flex; align-items: center; gap: 14px; }
+.help-btn {
+  width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1.6px solid var(--fg); background: var(--bg); color: var(--fg);
+  font: 700 18px/1 var(--font); cursor: pointer; padding: 0; display: grid; place-items: center;
+}
+.help-btn.on, .help-btn:hover { background: var(--fg); color: var(--bg); }
+.help-btn[hidden] { display: none; }
+.arcade-rules {
+  position: absolute; left: 0; top: calc(100% + 10px); z-index: 30; width: min(440px, calc(100vw - 32px)); box-sizing: border-box;
+  background: var(--bg); border: 1.6px solid var(--fg); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+}
+.arcade-rules[hidden] { display: none; }
+.game-head .arcade-rules p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--fg); }
+@media (max-width: 760px) { .help-btn { width: 30px; height: 30px; font-size: 16px; } }
 /* no how-to-play line under any game's board either (Oliver) */
 #arcade .mine-help { display: none; }
 .tet-overlay {
@@ -953,6 +963,13 @@ body::after {
 .mine-bar { display: flex; align-items: flex-end; gap: 36px; flex-wrap: wrap; justify-content: center; }
 .mine-bar .tet-stat { align-items: flex-start; min-width: 96px; }
 .mine-tools { display: flex; gap: 10px; }
+@media (max-width: 760px) {
+  /* stats and buttons on one line on a phone, now that Best sits there too */
+  .mine-bar:not(.echo-bar):not(.brk-bar):not(.pegs-bar):not(.hs-bar) { gap: 6px 18px; align-items: center; }
+  .mine-bar:not(.echo-bar):not(.brk-bar):not(.pegs-bar):not(.hs-bar) .tet-stat { min-width: 0; align-items: center; }
+  .mine-bar:not(.echo-bar):not(.brk-bar):not(.pegs-bar):not(.hs-bar) .tet-stat-value { font-size: 24px; }
+  .mine-bar .mine-tools .ghost-btn { padding: 8px 12px; font-size: 14px; }
+}
 .mine-flag[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 .mine-field { position: relative; outline: 1.6px solid var(--fg); }
 .mine-canvas { display: block; outline: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
@@ -999,7 +1016,7 @@ body::after {
   /* phones: room for the board and its keys */
   #arcade .game-head { margin-bottom: 14px; }
   #arcade .game-head h1 { font-size: 30px; margin: 6px 0 0; }
-  #arcade .game-head p { display: none; }
+  #arcade .game-head #arcadeDesc { display: none; }
 }
 
 /* ---------- phones: the end screen ----------

@@ -163,6 +163,7 @@
     var timeEl = stat("Time");
     var scoreEl = stat("Points");
     var countEl = stat("Words");
+    var bestStat = stat("Best");
     wrap.appendChild(bar);
 
     var field = el("div", "hs-field");
@@ -212,6 +213,7 @@
     function best() { return load("best:huntism", null); }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? b.score : 0;
       bestEl.textContent = b ? "Best " + b.score + " points" + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
     function size() {

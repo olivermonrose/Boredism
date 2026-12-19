@@ -169,6 +169,7 @@
     }
     var minesEl = stat("Mines left");
     var timeEl = stat("Time");
+    var bestStat = stat("Best");
     var tools = el("div", "mine-tools");
     var flagBtn = el("button", "ghost-btn mine-flag", "Flag");
     flagBtn.type = "button";
@@ -306,6 +307,7 @@
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
+      bestStat.textContent = b ? clock(b.ms) : "–";
       bestEl.textContent = b ? "Best time " + clock(b.ms) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best time yet";
     }
 
