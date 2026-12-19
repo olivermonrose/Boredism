@@ -1227,8 +1227,9 @@ body::after {
 .rc-input:disabled { opacity: .45; }
 .rc-field { position: relative; width: 100%; display: flex; justify-content: center; }
 .rc-cover[hidden] { display: none; }
-.rc-cover.rc-end { cursor: pointer; }
-.rc-cover .play-btn, .rc-cover p { cursor: auto; }
+/* after a game the closed answer box shows the result, at full strength */
+.rc-input::placeholder { color: var(--fg); opacity: 1; }
+.rc-input:disabled[placeholder]:not([placeholder=""]) { opacity: 1; }
 /* named ones turn solid; after the game, the missed ones show plain */
 .rc-cell.found { background: var(--fg); color: var(--bg); }
 .rc-cell.found .rc-num { color: var(--bg); }
@@ -1254,6 +1255,104 @@ body::after {
   .rc-table .rc-board { gap: 2px; }
   .rc-table .rc-num { display: none; }
   .rc-input { font-size: 20px; }
+}
+
+/* ---------- Logicism.: the mark becomes a picture-logic grid ---------- */
+.hub-mark .px { display: none; }
+.hub-mark[data-art="pix"] .px, .hub-mark.px-in .px, .hub-mark.px-out .px { display: inline; }
+.hub-mark[data-art="pix"] .mk-only { display: none; }
+.hub-mark.px-in .mk-only, .hub-mark.px-out .mk-only { display: inline; }
+.hub-mark[data-art="pix"] #hubSquare { transform: translate(77.4765px, 77.4765px) scale(.65436); stroke-width: 2.445; }
+.hub-mark .px-line { stroke: var(--fg); stroke-width: .6; fill: none; }
+.hub-mark .px-rows rect { fill: var(--fg); stroke: none; }
+.hub-mark .px text { font: 700 9.5px var(--font); fill: var(--fg); stroke: none; dominant-baseline: central; }
+.hub-mark .px-rc { text-anchor: end; letter-spacing: .04em; }
+.hub-mark .px-cc { text-anchor: middle; }
+/* the picture fills in row by row, then clears and starts again (no flash) */
+.hub-mark .px-r { opacity: 0; }
+.hub-mark[data-art="pix"] .px-rows .px-r { animation: 6s step-end infinite; }
+.hub-mark[data-art="pix"] .px-rows .px-r0 { animation-name: px-r0; }
+.hub-mark[data-art="pix"] .px-rows .px-r1 { animation-name: px-r1; }
+.hub-mark[data-art="pix"] .px-rows .px-r2 { animation-name: px-r2; }
+.hub-mark[data-art="pix"] .px-rows .px-r3 { animation-name: px-r3; }
+.hub-mark[data-art="pix"] .px-rows .px-r4 { animation-name: px-r4; }
+.hub-mark[data-art="pix"] .px-rows .px-r5 { animation-name: px-r5; }
+.hub-mark[data-art="pix"] .px-rows .px-r6 { animation-name: px-r6; }
+.hub-mark[data-art="pix"] .px-rows .px-r7 { animation-name: px-r7; }
+.hub-mark[data-art="pix"] .px-rows .px-r8 { animation-name: px-r8; }
+.hub-mark[data-art="pix"] .px-rows .px-r9 { animation-name: px-r9; }
+.hub-mark[data-art="pix"] .px-rows .px-r10 { animation-name: px-r10; }
+.hub-mark[data-art="pix"] .px-rows .px-r11 { animation-name: px-r11; }
+@keyframes px-r0 { 0% { opacity: 0; } 8% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r1 { 0% { opacity: 0; } 14% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r2 { 0% { opacity: 0; } 20% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r3 { 0% { opacity: 0; } 26% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r4 { 0% { opacity: 0; } 32% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r5 { 0% { opacity: 0; } 38% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r6 { 0% { opacity: 0; } 44% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r7 { 0% { opacity: 0; } 50% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r8 { 0% { opacity: 0; } 56% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r9 { 0% { opacity: 0; } 62% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r10 { 0% { opacity: 0; } 68% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r11 { 0% { opacity: 0; } 74% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark[data-art="pix"] .px-rows .px-r { animation: none; opacity: 1; }
+}
+
+/* ---------- Logicism.: Picture, Flip, Merge ---------- */
+.pic, .flip, .merge { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.pic-bar, .flip-bar, .merge-bar { gap: 8px 28px; align-items: center; }
+.pic-bar .tet-stat, .flip-bar .tet-stat, .merge-bar .tet-stat { align-items: center; min-width: 56px; }
+.pic-bar .tet-stat-value, .flip-bar .tet-stat-value, .merge-bar .tet-stat-value { font-size: 28px; font-variant-numeric: tabular-nums; }
+.pic-field, .flip-field, .merge-field { position: relative; }
+/* Picture: numbers above and to the left, the grid ruled every five */
+.pic-board { display: grid; grid-template-columns: var(--clue) repeat(var(--n), var(--cell)); grid-template-rows: var(--clue-h, var(--clue)) repeat(var(--n), var(--cell)); outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pic-board:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+.pic-clue { display: flex; gap: .45em; font-weight: 700; font-size: calc(var(--cell) * .42); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.pic-col { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; gap: 1px; }
+.pic-row { justify-content: flex-end; align-items: center; padding-right: 6px; }
+.pic-clue.done { opacity: .32; }
+.pic-cell { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); cursor: pointer; position: relative; }
+.pic-cell.pic-five { border-right: 1.6px solid var(--fg); }
+.pic-cell.pic-five-r { border-bottom: 1.6px solid var(--fg); }
+.pic-cell.on { background: var(--fg); }
+.pic-cell.x::before, .pic-cell.x::after { content: ""; position: absolute; left: 22%; right: 22%; top: 50%; height: 1.6px; background: var(--fg); transform: rotate(45deg); }
+.pic-cell.x::after { transform: rotate(-45deg); }
+.pic-cell.cur { box-shadow: inset 0 0 0 2px var(--fg); }
+.pic-cell.on.cur { box-shadow: inset 0 0 0 2px var(--bg); }
+.pic-board.pic-won .pic-cell { border-color: transparent; }
+/* the grid's outside edge and the rule every five squares are solid ink */
+.pic-cell[data-c="0"] { border-left: 1.6px solid var(--fg); }
+.pic-cell[data-r="0"] { border-top: 1.6px solid var(--fg); }
+.pic-cell.pic-end { border-right: 1.6px solid var(--fg); }
+.pic-cell.pic-end-r { border-bottom: 1.6px solid var(--fg); }
+.pic-cell { box-sizing: border-box; }
+/* Flip: solid squares are on */
+.flip-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: var(--flip, 360px); aspect-ratio: 1; }
+.flip-cell { border: 1.6px solid var(--fg); background: var(--bg); border-radius: 8px; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.flip-cell.on { background: var(--fg); }
+.flip-cell:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.flip-cell.hit { animation: flip-hit .3s steps(3, end); }
+@keyframes flip-hit { 0% { transform: scale(.9); } 100% { transform: scale(1); } }
+/* Merge: small numbers outlined, bigger ones heavier, 128 and up solid */
+.merge-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 10px; width: var(--merge, 380px); aspect-ratio: 1; padding: 10px; box-sizing: border-box; outline: 1.6px solid var(--fg); border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.merge-grid:focus-visible { outline-width: 3px; }
+.merge-cell { min-width: 0; min-height: 0; border-radius: 8px; border: 1px solid var(--rule); display: grid; place-items: center; font-weight: 700; font-size: calc(var(--merge, 380px) * .085); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.merge-cell.wide { font-size: calc(var(--merge, 380px) * .065); }
+.merge-cell.tlow { border: 1.6px solid var(--fg); }
+.merge-cell.tmid { border: 4px solid var(--fg); }
+.merge-cell.tbig { border: 1.6px solid var(--fg); background: var(--fg); color: var(--bg); }
+.merge-cell.pop { animation: merge-pop .24s steps(2, end); }
+.merge-cell.new { animation: merge-new .24s steps(2, end); }
+@keyframes merge-pop { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes merge-new { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+@media (max-width: 760px) {
+  .pic, .flip, .merge { gap: 10px; }
+  .pic-bar, .flip-bar, .merge-bar { gap: 6px 16px; }
+  .pic-bar .tet-stat-value, .flip-bar .tet-stat-value, .merge-bar .tet-stat-value { font-size: 22px; }
+  .pic-bar .tet-stat, .flip-bar .tet-stat, .merge-bar .tet-stat { min-width: 44px; }
+  .flip-grid { gap: 6px; }
+  .merge-grid { gap: 8px; padding: 8px; }
 }
 
 /* ---------- Echo, Bricks, Pegs ---------- */

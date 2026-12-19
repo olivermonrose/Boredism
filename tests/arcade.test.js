@@ -455,3 +455,61 @@ test("Recallism: 118 elements, each in its own square of the periodic table, Bri
   g.name("iron");
   assert.equal(g.score(), 1);
 });
+
+// ---------------------------------------------------------------- Logicism.
+const Picture = require("../src/js/picture.js");
+const Flip = require("../src/js/flip.js");
+const Merge = require("../src/js/merge.js");
+
+test("Picture: the numbers are the runs of filled squares in each line", () => {
+  assert.deepEqual(Picture.runs([1, 1, 0, 1, 0, 0, 1, 1, 1]), [2, 1, 3]);
+  assert.deepEqual(Picture.runs([0, 0, 0]), []);
+  const c = Picture.cluesOf([[1, 0], [1, 1]]);
+  assert.deepEqual(c, { rows: [[1], [2]], cols: [[2], [1]] });
+  // a line of 5 with a run of 4 must have its middle three filled
+  assert.deepEqual(Picture.solveLine([4], [-1, -1, -1, -1, -1]), [-1, 1, 1, 1, -1]);
+});
+
+test("Picture: every puzzle, at every size, can be solved by logic alone to the one picture", () => {
+  for (const n of [5, 10, 15]) {
+    for (let k = 0; k < 6; k++) {
+      const p = Picture.generate(n, seeded(n * 100 + k));
+      assert.equal(p.grid.length, n);
+      const g = Picture.solve(p.clues);
+      assert.deepEqual(g, p.grid, `size ${n} seed ${k}`);
+      const fill = p.grid.flat().reduce((a, b) => a + b, 0) / (n * n);
+      assert.ok(fill > 0.3 && fill < 0.8, `fill ${fill}`);
+    }
+  }
+});
+
+test("Flip: a tap flips the square and its neighbours; par taps always clear the board", () => {
+  const b = Flip.press(new Array(25).fill(0), 0);
+  assert.deepEqual([0, 1, 5].map((i) => b[i]), [1, 1, 1]);
+  assert.equal(b.reduce((a, v) => a + v, 0), 3);
+  assert.equal(Flip.press(Flip.press(new Array(25).fill(0), 12), 12).reduce((a, v) => a + v, 0), 0);
+  for (let k = 0; k < 8; k++) {
+    const g = Flip.generate(seeded(k + 1));
+    assert.ok(g.par >= 6);
+    assert.equal(Flip.par(g.board.slice()), g.par);
+    assert.ok(g.board.some(Boolean));
+  }
+  // one tap from clear has par 1
+  assert.equal(Flip.par(Flip.press(new Array(25).fill(0), 7)), 1);
+});
+
+test("Merge: equal tiles join once per move, scores add up, and a full locked board ends the game", () => {
+  const g = new Merge.Game(seeded(3), { board: [2, 2, 2, 2, 4, 0, 4, 8, 0, 0, 0, 0, 0, 0, 0, 0], score: 0 });
+  const r = g.move("left");
+  assert.ok(r.moved);
+  assert.deepEqual(g.board.slice(0, 4), [4, 4, 0, 0]);
+  assert.deepEqual(g.board.slice(4, 6), [8, 8]);
+  assert.equal(g.score, 16);
+  assert.equal(g.board.filter(Boolean).length, 5); // 4 tiles left plus one new
+  const stuck = new Merge.Game(seeded(1), { board: [2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 4, 2], score: 0 });
+  assert.equal(stuck.canMove(), false);
+  assert.equal(stuck.move("up").moved, false);
+  const one = new Merge.Game(seeded(2), { board: [2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 4, 0], score: 0 });
+  one.move("right");
+  assert.equal(one.board.filter(Boolean).length, 16);
+});

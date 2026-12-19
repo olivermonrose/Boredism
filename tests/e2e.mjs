@@ -172,7 +172,7 @@ const hubState = () => page.evaluate(() => ({
 }));
 let hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
-check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Gameism.|,Wordism.|,Geographism.|,Recallism.|" && !(await page.$("#homeCredits")) && !(await page.evaluate(() => "Credits" in window)), "home lists Gameism., Wordism., Geographism. and Recallism., with no Luckism. or credits " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Gameism.|,Wordism.|,Geographism.|,Recallism.|,Logicism.|" && !(await page.$("#homeCredits")) && !(await page.evaluate(() => "Credits" in window)), "home lists Gameism., Wordism., Geographism., Recallism. and Logicism., with no Luckism. or credits " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
 const artState = () => page.evaluate(() => {
@@ -1971,8 +1971,8 @@ check(pr1.named.join() === "John Adams,John Quincy Adams,Grover Cleveland,Grover
 await page.keyboard.type("Abraham Lincoln", { delay: 15 });
 check((await page.evaluate(() => window.Boredism.presidents.game.score())) === 5, "a full name works too");
 await page.click("#presidentsPanel .mine-tools .ghost-btn");
-const pr2 = await page.evaluate(() => ({ missed: document.querySelectorAll("#presidentsPanel .rc-cell.missed").length, cover: document.querySelector("#presidentsPanel .rc-cover").textContent, best: localStorage.getItem("boredism:best:recall:presidents"), btn: document.querySelector("#presidentsPanel .mine-tools .ghost-btn").textContent }));
-check(pr2.missed === 42 && /^5 of 47in \d:\d\d\. New best!/.test(pr2.cover) && pr2.best && pr2.btn === "Play again", "giving up shows the 42 missed, the score and a new best " + JSON.stringify(pr2));
+const pr2 = await page.evaluate(() => ({ missed: document.querySelectorAll("#presidentsPanel .rc-cell.missed").length, cover: document.querySelector("#presidentsPanel .rc-input").placeholder, box: !document.querySelector("#presidentsPanel .rc-cover").hidden, best: localStorage.getItem("boredism:best:recall:presidents"), btn: document.querySelector("#presidentsPanel .mine-tools .ghost-btn").textContent }));
+check(pr2.missed === 42 && /^5 of 47 in \d:\d\d\. New best!/.test(pr2.cover) && !pr2.box && pr2.best && pr2.btn === "Play again", "giving up shows the 42 missed with no box over them, and the score and a new best in the answer box " + JSON.stringify(pr2));
 await page.screenshot({ path: SHOTS + "71-presidents.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 check((await hubState()).rows[0] === "Presidents|Best 5/47", "the best shows on Presidents' row");
@@ -1982,8 +1982,8 @@ await page.click("#elementsPanel .play-btn");
 const names = await page.evaluate(() => window.RECALL_SETS.elements.items.map((e) => e.name));
 for (const n of names) await page.evaluate((n) => window.Boredism.elements.type(n), n);
 await sleep(200);
-const el = await page.evaluate(() => ({ found: document.querySelectorAll("#elementsPanel .rc-cell.found").length, cover: document.querySelector("#elementsPanel .rc-cover").textContent, fe: (() => { const c = [...document.querySelectorAll("#elementsPanel .rc-cell")][25]; return [c.style.gridRow, c.style.gridColumn, c.textContent]; })() }));
-check(el.found === 118 && el.cover.startsWith("All 118!") && el.fe.join() === "4,8,26Fe", "naming all 118 fills the table (iron in period 4, group 8) and ends the game " + JSON.stringify(el));
+const el = await page.evaluate(() => ({ found: document.querySelectorAll("#elementsPanel .rc-cell.found").length, cover: document.querySelector("#elementsPanel .rc-input").placeholder, box: !document.querySelector("#elementsPanel .rc-cover").hidden, fe: (() => { const c = [...document.querySelectorAll("#elementsPanel .rc-cell")][25]; return [c.style.gridRow, c.style.gridColumn, c.textContent]; })() }));
+check(el.found === 118 && el.cover.startsWith("All 118!") && !el.box && el.fe.join() === "4,8,26Fe", "naming all 118 fills the table (iron in period 4, group 8) and ends the game " + JSON.stringify(el));
 f = await page.evaluate(() => { const r = document.querySelector("#elementsPanel .rc-board").getBoundingClientRect(); return { bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; });
 check(f.bottom <= 900 && f.sx <= 0, "the periodic table fits the screen " + JSON.stringify(f));
 await page.screenshot({ path: SHOTS + "72-elements.png" });
@@ -1999,6 +1999,111 @@ for (const look of ["paper", "slate"]) {
     await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1300);
     f = await page.evaluate((id) => { const r = document.querySelector(`#${id}Panel .rc-board`).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; }, id);
     check(f.sx <= 0 && f.left >= 0 && f.right <= 390 && f.bottom <= 844, `on a phone (${look === "paper" ? "light" : "dark"}) ${id} fits the screen ` + JSON.stringify(f));
+    await page.click("#arcadeBack"); await sleep(1300);
+  }
+}
+await page.evaluate(() => document.querySelector("#lookSwitch [data-look=paper]").click());
+await page.setViewport({ width: 1366, height: 900 });
+await page.evaluate(() => localStorage.clear());
+}
+
+// ---------------------------------------------------------------- Logicism.
+console.log("Logicism.: Picture, Flip, Merge");
+{
+await page.setViewport({ width: 1280, height: 800 });
+await page.goto("file://" + FILE); await sleep(900);
+await page.click('#hubList .card[data-to="logicism"]');
+await sleep(500);
+let lg = await page.evaluate(() => ({ moving: document.getElementById("hubMark").classList.contains("px-in"), grid: getComputedStyle(document.getElementById("hubPix")).display }));
+check(lg.moving && lg.grid !== "none", "picking Logicism. turns the mark's square into a picture grid " + JSON.stringify(lg));
+await sleep(2400);
+let hs = await hubState();
+lg = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), rows: document.querySelectorAll("#hubPix .px-r").length, sx: document.documentElement.scrollWidth - innerWidth, sy: document.documentElement.scrollHeight - innerHeight }));
+check(hs.h1 === "Logicism." && hs.rows.join() === "Picture|,Flip|,Merge|" && lg.art === "pix" && lg.rows === 12 && lg.sx <= 0 && lg.sy <= 0, "Logicism. lists Picture, Flip and Merge beside the pixel grid " + JSON.stringify({ rows: hs.rows, lg }));
+await page.screenshot({ path: SHOTS + "80-logicism.png" });
+// Picture: solve a 5 x 5
+await page.click('#hubList .card[data-to="picture"]'); await sleep(1400);
+await page.evaluate(() => [...document.querySelectorAll("#picturePanel .link-size")].find((b) => b.textContent.startsWith("5")).click());
+let pc = await page.evaluate(() => ({ cells: document.querySelectorAll("#picturePanel .pic-cell").length, help: !document.getElementById("arcadeHelp").hidden, size: localStorage.getItem("boredism:picture:size") }));
+check(pc.cells === 25 && pc.help && pc.size === "5", "Picture: the 5\u00d75 button makes a 5\u00d75 puzzle " + JSON.stringify(pc));
+// drag a stroke across the first row: every square it crosses gets the same fill
+const r0 = await page.evaluate(() => [...document.querySelectorAll('#picturePanel .pic-cell[data-r="0"]')].map((c) => { const b = c.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }));
+await page.mouse.move(r0[0][0], r0[0][1]); await page.mouse.down(); await page.mouse.move(r0[2][0], r0[2][1], { steps: 6 }); await page.mouse.up();
+pc = await page.evaluate(() => window.Boredism.picture.marks[0].slice(0, 4));
+check(pc.join() === "1,1,1,0", "dragging fills a stretch of squares " + JSON.stringify(pc));
+await page.evaluate(() => { const p = window.Boredism.picture; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) p.set(r, c, 0); });
+await page.click("#picturePanel .mine-tools .ghost-btn"); // Mark on
+await page.mouse.click(r0[4][0], r0[4][1]);
+pc = await page.evaluate(() => ({ v: window.Boredism.picture.marks[0][4], x: document.querySelector('#picturePanel .pic-cell[data-r="0"][data-c="4"]').classList.contains("x") }));
+check(pc.v === 2 && pc.x, "with Mark on, a tap marks a square empty " + JSON.stringify(pc));
+await page.click("#picturePanel .mine-tools .ghost-btn"); // Mark off
+await page.evaluate(() => { const p = window.Boredism.picture; p.puzzle.grid.forEach((row, r) => row.forEach((v, c) => { if (v) p.set(r, c, 1); })); });
+await sleep(700);
+pc = await page.evaluate(() => ({ labels: [...document.querySelectorAll("#picturePanel .tet-stat-label")].map((e) => e.textContent).join(), done: document.querySelectorAll("#picturePanel .pic-clue.done").length, box: !document.querySelector("#picturePanel .mine-note").hidden, best: JSON.parse(localStorage.getItem("boredism:best:picture:5") || "null"), xs: document.querySelectorAll("#picturePanel .pic-cell.x").length }));
+check(pc.labels === "Solved,New best" && pc.done === 10 && !pc.box && pc.best && pc.xs === 0, "filling the picture solves it with no box over it, and saves a best " + JSON.stringify(pc));
+await page.screenshot({ path: SHOTS + "81-picture.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+check(/^Best 5\u00d75 \d:\d\d$/.test((await hubState()).rows[0].split("|")[1]), "Picture's row shows the best at the size played " + JSON.stringify((await hubState()).rows[0]));
+// Flip: solve it in par
+await page.click('#hubList .card[data-to="flip"]'); await sleep(1400);
+const fb = await page.evaluate(() => ({ board: window.Boredism.flip.game.board.slice(), par: window.Boredism.flip.game.par, stats: [...document.querySelectorAll("#flipPanel .tet-stat-value")].map((e) => e.textContent).join() }));
+check(fb.board.some(Boolean) && fb.par >= 6 && fb.stats.startsWith("0," + fb.par + ",0:00"), "Flip: a fresh board with its par " + JSON.stringify(fb.stats));
+// fewest taps: try every set of first-row taps, chase the lights down, keep the shortest
+let bestTaps = null;
+for (let m = 0; m < 32; m++) {
+  const b = fb.board.slice(), taps = [];
+  const tap = (i) => { taps.push(i); const r = Math.floor(i / 5), c = i % 5; for (const [dr, dc] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const rr = r + dr, cc = c + dc; if (rr >= 0 && rr < 5 && cc >= 0 && cc < 5) b[rr * 5 + cc] ^= 1; } };
+  for (let c = 0; c < 5; c++) if (m >> c & 1) tap(c);
+  for (let r = 1; r < 5; r++) for (let c = 0; c < 5; c++) if (b[(r - 1) * 5 + c]) tap(r * 5 + c);
+  if (!b.some(Boolean) && (!bestTaps || taps.length < bestTaps.length)) bestTaps = taps;
+}
+check(bestTaps && bestTaps.length === fb.par, "par is the true fewest taps " + JSON.stringify({ par: fb.par, found: bestTaps && bestTaps.length }));
+for (const i of bestTaps) await page.click(`#flipPanel .flip-cell:nth-child(${i + 1})`);
+await sleep(300);
+let fl = await page.evaluate(() => ({ status: window.Boredism.flip.status, moves: window.Boredism.flip.moves, note: document.querySelector("#flipPanel .mine-note").hidden ? "" : document.querySelector("#flipPanel .mine-note").textContent, best: localStorage.getItem("boredism:best:flip") }));
+check(fl.status === "won" && fl.moves === fb.par && /par/i.test(fl.note) && fl.best, "tapping the par squares clears the board and saves a best " + JSON.stringify(fl));
+await page.click("#flipPanel .mine-note-text");
+check(await page.evaluate(() => document.querySelector("#flipPanel .mine-note").hidden), "the end box goes away when tapped");
+await page.screenshot({ path: SHOTS + "82-flip.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+// Merge
+await page.click('#hubList .card[data-to="merge"]'); await sleep(1400);
+await page.evaluate(() => window.Boredism.merge.load([2, 2, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0));
+await page.focus("#mergePanel .merge-grid");
+await page.keyboard.press("ArrowLeft"); await sleep(300);
+let mg = await page.evaluate(() => ({ row: window.Boredism.merge.game.board.slice(0, 4).join(), tiles: window.Boredism.merge.game.board.filter(Boolean).length, stats: [...document.querySelectorAll("#mergePanel .tet-stat-value")].map((e) => e.textContent).join(), saved: !!localStorage.getItem("boredism:merge:game") }));
+check(mg.row.startsWith("4,8,") && mg.tiles === 3 && mg.stats.startsWith("12,8") && mg.saved, "Merge: the left arrow joins 2+2 and 4+4 and keeps the game " + JSON.stringify(mg));
+// a swipe
+const gr = await page.evaluate(() => { const b = document.querySelector("#mergePanel .merge-grid").getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+await page.evaluate(() => window.Boredism.merge.load([2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0));
+await page.mouse.move(gr[0] - 80, gr[1]); await page.mouse.down(); await page.mouse.move(gr[0] + 80, gr[1], { steps: 5 }); await page.mouse.up(); await sleep(250);
+mg = await page.evaluate(() => window.Boredism.merge.game.board[3]);
+check(mg === 2, "a drag to the right slides the tile right (swipe) " + mg);
+await page.evaluate(() => window.Boredism.merge.load([2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 8, 8], 0));
+await page.keyboard.press("ArrowLeft"); await sleep(300);
+mg = await page.evaluate(() => ({ over: window.Boredism.merge.game.over, note: !document.querySelector("#mergePanel .mine-note").hidden, best: localStorage.getItem("boredism:best:merge") }));
+// the new tile can open a move, so only check the end once the game is over
+if (mg.over) { check(mg.note && mg.best, "when nothing can move, the game ends and the best is saved " + JSON.stringify(mg)); await page.click("#mergePanel .mine-note-text"); check(await page.evaluate(() => document.querySelector("#mergePanel .mine-note").hidden), "Merge's end box goes away when tapped"); }
+else check(true, "Merge kept going (the new tile opened a move)");
+await page.screenshot({ path: SHOTS + "83-merge.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+// back home: the grid turns back into the mark
+await page.click("#hubBack"); await sleep(2600);
+hs = await hubState();
+check(hs.h1 === "Pick Something To Play." && (await page.evaluate(() => getComputedStyle(document.getElementById("hubPix")).display)) === "none", "going back, the grid turns back into the mark " + JSON.stringify(hs.h1));
+// phones, light and dark
+await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+await sleep(400);
+for (const look of ["paper", "slate"]) {
+  await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
+  await sleep(300);
+  if ((await page.evaluate(() => window.Boredism.place)) !== "logicism") { await page.click('#hubList .card[data-to="logicism"]'); await sleep(2600); }
+  for (const [id, sel] of [["picture", ".pic-board"], ["flip", ".flip-grid"], ["merge", ".merge-grid"]]) {
+    await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1300);
+    if (id === "picture") await page.evaluate(() => [...document.querySelectorAll("#picturePanel .link-size")].find((b) => b.textContent.startsWith("15")).click());
+    f = await page.evaluate((id, sel) => { const r = document.querySelector(`#${id}Panel ${sel}`).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; }, id, sel);
+    check(f.sx <= 0 && f.left >= 0 && f.right <= 390 && f.bottom <= 844, `on a phone (${look === "paper" ? "light" : "dark"}) ${id}${id === "picture" ? " at 15\u00d715" : ""} fits the screen ` + JSON.stringify(f));
+    if (id === "picture" && look === "slate") await page.screenshot({ path: SHOTS + "84-picture-phone.png" });
     await page.click("#arcadeBack"); await sleep(1300);
   }
 }

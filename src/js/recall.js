@@ -182,6 +182,7 @@
       giveBtn.textContent = "Give up";
       input.disabled = false;
       input.value = "";
+      input.placeholder = "";
       stats();
       run();
       input.focus({ preventScroll: true });
@@ -226,11 +227,9 @@
       if (isBest) save(BEST, { n: n, ms: Math.round(ms), date: Date.now() });
       showBest();
       stats();
-      coverTitle.textContent = n === set.items.length ? "All " + n + "!" : n + " of " + set.items.length;
-      coverText.textContent = "in " + clock(ms) + "." + (isBest ? " New best!" : b ? " Best: " + b.n + "." : "");
-      startBtn.textContent = "Play again";
-      cover.hidden = false;
-      cover.classList.add("rc-end");
+      // no box over the board at the end, so every answer stays in view: the
+      // result sits in the (now closed) answer box instead
+      input.placeholder = (n === set.items.length ? "All " + n + "!" : n + " of " + set.items.length) + " in " + clock(ms) + "." + (isBest ? " New best!" : b ? " Best: " + b.n + "." : "");
       if (opts.onRecord && isBest) opts.onRecord();
     }
 
@@ -238,8 +237,6 @@
     input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
     startBtn.addEventListener("click", start);
     giveBtn.addEventListener("click", function () { if (status === "playing") end("giveup"); else start(); });
-    // after the game, the board is a review: tap the cover away to read it all
-    cover.addEventListener("click", function (e) { if (status === "over" && e.target === cover) cover.hidden = true; });
     stats();
 
     return {

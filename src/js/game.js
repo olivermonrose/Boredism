@@ -141,7 +141,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -339,15 +339,21 @@
   // To add a genre or a game, add it here (and give a new game an opener).
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism", "recallism"], art: "mark" },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism", "recallism", "logicism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
     // Recallism.: name every one in a list from memory (js/recall.js)
     recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements"], art: "list" },
+    // Logicism.: puzzles worked out by logic (js/picture.js, js/flip.js, js/merge.js)
+    logicism: { name: "Logicism.", title: "Logicism.", parent: "home", items: ["picture", "flip", "merge"], art: "pix" },
   };
   function recallMeta(id) { return function () { var b = load("best:recall:" + id, null); return b ? "Best " + b.n + "/" + root.RECALL_SETS[id].items.length : ""; }; }
   var GAMES = {
+    picture: { name: "Picture", parent: "logicism", meta: function () { var n = load("picture:size", 10), b = load("best:picture:" + n, null); return b ? "Best " + n + "\u00d7" + n + " " + fmt(b.ms).replace(/^0(\d:)/, "$1") : ""; },
+      open: function (from, kbd) { showArcade("picture", { from: from, kbd: kbd }); } },
+    flip: { name: "Flip", parent: "logicism", meta: function () { var b = load("best:flip", null); return b ? "Best " + fmt(b.ms).replace(/^0(\d:)/, "$1") : ""; }, open: function (from, kbd) { showArcade("flip", { from: from, kbd: kbd }); } },
+    merge: { name: "Merge", parent: "logicism", meta: function () { var b = load("best:merge", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; }, open: function (from, kbd) { showArcade("merge", { from: from, kbd: kbd }); } },
     presidents: { name: "Presidents", parent: "recallism", meta: recallMeta("presidents"), open: function (from, kbd) { showArcade("presidents", { from: from, kbd: kbd }); } },
     elements: { name: "Elements", parent: "recallism", meta: recallMeta("elements"), open: function (from, kbd) { showArcade("elements", { from: from, kbd: kbd }); } },
     globeism: { name: "Globe", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
@@ -450,6 +456,11 @@
       growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubScreen);
       art = true;
     }
+    if (board0 && shelf.art === "pix" && !reduceMotion) {
+      // the puzzle shrinks back into the grid
+      growBox(board0, els.hubPixGrid.getBoundingClientRect(), els.hubPix);
+      art = true;
+    }
     if (board0 && shelf.art === "list" && !reduceMotion) {
       // the list shrinks back into the page of names
       growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubRecall);
@@ -544,6 +555,9 @@
     pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
     presidents: { module: "Recall", set: "presidents", panel: "presidentsPanel", desc: "", ctl: null },
     elements: { module: "Recall", set: "elements", panel: "elementsPanel", desc: "", ctl: null },
+    picture: { module: "Picture", panel: "picturePanel", desc: "", ctl: null },
+    flip: { module: "Flip", panel: "flipPanel", desc: "", ctl: null },
+    merge: { module: "Merge", panel: "mergePanel", desc: "", ctl: null },
   };
   // Each game's rules, shown only when "?" is tapped (Oliver: nothing on screen)
   var RULES = {
@@ -597,6 +611,22 @@
           "Solid: right letter, right square. Ring: in the word, wrong square. Faded: not in the word.",
           "Tap any square in your row to type there."
       ],
+      "picture": [
+          "The numbers by each row and above each column are the runs of filled squares in that line, in order, with at least one gap between runs.",
+          "Fill squares to reveal the picture. Every puzzle can be solved by logic alone, no guessing.",
+          "Tap to fill. Right-click, or switch on Mark, to mark a square you know is empty. Drag to do a whole stretch.",
+          "A line whose numbers are done fades. Keys: arrows move, Space fills, X marks."
+      ],
+      "flip": [
+          "Tapping a square flips it and the squares above, below and beside it.",
+          "Clear every solid square. Par is the fewest taps that can do it.",
+          "Tapping the same square twice undoes it, so the order never matters."
+      ],
+      "merge": [
+          "Slide every tile one way with the arrow keys or a swipe.",
+          "Two equal tiles that meet join into one worth both, and a new tile comes up.",
+          "The game ends when nothing can move. Your game is kept if you leave."
+      ],
       "presidents": [
           "Name all 47 presidents before the time runs out. No need to press Enter.",
           "Last names are enough. A name two presidents share (Adams, Harrison, Johnson, Roosevelt, Bush) fills in both.",
@@ -648,7 +678,7 @@
     opts = opts || {};
     var from = snap(opts.from || currentHeading());
     var art0 = artView();
-    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : art0 && art0.kind === "list" ? els.hubSquare.getBoundingClientRect() : null;
+    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : art0 && art0.kind === "list" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "pix" ? els.hubPixGrid.getBoundingClientRect() : null;
     stopMorph();
     leaveGame();
     place = id;
@@ -842,6 +872,48 @@
     rcTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
   }
 
+  // Logicism.: the mark's square shrinks into a picture-logic grid as the
+  // triangle and circle step away; the grid lines and numbers come up, and
+  // the triangle and circle come back filled in, square by square, row by row.
+  var PX_SQUARE = "translate(77.4765px, 77.4765px) scale(0.65436)"; // over the 12 x 12 grid
+  var PX_STROKE = 2.445;
+  var pxTimer = 0;
+  function pixParts() {
+    return {
+      away: els.hubMark.querySelectorAll(".mk-only"),
+      grid: [els.hubPixGrid],
+      clues: els.hubMark.querySelectorAll("#hubPix .px-clues"),
+      rows: els.hubMark.querySelectorAll("#hubPix .px-rows"),
+    };
+  }
+  function pixIn() {
+    var p = pixParts();
+    els.hubMark.classList.add("px-in");
+    fadeAll(p.away, 1, 0, DEVELOP_MS);
+    fadeAll(p.grid, 0, 0, CAB_MS);
+    fadeAll(p.clues, 0, 0, CAB_MS);
+    fadeAll(p.rows, 0, 0, CAB_MS + 300);
+    els.hubSquare.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: PX_SQUARE, strokeWidth: PX_STROKE }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.grid, 0, 1, DEVELOP_MS, CAB_MS);
+    fadeAll(p.clues, 0, 1, DEVELOP_MS, CAB_MS + 140);
+    clearTimeout(pxTimer);
+    pxTimer = setTimeout(settleArt, CAB_MS + 140 + DEVELOP_MS + 40);
+  }
+  function pixOut() {
+    var p = pixParts();
+    els.hubMark.classList.add("px-out");
+    fadeAll(p.rows, 1, 0, DEVELOP_MS);
+    fadeAll(p.clues, 1, 0, DEVELOP_MS);
+    fadeAll(p.grid, 1, 0, DEVELOP_MS, 120);
+    fadeAll(p.away, 0, 0, 300);
+    els.hubSquare.animate([{ transform: PX_SQUARE, strokeWidth: PX_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.away, 0, 1, DEVELOP_MS + 60, 300 + CAB_MS - DEVELOP_MS);
+    clearTimeout(pxTimer);
+    pxTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
+  }
+
   // ---------- the art beside the lists: the mark, the map, the globe ----------
   var worldMap = null;
   var mapCanvas = els.hubMap.querySelector("canvas");
@@ -860,8 +932,8 @@
   }
 
   function setArt(kind) {
-    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words" && kind !== "list"); // an <svg>: no .hidden property
-    if (kind === "cabinet" || kind === "words" || kind === "list") els.hubMark.setAttribute("data-art", kind);
+    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words" && kind !== "list" && kind !== "pix"); // an <svg>: no .hidden property
+    if (kind === "cabinet" || kind === "words" || kind === "list" || kind === "pix") els.hubMark.setAttribute("data-art", kind);
     else els.hubMark.removeAttribute("data-art");
     els.hubMap.hidden = kind !== "map";
     if (kind === "map") drawHubMap();
@@ -923,6 +995,7 @@
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "cabinet") return { kind: "cabinet" };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "words") return { kind: "words" };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "list") return { kind: "list" };
+    if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "pix") return { kind: "pix" };
     if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
     return null;
   }
@@ -956,6 +1029,8 @@
     if (art0.kind === "words" && kind === "mark") { wordsOut(); return true; }
     if (art0.kind === "mark" && kind === "list") { recallIn(); return true; }
     if (art0.kind === "list" && kind === "mark") { recallOut(); return true; }
+    if (art0.kind === "mark" && kind === "pix") { pixIn(); return true; }
+    if (art0.kind === "pix" && kind === "mark") { pixOut(); return true; }
     if (art0.kind === "globe" && kind === "map") {
       // The globe flattens back out into the map.
       els.hubMap.style.visibility = "hidden";
@@ -974,10 +1049,11 @@
   function settleArt() {
     var wordsArrived = els.hubMark.classList.contains("wd-in");
     els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
-    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out", "rc-in", "rc-out");
+    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out", "rc-in", "rc-out", "px-in", "px-out");
     clearTimeout(cabTimer);
     clearTimeout(wdTimer);
     clearTimeout(rcTimer);
+    clearTimeout(pxTimer);
     cancelAnimationFrame(rcFrame);
     Object.keys(RC_LIST).forEach(function (id) { els[id].setAttribute("d", rcPath(RC_LIST[id])); });
     els.hubMap.style.visibility = "";
@@ -986,6 +1062,8 @@
     if (SHELVES[place]) setArt(SHELVES[place].art);
     // Wordism.: start the typing loop now, so the first word types around the A that just landed
     if (wordsArrived) els.hubWords.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
+    // Logicism.: the picture starts filling in from the top row
+    if (SHELVES[place] && SHELVES[place].art === "pix") els.hubPix.querySelectorAll(".px-r").forEach(function (g) { g.getAnimations().forEach(function (a) { a.currentTime = 0; a.play(); }); });
     // Recallism.: the names start filling in from the top
     if (SHELVES[place] && SHELVES[place].art === "list") els.hubRecall.querySelectorAll(".rc-names text").forEach(function (t) { t.getAnimations().forEach(function (a) { a.currentTime = 0; a.play(); }); });
   }
@@ -1889,7 +1967,7 @@
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get elements() { return ARCADE.elements.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

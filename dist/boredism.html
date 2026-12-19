@@ -1236,8 +1236,9 @@ body::after {
 .rc-input:disabled { opacity: .45; }
 .rc-field { position: relative; width: 100%; display: flex; justify-content: center; }
 .rc-cover[hidden] { display: none; }
-.rc-cover.rc-end { cursor: pointer; }
-.rc-cover .play-btn, .rc-cover p { cursor: auto; }
+/* after a game the closed answer box shows the result, at full strength */
+.rc-input::placeholder { color: var(--fg); opacity: 1; }
+.rc-input:disabled[placeholder]:not([placeholder=""]) { opacity: 1; }
 /* named ones turn solid; after the game, the missed ones show plain */
 .rc-cell.found { background: var(--fg); color: var(--bg); }
 .rc-cell.found .rc-num { color: var(--bg); }
@@ -1263,6 +1264,104 @@ body::after {
   .rc-table .rc-board { gap: 2px; }
   .rc-table .rc-num { display: none; }
   .rc-input { font-size: 20px; }
+}
+
+/* ---------- Logicism.: the mark becomes a picture-logic grid ---------- */
+.hub-mark .px { display: none; }
+.hub-mark[data-art="pix"] .px, .hub-mark.px-in .px, .hub-mark.px-out .px { display: inline; }
+.hub-mark[data-art="pix"] .mk-only { display: none; }
+.hub-mark.px-in .mk-only, .hub-mark.px-out .mk-only { display: inline; }
+.hub-mark[data-art="pix"] #hubSquare { transform: translate(77.4765px, 77.4765px) scale(.65436); stroke-width: 2.445; }
+.hub-mark .px-line { stroke: var(--fg); stroke-width: .6; fill: none; }
+.hub-mark .px-rows rect { fill: var(--fg); stroke: none; }
+.hub-mark .px text { font: 700 9.5px var(--font); fill: var(--fg); stroke: none; dominant-baseline: central; }
+.hub-mark .px-rc { text-anchor: end; letter-spacing: .04em; }
+.hub-mark .px-cc { text-anchor: middle; }
+/* the picture fills in row by row, then clears and starts again (no flash) */
+.hub-mark .px-r { opacity: 0; }
+.hub-mark[data-art="pix"] .px-rows .px-r { animation: 6s step-end infinite; }
+.hub-mark[data-art="pix"] .px-rows .px-r0 { animation-name: px-r0; }
+.hub-mark[data-art="pix"] .px-rows .px-r1 { animation-name: px-r1; }
+.hub-mark[data-art="pix"] .px-rows .px-r2 { animation-name: px-r2; }
+.hub-mark[data-art="pix"] .px-rows .px-r3 { animation-name: px-r3; }
+.hub-mark[data-art="pix"] .px-rows .px-r4 { animation-name: px-r4; }
+.hub-mark[data-art="pix"] .px-rows .px-r5 { animation-name: px-r5; }
+.hub-mark[data-art="pix"] .px-rows .px-r6 { animation-name: px-r6; }
+.hub-mark[data-art="pix"] .px-rows .px-r7 { animation-name: px-r7; }
+.hub-mark[data-art="pix"] .px-rows .px-r8 { animation-name: px-r8; }
+.hub-mark[data-art="pix"] .px-rows .px-r9 { animation-name: px-r9; }
+.hub-mark[data-art="pix"] .px-rows .px-r10 { animation-name: px-r10; }
+.hub-mark[data-art="pix"] .px-rows .px-r11 { animation-name: px-r11; }
+@keyframes px-r0 { 0% { opacity: 0; } 8% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r1 { 0% { opacity: 0; } 14% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r2 { 0% { opacity: 0; } 20% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r3 { 0% { opacity: 0; } 26% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r4 { 0% { opacity: 0; } 32% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r5 { 0% { opacity: 0; } 38% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r6 { 0% { opacity: 0; } 44% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r7 { 0% { opacity: 0; } 50% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r8 { 0% { opacity: 0; } 56% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r9 { 0% { opacity: 0; } 62% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r10 { 0% { opacity: 0; } 68% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@keyframes px-r11 { 0% { opacity: 0; } 74% { opacity: 1; } 92%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark[data-art="pix"] .px-rows .px-r { animation: none; opacity: 1; }
+}
+
+/* ---------- Logicism.: Picture, Flip, Merge ---------- */
+.pic, .flip, .merge { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.pic-bar, .flip-bar, .merge-bar { gap: 8px 28px; align-items: center; }
+.pic-bar .tet-stat, .flip-bar .tet-stat, .merge-bar .tet-stat { align-items: center; min-width: 56px; }
+.pic-bar .tet-stat-value, .flip-bar .tet-stat-value, .merge-bar .tet-stat-value { font-size: 28px; font-variant-numeric: tabular-nums; }
+.pic-field, .flip-field, .merge-field { position: relative; }
+/* Picture: numbers above and to the left, the grid ruled every five */
+.pic-board { display: grid; grid-template-columns: var(--clue) repeat(var(--n), var(--cell)); grid-template-rows: var(--clue-h, var(--clue)) repeat(var(--n), var(--cell)); outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+.pic-board:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+.pic-clue { display: flex; gap: .45em; font-weight: 700; font-size: calc(var(--cell) * .42); font-variant-numeric: tabular-nums; line-height: 1.15; }
+.pic-col { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; gap: 1px; }
+.pic-row { justify-content: flex-end; align-items: center; padding-right: 6px; }
+.pic-clue.done { opacity: .32; }
+.pic-cell { border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); cursor: pointer; position: relative; }
+.pic-cell.pic-five { border-right: 1.6px solid var(--fg); }
+.pic-cell.pic-five-r { border-bottom: 1.6px solid var(--fg); }
+.pic-cell.on { background: var(--fg); }
+.pic-cell.x::before, .pic-cell.x::after { content: ""; position: absolute; left: 22%; right: 22%; top: 50%; height: 1.6px; background: var(--fg); transform: rotate(45deg); }
+.pic-cell.x::after { transform: rotate(-45deg); }
+.pic-cell.cur { box-shadow: inset 0 0 0 2px var(--fg); }
+.pic-cell.on.cur { box-shadow: inset 0 0 0 2px var(--bg); }
+.pic-board.pic-won .pic-cell { border-color: transparent; }
+/* the grid's outside edge and the rule every five squares are solid ink */
+.pic-cell[data-c="0"] { border-left: 1.6px solid var(--fg); }
+.pic-cell[data-r="0"] { border-top: 1.6px solid var(--fg); }
+.pic-cell.pic-end { border-right: 1.6px solid var(--fg); }
+.pic-cell.pic-end-r { border-bottom: 1.6px solid var(--fg); }
+.pic-cell { box-sizing: border-box; }
+/* Flip: solid squares are on */
+.flip-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: var(--flip, 360px); aspect-ratio: 1; }
+.flip-cell { border: 1.6px solid var(--fg); background: var(--bg); border-radius: 8px; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.flip-cell.on { background: var(--fg); }
+.flip-cell:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+.flip-cell.hit { animation: flip-hit .3s steps(3, end); }
+@keyframes flip-hit { 0% { transform: scale(.9); } 100% { transform: scale(1); } }
+/* Merge: small numbers outlined, bigger ones heavier, 128 and up solid */
+.merge-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 10px; width: var(--merge, 380px); aspect-ratio: 1; padding: 10px; box-sizing: border-box; outline: 1.6px solid var(--fg); border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.merge-grid:focus-visible { outline-width: 3px; }
+.merge-cell { min-width: 0; min-height: 0; border-radius: 8px; border: 1px solid var(--rule); display: grid; place-items: center; font-weight: 700; font-size: calc(var(--merge, 380px) * .085); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.merge-cell.wide { font-size: calc(var(--merge, 380px) * .065); }
+.merge-cell.tlow { border: 1.6px solid var(--fg); }
+.merge-cell.tmid { border: 4px solid var(--fg); }
+.merge-cell.tbig { border: 1.6px solid var(--fg); background: var(--fg); color: var(--bg); }
+.merge-cell.pop { animation: merge-pop .24s steps(2, end); }
+.merge-cell.new { animation: merge-new .24s steps(2, end); }
+@keyframes merge-pop { 0% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes merge-new { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+@media (max-width: 760px) {
+  .pic, .flip, .merge { gap: 10px; }
+  .pic-bar, .flip-bar, .merge-bar { gap: 6px 16px; }
+  .pic-bar .tet-stat-value, .flip-bar .tet-stat-value, .merge-bar .tet-stat-value { font-size: 22px; }
+  .pic-bar .tet-stat, .flip-bar .tet-stat, .merge-bar .tet-stat { min-width: 44px; }
+  .flip-grid { gap: 6px; }
+  .merge-grid { gap: 8px; padding: 8px; }
 }
 
 /* ---------- Echo, Bricks, Pegs ---------- */
@@ -1396,6 +1495,13 @@ body::after {
               <g class="rc-rules"><path class="rc-line" d="M24 72H216"/><path class="rc-line" d="M24 104H216"/><path class="rc-line" d="M24 168H216"/><path class="rc-line" d="M24 200H216"/></g>
               <g class="rc-nums"><text x="48" y="56">1</text><text x="48" y="88">2</text><text x="48" y="120">3</text><text x="48" y="152">4</text><text x="48" y="184">5</text><text x="48" y="216">6</text></g>
               <g class="rc-names"><text class="rc-n1" x="72" y="56">Washington</text><text class="rc-n2" x="72" y="88">Adams</text><text class="rc-n3" x="72" y="120">Jefferson</text><text class="rc-n4" x="72" y="152">Madison</text><text class="rc-n5" x="72" y="184">Monroe</text><text class="rc-n6" x="72" y="216">Adams</text></g>
+            </g>
+            <!-- Logicism.: the mark's square becomes a picture-logic grid with its
+                 numbers, and the triangle and circle come back as filled squares -->
+            <g id="hubPix" class="px">
+              <g id="hubPixGrid"><path class="px-line" d="M91 78V234"/><path class="px-line" d="M104 78V234"/><path class="px-line" d="M117 78V234"/><path class="px-line" d="M130 78V234"/><path class="px-line" d="M143 78V234"/><path class="px-line" d="M156 78V234"/><path class="px-line" d="M169 78V234"/><path class="px-line" d="M182 78V234"/><path class="px-line" d="M195 78V234"/><path class="px-line" d="M208 78V234"/><path class="px-line" d="M221 78V234"/><path class="px-line" d="M78 91H234"/><path class="px-line" d="M78 104H234"/><path class="px-line" d="M78 117H234"/><path class="px-line" d="M78 130H234"/><path class="px-line" d="M78 143H234"/><path class="px-line" d="M78 156H234"/><path class="px-line" d="M78 169H234"/><path class="px-line" d="M78 182H234"/><path class="px-line" d="M78 195H234"/><path class="px-line" d="M78 208H234"/><path class="px-line" d="M78 221H234"/></g>
+              <g class="px-clues"><text class="px-rc" x="72" y="84.5">2</text><text class="px-rc" x="72" y="97.5">2</text><text class="px-rc" x="72" y="110.5">4</text><text class="px-rc" x="72" y="123.5">1 1</text><text class="px-rc" x="72" y="136.5">6</text><text class="px-rc" x="72" y="149.5">2 2</text><text class="px-rc" x="72" y="162.5">2 2</text><text class="px-rc" x="72" y="175.5">1 1</text><text class="px-rc" x="72" y="188.5">2 2</text><text class="px-rc" x="72" y="201.5">2 2</text><text class="px-rc" x="72" y="214.5">4 4</text><text class="px-rc" x="72" y="227.5">12</text><text class="px-cc" x="84.5" y="70">2</text><text class="px-cc" x="97.5" y="70">4</text><text class="px-cc" x="110.5" y="70">6</text><text class="px-cc" x="123.5" y="70">2</text><text class="px-cc" x="123.5" y="59">3</text><text class="px-cc" x="136.5" y="70">1</text><text class="px-cc" x="136.5" y="59">4</text><text class="px-cc" x="149.5" y="70">1</text><text class="px-cc" x="149.5" y="59">1</text><text class="px-cc" x="149.5" y="48">3</text><text class="px-cc" x="162.5" y="70">1</text><text class="px-cc" x="162.5" y="59">1</text><text class="px-cc" x="162.5" y="48">3</text><text class="px-cc" x="175.5" y="70">1</text><text class="px-cc" x="175.5" y="59">4</text><text class="px-cc" x="188.5" y="70">2</text><text class="px-cc" x="188.5" y="59">3</text><text class="px-cc" x="201.5" y="70">6</text><text class="px-cc" x="214.5" y="70">4</text><text class="px-cc" x="227.5" y="70">2</text></g>
+              <g class="px-rows"><g class="px-r px-r0"><rect x="144" y="79" width="11" height="11"/><rect x="157" y="79" width="11" height="11"/></g><g class="px-r px-r1"><rect x="144" y="92" width="11" height="11"/><rect x="157" y="92" width="11" height="11"/></g><g class="px-r px-r2"><rect x="131" y="105" width="11" height="11"/><rect x="144" y="105" width="11" height="11"/><rect x="157" y="105" width="11" height="11"/><rect x="170" y="105" width="11" height="11"/></g><g class="px-r px-r3"><rect x="131" y="118" width="11" height="11"/><rect x="170" y="118" width="11" height="11"/></g><g class="px-r px-r4"><rect x="118" y="131" width="11" height="11"/><rect x="131" y="131" width="11" height="11"/><rect x="144" y="131" width="11" height="11"/><rect x="157" y="131" width="11" height="11"/><rect x="170" y="131" width="11" height="11"/><rect x="183" y="131" width="11" height="11"/></g><g class="px-r px-r5"><rect x="118" y="144" width="11" height="11"/><rect x="131" y="144" width="11" height="11"/><rect x="170" y="144" width="11" height="11"/><rect x="183" y="144" width="11" height="11"/></g><g class="px-r px-r6"><rect x="105" y="157" width="11" height="11"/><rect x="118" y="157" width="11" height="11"/><rect x="183" y="157" width="11" height="11"/><rect x="196" y="157" width="11" height="11"/></g><g class="px-r px-r7"><rect x="105" y="170" width="11" height="11"/><rect x="196" y="170" width="11" height="11"/></g><g class="px-r px-r8"><rect x="92" y="183" width="11" height="11"/><rect x="105" y="183" width="11" height="11"/><rect x="196" y="183" width="11" height="11"/><rect x="209" y="183" width="11" height="11"/></g><g class="px-r px-r9"><rect x="92" y="196" width="11" height="11"/><rect x="105" y="196" width="11" height="11"/><rect x="196" y="196" width="11" height="11"/><rect x="209" y="196" width="11" height="11"/></g><g class="px-r px-r10"><rect x="79" y="209" width="11" height="11"/><rect x="92" y="209" width="11" height="11"/><rect x="105" y="209" width="11" height="11"/><rect x="118" y="209" width="11" height="11"/><rect x="183" y="209" width="11" height="11"/><rect x="196" y="209" width="11" height="11"/><rect x="209" y="209" width="11" height="11"/><rect x="222" y="209" width="11" height="11"/></g><g class="px-r px-r11"><rect x="79" y="222" width="11" height="11"/><rect x="92" y="222" width="11" height="11"/><rect x="105" y="222" width="11" height="11"/><rect x="118" y="222" width="11" height="11"/><rect x="131" y="222" width="11" height="11"/><rect x="144" y="222" width="11" height="11"/><rect x="157" y="222" width="11" height="11"/><rect x="170" y="222" width="11" height="11"/><rect x="183" y="222" width="11" height="11"/><rect x="196" y="222" width="11" height="11"/><rect x="209" y="222" width="11" height="11"/><rect x="222" y="222" width="11" height="11"/></g></g>
             </g>
             <g id="hubCab" class="cab">
               <path class="cab-line" pathLength="1" d="M48 4H192V166L204 196V236H36V196L48 166Z" stroke-linejoin="round"/>
@@ -1579,6 +1685,9 @@ body::after {
       <div id="huntismPanel" class="arcade-panel" hidden></div>
       <div id="presidentsPanel" class="arcade-panel" hidden></div>
       <div id="elementsPanel" class="arcade-panel" hidden></div>
+      <div id="picturePanel" class="arcade-panel" hidden></div>
+      <div id="flipPanel" class="arcade-panel" hidden></div>
+      <div id="mergePanel" class="arcade-panel" hidden></div>
     </section>
   </main>
 
@@ -8945,6 +9054,7 @@ body::after {
       giveBtn.textContent = "Give up";
       input.disabled = false;
       input.value = "";
+      input.placeholder = "";
       stats();
       run();
       input.focus({ preventScroll: true });
@@ -8989,11 +9099,9 @@ body::after {
       if (isBest) save(BEST, { n: n, ms: Math.round(ms), date: Date.now() });
       showBest();
       stats();
-      coverTitle.textContent = n === set.items.length ? "All " + n + "!" : n + " of " + set.items.length;
-      coverText.textContent = "in " + clock(ms) + "." + (isBest ? " New best!" : b ? " Best: " + b.n + "." : "");
-      startBtn.textContent = "Play again";
-      cover.hidden = false;
-      cover.classList.add("rc-end");
+      // no box over the board at the end, so every answer stays in view: the
+      // result sits in the (now closed) answer box instead
+      input.placeholder = (n === set.items.length ? "All " + n + "!" : n + " of " + set.items.length) + " in " + clock(ms) + "." + (isBest ? " New best!" : b ? " Best: " + b.n + "." : "");
       if (opts.onRecord && isBest) opts.onRecord();
     }
 
@@ -9001,8 +9109,6 @@ body::after {
     input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
     startBtn.addEventListener("click", start);
     giveBtn.addEventListener("click", function () { if (status === "playing") end("giveup"); else start(); });
-    // after the game, the board is a review: tap the cover away to read it all
-    cover.addEventListener("click", function (e) { if (status === "over" && e.target === cover) cover.hidden = true; });
     stats();
 
     return {
@@ -9030,6 +9136,901 @@ body::after {
   var api = { Game: Game, mount: mount };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Recall = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/*
+ * Picture (Logicism.): picture logic. The numbers beside each row and above
+ * each column are the runs of filled squares in that line, in order. Fill
+ * the squares to reveal a black and white picture. Every puzzle is random
+ * (blobs smoothed out of noise) and has one answer you can reach by logic
+ * alone, line by line: the generator only keeps grids its line solver can
+ * finish, so no guessing is ever needed.
+ * Records: "best:picture:<size>" { ms, date }.
+ */
+(function (root) {
+  "use strict";
+  var SIZES = [5, 10, 15];
+
+  // ---------------------------------------------------------------- rules
+  function runs(line) {
+    var out = [], n = 0;
+    for (var i = 0; i < line.length; i++) {
+      if (line[i] === 1) n++;
+      else if (n) { out.push(n); n = 0; }
+    }
+    if (n) out.push(n);
+    return out;
+  }
+  function cluesOf(grid) {
+    var N = grid.length, rows = [], cols = [];
+    for (var r = 0; r < N; r++) rows.push(runs(grid[r]));
+    for (var c = 0; c < N; c++) cols.push(runs(grid.map(function (row) { return row[c]; })));
+    return { rows: rows, cols: cols };
+  }
+
+  // One line: given clues and what's known (1 filled, 0 empty, -1 unknown),
+  // the squares every possible placement agrees on. null if none fits.
+  function solveLine(clue, known) {
+    var L = known.length, K = clue.length;
+    var canFill = new Array(L).fill(false), canEmpty = new Array(L).fill(false);
+    // memo[i][k]: can clues k.. be placed in squares i.. ?
+    var memo = {};
+    function fits(i, k) {
+      var key = i * 64 + k;
+      if (key in memo) return memo[key];
+      var ok = false;
+      if (k === K) {
+        ok = true;
+        for (var j = i; j < L; j++) if (known[j] === 1) { ok = false; break; }
+      } else {
+        // leave square i empty
+        if (i < L && known[i] !== 1 && fits(i + 1, k)) ok = true;
+        // or start run k at i
+        var len = clue[k];
+        if (!ok && i + len <= L) {
+          var good = true;
+          for (var a = i; a < i + len; a++) if (known[a] === 0) { good = false; break; }
+          if (good && i + len < L && known[i + len] === 1) good = false;
+          if (good && fits(Math.min(L, i + len + 1), k + 1)) ok = true;
+          if (good && i + len === L && k + 1 === K) ok = true;
+        }
+      }
+      memo[key] = ok;
+      return ok;
+    }
+    // walk every placement once, marking what each square can be
+    var seen = {};
+    function mark(i, k) {
+      var key = i * 64 + k;
+      if (seen[key]) return;
+      seen[key] = true;
+      if (k === K) { for (var j = i; j < L; j++) canEmpty[j] = true; return; }
+      if (i < L && known[i] !== 1 && fits(i + 1, k)) { canEmpty[i] = true; mark(i + 1, k); }
+      var len = clue[k];
+      if (i + len <= L) {
+        var good = true;
+        for (var a = i; a < i + len; a++) if (known[a] === 0) { good = false; break; }
+        if (good && i + len < L && known[i + len] === 1) good = false;
+        var rest = i + len === L ? k + 1 === K : fits(i + len + 1, k + 1);
+        if (good && rest) {
+          for (a = i; a < i + len; a++) canFill[a] = true;
+          if (i + len < L) { canEmpty[i + len] = true; mark(i + len + 1, k + 1); }
+        }
+      }
+    }
+    if (!fits(0, 0)) return null;
+    mark(0, 0);
+    var out = [];
+    for (var j = 0; j < L; j++) out.push(canFill[j] && !canEmpty[j] ? 1 : canEmpty[j] && !canFill[j] ? 0 : -1);
+    return out;
+  }
+  // Line by line until nothing changes. Returns the grid (with -1 where
+  // logic alone couldn't decide), or null on a contradiction.
+  function solve(clues) {
+    var N = clues.rows.length, g = [];
+    for (var r = 0; r < N; r++) g.push(new Array(N).fill(-1));
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (r = 0; r < N; r++) {
+        var res = solveLine(clues.rows[r], g[r]);
+        if (!res) return null;
+        for (var c = 0; c < N; c++) if (res[c] !== -1 && g[r][c] === -1) { g[r][c] = res[c]; changed = true; }
+      }
+      for (c = 0; c < N; c++) {
+        var col = g.map(function (row) { return row[c]; });
+        res = solveLine(clues.cols[c], col);
+        if (!res) return null;
+        for (r = 0; r < N; r++) if (res[r] !== -1 && g[r][c] === -1) { g[r][c] = res[r]; changed = true; }
+      }
+    }
+    return g;
+  }
+  function solved(g) { return g.every(function (row) { return row.indexOf(-1) < 0; }); }
+
+  // A random picture: noise, smoothed into blobs, kept only if logic alone solves it.
+  function generate(N, rand) {
+    rand = rand || Math.random;
+    for (var tries = 0; tries < 400; tries++) {
+      var g = [], r, c;
+      for (r = 0; r < N; r++) { g.push([]); for (c = 0; c < N; c++) g[r].push(rand() < 0.58 ? 1 : 0); }
+      // one pass of majority smoothing: blobs, not static
+      var s = g.map(function (row, r) {
+        return row.map(function (v, c) {
+          var n = 0, t = 0;
+          for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+            var rr = r + dr, cc = c + dc;
+            if (rr >= 0 && rr < N && cc >= 0 && cc < N) { t++; n += g[rr][cc]; }
+          }
+          return n * 2 > t ? 1 : n * 2 === t ? v : 0;
+        });
+      });
+      var filled = s.reduce(function (a, row) { return a + row.reduce(function (x, y) { return x + y; }, 0); }, 0);
+      if (filled < N * N * 0.35 || filled > N * N * 0.75) continue;
+      var clues = cluesOf(s), out = solve(clues);
+      if (out && solved(out)) return { grid: s, clues: clues };
+    }
+    // a fallback that is always solvable: a filled frame and a cross
+    var f = [];
+    for (r = 0; r < N; r++) { f.push([]); for (c = 0; c < N; c++) f[r].push(r === 0 || c === 0 || r === N - 1 || c === N - 1 || r === c ? 1 : 0); }
+    return { grid: f, clues: cluesOf(f) };
+  }
+
+  // ---------------------------------------------------------------- screen
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function clock(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60);
+    s %= 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var N = load("picture:size", 10);
+    if (SIZES.indexOf(N) < 0) N = 10;
+    var puzzle = null, marks = null, status = "playing", elapsed = 0, t0 = 0, tick = null, active = false;
+    var markMode = false, cur = { r: 0, c: 0 }, stroke = null;
+
+    var wrap = el("div", "pic");
+    var bar = el("div", "mine-bar pic-bar");
+    var sizes = el("div", "link-sizes");
+    sizes.setAttribute("role", "group");
+    sizes.setAttribute("aria-label", "Size");
+    SIZES.forEach(function (n) {
+      var b = el("button", "link-size", n + "\u00d7" + n);
+      b.type = "button";
+      b.setAttribute("data-n", n);
+      sizes.appendChild(b);
+    });
+    bar.appendChild(sizes);
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var timeEl = stat("Time"), bestStat = stat("Best");
+    var timeLabel = timeEl.nextSibling, bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var markBtn = el("button", "ghost-btn", "Mark \u2715");
+    markBtn.type = "button";
+    markBtn.setAttribute("aria-pressed", "false");
+    markBtn.title = "When on, a tap marks a square as empty (X)";
+    var newBtn = el("button", "ghost-btn", "New puzzle");
+    newBtn.type = "button";
+    tools.appendChild(markBtn);
+    tools.appendChild(newBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+
+    var field = el("div", "pic-field");
+    var board = el("div", "pic-board");
+    board.tabIndex = 0;
+    field.appendChild(board);
+    var note = el("div", "mine-note");
+    note.setAttribute("aria-live", "polite");
+    var noteText = el("p", "mine-note-text");
+    var againBtn = el("button", "play-btn small", "New puzzle");
+    againBtn.type = "button";
+    note.appendChild(noteText);
+    note.appendChild(againBtn);
+    note.hidden = true;
+    field.appendChild(note);
+    wrap.appendChild(field);
+    container.appendChild(wrap);
+
+    var cells = [], rowClues = [], colClues = [];
+    function build() {
+      board.textContent = "";
+      board.style.setProperty("--n", N);
+      board.setAttribute("aria-label", "Picture, " + N + " by " + N);
+      cells = [];
+      rowClues = [];
+      colClues = [];
+      board.appendChild(el("div", "pic-corner"));
+      for (var c = 0; c < N; c++) {
+        var cc = el("div", "pic-clue pic-col");
+        puzzle.clues.cols[c].forEach(function (n) { cc.appendChild(el("span", "", String(n))); });
+        if (!puzzle.clues.cols[c].length) cc.appendChild(el("span", "", "0"));
+        if (c % 5 === 4 && c < N - 1) cc.classList.add("pic-five");
+        board.appendChild(cc);
+        colClues.push(cc);
+      }
+      for (var r = 0; r < N; r++) {
+        var rc = el("div", "pic-clue pic-row");
+        puzzle.clues.rows[r].forEach(function (n) { rc.appendChild(el("span", "", String(n))); });
+        if (!puzzle.clues.rows[r].length) rc.appendChild(el("span", "", "0"));
+        board.appendChild(rc);
+        rowClues.push(rc);
+        var row = [];
+        for (c = 0; c < N; c++) {
+          var cell = el("div", "pic-cell");
+          cell.setAttribute("data-r", r);
+          cell.setAttribute("data-c", c);
+          if (c % 5 === 4 && c < N - 1) cell.classList.add("pic-five");
+          if (r % 5 === 4 && r < N - 1) cell.classList.add("pic-five-r");
+          if (c === N - 1) cell.classList.add("pic-end");
+          if (r === N - 1) cell.classList.add("pic-end-r");
+          board.appendChild(cell);
+          row.push(cell);
+        }
+        cells.push(row);
+      }
+    }
+    function paint(r, c) {
+      var v = marks[r][c], cell = cells[r][c];
+      cell.classList.toggle("on", v === 1);
+      cell.classList.toggle("x", v === 2);
+      cell.classList.toggle("cur", status === "playing" && r === cur.r && c === cur.c);
+    }
+    function paintAll() { for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) paint(r, c); clueState(); }
+    function lineOf(r, c, horiz) {
+      var out = [];
+      for (var i = 0; i < N; i++) out.push((horiz ? marks[r][i] : marks[i][c]) === 1 ? 1 : 0);
+      return out;
+    }
+    // a line whose filled squares already match its numbers is crossed off
+    function clueState() {
+      for (var i = 0; i < N; i++) {
+        rowClues[i].classList.toggle("done", runs(lineOf(i, 0, true)).join() === puzzle.clues.rows[i].join());
+        colClues[i].classList.toggle("done", runs(lineOf(0, i, false)).join() === puzzle.clues.cols[i].join());
+      }
+    }
+    function showBest() { var b = load("best:picture:" + N, null); bestStat.textContent = b ? clock(b.ms) : "\u2013"; }
+    function markSizes() {
+      sizes.querySelectorAll(".link-size").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-n") === N)); });
+    }
+    function size() {
+      var w = Math.min(container.clientWidth || 600, 640);
+      var phone = root.innerWidth < 760;
+      var h = root.innerHeight - (phone ? 250 : 330);
+      // the number areas are as big as the longest row and column need, in squares
+      var most = function (lines) { return Math.max(1, Math.max.apply(null, lines.map(function (l) { return l.length; }))); };
+      var digits = puzzle.clues.rows.some(function (l) { return l.some(function (n) { return n > 9; }); }) ? .35 : 0;
+      var clueW = most(puzzle.clues.rows) * .78 + .55 + digits, clueH = most(puzzle.clues.cols) * .62 + .5;
+      var cell = Math.floor(Math.min(w / (N + clueW), Math.max(h, 220) / (N + clueH)));
+      cell = Math.max(16, Math.min(46, cell));
+      board.style.setProperty("--cell", cell + "px");
+      board.style.setProperty("--clue", Math.round(cell * clueW) + "px");
+      board.style.setProperty("--clue-h", Math.round(cell * clueH) + "px");
+    }
+
+    function run() { stop(); t0 = performance.now() - elapsed; tick = setInterval(function () { elapsed = performance.now() - t0; timeEl.textContent = clock(elapsed); }, 250); }
+    function stop() { if (tick) { clearInterval(tick); tick = null; } }
+
+    function newPuzzle(n) {
+      if (n) { N = n; save("picture:size", N); }
+      puzzle = generate(N);
+      marks = puzzle.grid.map(function (row) { return row.map(function () { return 0; }); });
+      status = "playing";
+      elapsed = 0;
+      cur = { r: 0, c: 0 };
+      note.hidden = true;
+      timeLabel.textContent = "Time";
+      bestLabel.textContent = "Best";
+      build();
+      size();
+      paintAll();
+      markSizes();
+      showBest();
+      timeEl.textContent = "0:00";
+      if (active) run();
+    }
+    function isSolved() {
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if ((marks[r][c] === 1) !== (puzzle.grid[r][c] === 1)) return false;
+      return true;
+    }
+    function set(r, c, v) {
+      if (status !== "playing" || marks[r][c] === v) return;
+      marks[r][c] = v;
+      paint(r, c);
+    }
+    function after() {
+      clueState();
+      if (status === "playing" && isSolved()) win();
+    }
+    function win() {
+      status = "won";
+      stop();
+      for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (marks[r][c] === 2) marks[r][c] = 0;
+      paintAll();
+      var b = load("best:picture:" + N, null), isBest = !b || elapsed < b.ms;
+      if (isBest) save("best:picture:" + N, { ms: Math.round(elapsed), date: Date.now() });
+      showBest();
+      // no box over the finished picture: the stat row says it instead
+      noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
+      timeLabel.textContent = "Solved";
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      board.classList.add("pic-won");
+      setTimeout(function () { board.classList.remove("pic-won"); }, 600);
+    }
+
+    // a stroke: the first square decides (fill, mark or clear), dragging repeats it
+    function cellAt(x, y) {
+      var e = document.elementFromPoint(x, y);
+      return e && e.classList && e.classList.contains("pic-cell") && board.contains(e) ? e : null;
+    }
+    board.addEventListener("pointerdown", function (e) {
+      var cell = e.target.closest && e.target.closest(".pic-cell");
+      if (!cell || status !== "playing") return;
+      e.preventDefault();
+      var r = +cell.getAttribute("data-r"), c = +cell.getAttribute("data-c");
+      var want = e.button === 2 || markMode ? 2 : 1;
+      var v = marks[r][c] === want ? 0 : want;
+      stroke = { v: v, id: e.pointerId };
+      var old = cur;
+      cur = { r: r, c: c };
+      paint(old.r, old.c);
+      set(r, c, v);
+      paint(r, c);
+      try { board.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    });
+    board.addEventListener("pointermove", function (e) {
+      if (!stroke || e.pointerId !== stroke.id) return;
+      var cell = cellAt(e.clientX, e.clientY);
+      if (cell) set(+cell.getAttribute("data-r"), +cell.getAttribute("data-c"), stroke.v);
+    });
+    function endStroke() { if (stroke) { stroke = null; after(); } }
+    board.addEventListener("pointerup", endStroke);
+    board.addEventListener("pointercancel", endStroke);
+    board.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    board.addEventListener("keydown", function (e) {
+      if (status !== "playing") return;
+      var d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+      var old = cur;
+      if (d) {
+        e.preventDefault();
+        cur = { r: (cur.r + d[0] + N) % N, c: (cur.c + d[1] + N) % N };
+        paint(old.r, old.c);
+        paint(cur.r, cur.c);
+      } else if (e.key === " " || e.key === "Enter" || e.key === "x" || e.key === "X") {
+        e.preventDefault();
+        var want = e.key === "x" || e.key === "X" ? 2 : 1;
+        set(cur.r, cur.c, marks[cur.r][cur.c] === want ? 0 : want);
+        after();
+      }
+    });
+    markBtn.addEventListener("click", function () {
+      markMode = !markMode;
+      markBtn.setAttribute("aria-pressed", String(markMode));
+    });
+    newBtn.addEventListener("click", function () { newPuzzle(); });
+    againBtn.addEventListener("click", function () { newPuzzle(); });
+    sizes.addEventListener("click", function (e) {
+      var b = e.target.closest(".link-size");
+      if (b) newPuzzle(+b.getAttribute("data-n"));
+    });
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    return {
+      show: function () {
+        active = true;
+        if (!puzzle) newPuzzle();
+        size();
+        showBest();
+        if (status === "playing") run();
+      },
+      hide: function () { active = false; stop(); },
+      readColors: function () {},
+      frame: board,
+      newPuzzle: newPuzzle,
+      set: function (r, c, v) { set(r, c, v); after(); },
+      get puzzle() { return puzzle; },
+      get marks() { return marks; },
+      get status() { return status; },
+      get size() { return N; },
+    };
+  }
+
+  var api = { runs: runs, cluesOf: cluesOf, solveLine: solveLine, solve: solve, generate: generate, mount: mount, SIZES: SIZES };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Picture = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/*
+ * Flip (Logicism.): tapping a square flips it and the squares beside it
+ * (up, down, left, right). Clear the board. Every board is made by
+ * pressing random squares on a clear one, so it can always be cleared;
+ * Par is the fewest presses that clear it (worked out by elimination
+ * over the two-state squares, trying every free choice).
+ * Records: "best:flip" { ms, date } (fastest clear).
+ */
+(function (root) {
+  "use strict";
+  var N = 5;
+
+  // ---------------------------------------------------------------- rules
+  function press(board, i, n) {
+    n = n || N;
+    var r = Math.floor(i / n), c = i % n;
+    [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+      var rr = r + d[0], cc = c + d[1];
+      if (rr >= 0 && rr < n && cc >= 0 && cc < n) board[rr * n + cc] ^= 1;
+    });
+    return board;
+  }
+  // The fewest presses that clear the board (each square pressed at most
+  // once; order doesn't matter). Gaussian elimination over GF(2), then
+  // every combination of the free variables.
+  function par(board, n) {
+    n = n || N;
+    var M = n * n, rows = [];
+    for (var i = 0; i < M; i++) {
+      var row = new Array(M + 1).fill(0);
+      var r = Math.floor(i / n), c = i % n;
+      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var rr = r + d[0], cc = c + d[1];
+        if (rr >= 0 && rr < n && cc >= 0 && cc < n) row[rr * n + cc] = 1;
+      });
+      row[M] = board[i];
+      rows.push(row);
+    }
+    var where = new Array(M).fill(-1), at = 0;
+    for (var col = 0; col < M && at < M; col++) {
+      var p = -1;
+      for (var k = at; k < M; k++) if (rows[k][col]) { p = k; break; }
+      if (p < 0) continue;
+      var t = rows[p]; rows[p] = rows[at]; rows[at] = t;
+      for (k = 0; k < M; k++) if (k !== at && rows[k][col]) for (var j = col; j <= M; j++) rows[k][j] ^= rows[at][j];
+      where[col] = at++;
+    }
+    for (k = at; k < M; k++) if (rows[k][M]) return -1; // can't be cleared
+    var free = [];
+    for (col = 0; col < M; col++) if (where[col] < 0) free.push(col);
+    var bestCount = Infinity;
+    for (var mask = 0; mask < (1 << free.length); mask++) {
+      var x = new Array(M).fill(0);
+      free.forEach(function (f, b) { x[f] = (mask >> b) & 1; });
+      for (col = M - 1; col >= 0; col--) {
+        if (where[col] < 0) continue;
+        var row2 = rows[where[col]], v = row2[M];
+        for (j = col + 1; j < M; j++) if (row2[j]) v ^= x[j];
+        x[col] = v;
+      }
+      var count = x.reduce(function (a, b) { return a + b; }, 0);
+      if (count < bestCount) bestCount = count;
+    }
+    return bestCount;
+  }
+  function generate(rand) {
+    rand = rand || Math.random;
+    for (;;) {
+      var b = new Array(N * N).fill(0);
+      var presses = 8 + Math.floor(rand() * 6);
+      for (var k = 0; k < presses; k++) press(b, Math.floor(rand() * N * N));
+      var p = par(b);
+      if (p >= 6) return { board: b, par: p };
+    }
+  }
+
+  // ---------------------------------------------------------------- screen
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function clock(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60);
+    s %= 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var game = null, moves = 0, status = "playing", elapsed = 0, t0 = 0, tick = null, active = false, started = false;
+
+    var wrap = el("div", "flip");
+    var bar = el("div", "mine-bar flip-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var movesEl = stat("Moves"), parEl = stat("Par"), timeEl = stat("Time"), bestStat = stat("Best");
+    var tools = el("div", "mine-tools");
+    var newBtn = el("button", "ghost-btn", "New board");
+    newBtn.type = "button";
+    tools.appendChild(newBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+    var field = el("div", "flip-field");
+    var grid = el("div", "flip-grid");
+    grid.setAttribute("role", "grid");
+    grid.setAttribute("aria-label", "Flip, 5 by 5");
+    var cells = [];
+    for (var i = 0; i < N * N; i++) {
+      var b = el("button", "flip-cell");
+      b.type = "button";
+      b.setAttribute("data-i", i);
+      b.setAttribute("aria-label", "Row " + (Math.floor(i / N) + 1) + ", column " + (i % N + 1));
+      grid.appendChild(b);
+      cells.push(b);
+    }
+    field.appendChild(grid);
+    var note = el("div", "mine-note");
+    note.setAttribute("aria-live", "polite");
+    var noteText = el("p", "mine-note-text");
+    var againBtn = el("button", "play-btn small", "New board");
+    againBtn.type = "button";
+    note.appendChild(noteText);
+    note.appendChild(againBtn);
+    note.hidden = true;
+    field.appendChild(note);
+    wrap.appendChild(field);
+    container.appendChild(wrap);
+
+    function paint() {
+      cells.forEach(function (c, i) {
+        c.classList.toggle("on", game.board[i] === 1);
+        c.setAttribute("aria-pressed", String(game.board[i] === 1));
+      });
+      movesEl.textContent = moves;
+      parEl.textContent = game.par;
+    }
+    function showBest() { var b = load("best:flip", null); bestStat.textContent = b ? clock(b.ms) : "\u2013"; }
+    function size() {
+      var phone = root.innerWidth < 760;
+      var w = Math.min(container.clientWidth || 400, 440);
+      var h = root.innerHeight - (phone ? 260 : 340);
+      grid.style.setProperty("--flip", Math.max(240, Math.min(w, h)) + "px");
+    }
+    function run() { stop(); t0 = performance.now() - elapsed; tick = setInterval(function () { elapsed = performance.now() - t0; timeEl.textContent = clock(elapsed); }, 250); }
+    function stop() { if (tick) { clearInterval(tick); tick = null; } }
+    function newBoard() {
+      game = generate();
+      moves = 0;
+      status = "playing";
+      elapsed = 0;
+      started = false;
+      stop();
+      timeEl.textContent = "0:00";
+      note.hidden = true;
+      paint();
+      showBest();
+    }
+    function tap(i) {
+      if (status !== "playing") return;
+      if (!started) { started = true; run(); }
+      press(game.board, i);
+      moves++;
+      paint();
+      cells[i].classList.remove("hit");
+      void cells[i].offsetWidth;
+      cells[i].classList.add("hit");
+      if (game.board.every(function (v) { return !v; })) win();
+    }
+    function win() {
+      status = "won";
+      stop();
+      var b = load("best:flip", null), isBest = !b || elapsed < b.ms;
+      if (isBest) save("best:flip", { ms: Math.round(elapsed), date: Date.now() });
+      showBest();
+      noteText.textContent = "Cleared in " + moves + " move" + (moves === 1 ? "" : "s") + (moves === game.par ? ", par!" : " (par " + game.par + ").") + (isBest ? " New best time!" : "");
+      note.hidden = false;
+    }
+    grid.addEventListener("click", function (e) {
+      var c = e.target.closest(".flip-cell");
+      if (c) tap(+c.getAttribute("data-i"));
+    });
+    grid.addEventListener("keydown", function (e) {
+      var c = e.target.closest && e.target.closest(".flip-cell");
+      if (!c) return;
+      var i = +c.getAttribute("data-i"), d = { ArrowUp: -N, ArrowDown: N, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (d !== undefined) {
+        e.preventDefault();
+        var j = i + d;
+        if (j >= 0 && j < N * N && !(Math.abs(d) === 1 && Math.floor(j / N) !== Math.floor(i / N))) cells[j].focus();
+      }
+    });
+    newBtn.addEventListener("click", newBoard);
+    // the end box can be tapped away to see the board behind it
+    note.addEventListener("click", function (e) { if (e.target !== againBtn) note.hidden = true; });
+    againBtn.addEventListener("click", newBoard);
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    return {
+      show: function () {
+        active = true;
+        if (!game) newBoard();
+        size();
+        showBest();
+        if (status === "playing" && started) run();
+      },
+      hide: function () { active = false; stop(); },
+      readColors: function () {},
+      frame: grid,
+      tap: tap,
+      newBoard: newBoard,
+      get game() { return game; },
+      get moves() { return moves; },
+      get status() { return status; },
+    };
+  }
+
+  var api = { press: press, par: par, generate: generate, mount: mount, N: N };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Flip = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/*
+ * Merge (Logicism.): slide every tile on a 4 by 4 board one way; two equal
+ * tiles that meet join into one worth both, and a new 2 (sometimes a 4)
+ * comes up in an empty square. Score: the sum of every joined tile. The
+ * game ends when nothing can move. Arrow keys or a swipe.
+ * Records: "best:merge" { score, tile, date }; a game in progress is kept
+ * under "merge:game".
+ */
+(function (root) {
+  "use strict";
+  var N = 4;
+
+  // ---------------------------------------------------------------- rules
+  function Game(rand, saved) {
+    this.rand = rand || Math.random;
+    if (saved) {
+      this.board = saved.board.slice();
+      this.score = saved.score;
+      this.over = !!saved.over;
+    } else {
+      this.board = new Array(N * N).fill(0);
+      this.score = 0;
+      this.over = false;
+      this.spawn();
+      this.spawn();
+    }
+  }
+  Game.prototype.spawn = function () {
+    var empty = [];
+    for (var i = 0; i < N * N; i++) if (!this.board[i]) empty.push(i);
+    if (!empty.length) return -1;
+    var at = empty[Math.floor(this.rand() * empty.length)];
+    this.board[at] = this.rand() < 0.9 ? 2 : 4;
+    return at;
+  };
+  // the squares of each line, in the order tiles slide toward
+  function lines(dir) {
+    var out = [];
+    for (var a = 0; a < N; a++) {
+      var line = [];
+      for (var b = 0; b < N; b++) {
+        if (dir === "left") line.push(a * N + b);
+        else if (dir === "right") line.push(a * N + (N - 1 - b));
+        else if (dir === "up") line.push(b * N + a);
+        else line.push((N - 1 - b) * N + a);
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  // Returns { moved, gained, merged: [squares that joined], spawned }
+  Game.prototype.move = function (dir) {
+    if (this.over) return { moved: false };
+    var self = this, moved = false, gained = 0, merged = [];
+    lines(dir).forEach(function (line) {
+      var vals = line.map(function (i) { return self.board[i]; }).filter(Boolean), out = [];
+      for (var k = 0; k < vals.length; k++) {
+        if (k + 1 < vals.length && vals[k] === vals[k + 1]) {
+          out.push(vals[k] * 2);
+          gained += vals[k] * 2;
+          merged.push(line[out.length - 1]);
+          k++;
+        } else out.push(vals[k]);
+      }
+      while (out.length < N) out.push(0);
+      line.forEach(function (i, j) {
+        if (self.board[i] !== out[j]) moved = true;
+        self.board[i] = out[j];
+      });
+    });
+    if (!moved) return { moved: false };
+    this.score += gained;
+    var spawned = this.spawn();
+    if (!this.canMove()) this.over = true;
+    return { moved: true, gained: gained, merged: merged, spawned: spawned };
+  };
+  Game.prototype.canMove = function () {
+    for (var i = 0; i < N * N; i++) {
+      if (!this.board[i]) return true;
+      if (i % N < N - 1 && this.board[i] === this.board[i + 1]) return true;
+      if (i + N < N * N && this.board[i] === this.board[i + N]) return true;
+    }
+    return false;
+  };
+  Game.prototype.top = function () { return Math.max.apply(null, this.board); };
+
+  // ---------------------------------------------------------------- screen
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var active = false, game = null, touch = null;
+
+    var wrap = el("div", "merge");
+    var bar = el("div", "mine-bar merge-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var scoreEl = stat("Score"), topEl = stat("Top tile"), bestStat = stat("Best");
+    var tools = el("div", "mine-tools");
+    var newBtn = el("button", "ghost-btn", "New game");
+    newBtn.type = "button";
+    tools.appendChild(newBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+    var field = el("div", "merge-field");
+    var grid = el("div", "merge-grid");
+    grid.tabIndex = 0;
+    grid.setAttribute("aria-label", "Merge board, 4 by 4. Arrow keys slide the tiles.");
+    var cells = [];
+    for (var i = 0; i < N * N; i++) {
+      var c = el("div", "merge-cell");
+      grid.appendChild(c);
+      cells.push(c);
+    }
+    field.appendChild(grid);
+    var note = el("div", "mine-note");
+    note.setAttribute("aria-live", "polite");
+    var noteTitle = el("p", "tet-over-title", "No moves left");
+    var noteText = el("p", "mine-note-text");
+    var againBtn = el("button", "play-btn small", "Play again");
+    againBtn.type = "button";
+    note.appendChild(noteTitle);
+    note.appendChild(noteText);
+    note.appendChild(againBtn);
+    note.hidden = true;
+    field.appendChild(note);
+    wrap.appendChild(field);
+    container.appendChild(wrap);
+
+    function showBest() { var b = load("best:merge", null); bestStat.textContent = b ? b.score.toLocaleString("en-US") : "\u2013"; }
+    function paint(res) {
+      cells.forEach(function (c, i) {
+        var v = game.board[i];
+        c.textContent = v ? String(v) : "";
+        // the tiers: small numbers outlined, bigger ones heavier, 128 up solid ink
+        c.className = "merge-cell" + (v ? " t" + (v >= 128 ? "big" : v >= 16 ? "mid" : "low") + (v >= 1024 ? " wide" : "") : "");
+      });
+      if (res && res.moved) {
+        res.merged.forEach(function (i) { cells[i].classList.add("pop"); });
+        if (res.spawned >= 0) cells[res.spawned].classList.add("new");
+      }
+      scoreEl.textContent = game.score.toLocaleString("en-US");
+      topEl.textContent = game.top();
+    }
+    function size() {
+      var phone = root.innerWidth < 760;
+      var w = Math.min(container.clientWidth || 400, 460);
+      var h = root.innerHeight - (phone ? 250 : 330);
+      grid.style.setProperty("--merge", Math.max(250, Math.min(w, h)) + "px");
+    }
+    function keep() { save("merge:game", { board: game.board, score: game.score, over: game.over }); }
+    function newGame() {
+      game = new Game();
+      note.hidden = true;
+      keep();
+      paint();
+      showBest();
+    }
+    function finish() {
+      var b = load("best:merge", null), isBest = game.score > 0 && (!b || game.score > b.score);
+      if (isBest) save("best:merge", { score: game.score, tile: game.top(), date: Date.now() });
+      showBest();
+      noteText.textContent = game.score.toLocaleString("en-US") + " points, top tile " + game.top() + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
+      note.hidden = false;
+      againBtn.focus({ preventScroll: true });
+    }
+    function slide(dir) {
+      if (!game || game.over) return;
+      var res = game.move(dir);
+      if (!res.moved) return;
+      paint(res);
+      keep();
+      if (game.over) finish();
+    }
+    var KEYS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", a: "left", d: "right", w: "up", s: "down" };
+    document.addEventListener("keydown", function (e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      var dir = KEYS[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      slide(dir);
+    });
+    grid.addEventListener("pointerdown", function (e) {
+      touch = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      try { grid.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
+    });
+    grid.addEventListener("pointerup", function (e) {
+      if (!touch || e.pointerId !== touch.id) return;
+      var dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+      touch = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      slide(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+    });
+    grid.addEventListener("pointercancel", function () { touch = null; });
+    newBtn.addEventListener("click", newGame);
+    // the end box can be tapped away to see the board behind it
+    note.addEventListener("click", function (e) { if (e.target !== againBtn) note.hidden = true; });
+    againBtn.addEventListener("click", newGame);
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    return {
+      show: function () {
+        active = true;
+        if (!game) {
+          var saved = load("merge:game", null);
+          if (saved && saved.board && saved.board.length === N * N && !saved.over) { game = new Game(null, saved); paint(); showBest(); }
+          else newGame();
+        }
+        size();
+        showBest();
+      },
+      hide: function () { active = false; },
+      readColors: function () {},
+      frame: grid,
+      slide: slide,
+      newGame: newGame,
+      load: function (board, score) { game = new Game(null, { board: board, score: score || 0 }); paint(); },
+      get game() { return game; },
+    };
+  }
+
+  var api = { Game: Game, mount: mount, N: N };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Merge = api;
 })(typeof window !== "undefined" ? window : this);
 
 </script>
@@ -9177,7 +10178,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -9375,15 +10376,21 @@ body::after {
   // To add a genre or a game, add it here (and give a new game an opener).
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism", "recallism"], art: "mark" },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism", "recallism", "logicism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
     // Recallism.: name every one in a list from memory (js/recall.js)
     recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements"], art: "list" },
+    // Logicism.: puzzles worked out by logic (js/picture.js, js/flip.js, js/merge.js)
+    logicism: { name: "Logicism.", title: "Logicism.", parent: "home", items: ["picture", "flip", "merge"], art: "pix" },
   };
   function recallMeta(id) { return function () { var b = load("best:recall:" + id, null); return b ? "Best " + b.n + "/" + root.RECALL_SETS[id].items.length : ""; }; }
   var GAMES = {
+    picture: { name: "Picture", parent: "logicism", meta: function () { var n = load("picture:size", 10), b = load("best:picture:" + n, null); return b ? "Best " + n + "\u00d7" + n + " " + fmt(b.ms).replace(/^0(\d:)/, "$1") : ""; },
+      open: function (from, kbd) { showArcade("picture", { from: from, kbd: kbd }); } },
+    flip: { name: "Flip", parent: "logicism", meta: function () { var b = load("best:flip", null); return b ? "Best " + fmt(b.ms).replace(/^0(\d:)/, "$1") : ""; }, open: function (from, kbd) { showArcade("flip", { from: from, kbd: kbd }); } },
+    merge: { name: "Merge", parent: "logicism", meta: function () { var b = load("best:merge", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; }, open: function (from, kbd) { showArcade("merge", { from: from, kbd: kbd }); } },
     presidents: { name: "Presidents", parent: "recallism", meta: recallMeta("presidents"), open: function (from, kbd) { showArcade("presidents", { from: from, kbd: kbd }); } },
     elements: { name: "Elements", parent: "recallism", meta: recallMeta("elements"), open: function (from, kbd) { showArcade("elements", { from: from, kbd: kbd }); } },
     globeism: { name: "Globe", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
@@ -9486,6 +10493,11 @@ body::after {
       growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubScreen);
       art = true;
     }
+    if (board0 && shelf.art === "pix" && !reduceMotion) {
+      // the puzzle shrinks back into the grid
+      growBox(board0, els.hubPixGrid.getBoundingClientRect(), els.hubPix);
+      art = true;
+    }
     if (board0 && shelf.art === "list" && !reduceMotion) {
       // the list shrinks back into the page of names
       growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubRecall);
@@ -9580,6 +10592,9 @@ body::after {
     pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
     presidents: { module: "Recall", set: "presidents", panel: "presidentsPanel", desc: "", ctl: null },
     elements: { module: "Recall", set: "elements", panel: "elementsPanel", desc: "", ctl: null },
+    picture: { module: "Picture", panel: "picturePanel", desc: "", ctl: null },
+    flip: { module: "Flip", panel: "flipPanel", desc: "", ctl: null },
+    merge: { module: "Merge", panel: "mergePanel", desc: "", ctl: null },
   };
   // Each game's rules, shown only when "?" is tapped (Oliver: nothing on screen)
   var RULES = {
@@ -9633,6 +10648,22 @@ body::after {
           "Solid: right letter, right square. Ring: in the word, wrong square. Faded: not in the word.",
           "Tap any square in your row to type there."
       ],
+      "picture": [
+          "The numbers by each row and above each column are the runs of filled squares in that line, in order, with at least one gap between runs.",
+          "Fill squares to reveal the picture. Every puzzle can be solved by logic alone, no guessing.",
+          "Tap to fill. Right-click, or switch on Mark, to mark a square you know is empty. Drag to do a whole stretch.",
+          "A line whose numbers are done fades. Keys: arrows move, Space fills, X marks."
+      ],
+      "flip": [
+          "Tapping a square flips it and the squares above, below and beside it.",
+          "Clear every solid square. Par is the fewest taps that can do it.",
+          "Tapping the same square twice undoes it, so the order never matters."
+      ],
+      "merge": [
+          "Slide every tile one way with the arrow keys or a swipe.",
+          "Two equal tiles that meet join into one worth both, and a new tile comes up.",
+          "The game ends when nothing can move. Your game is kept if you leave."
+      ],
       "presidents": [
           "Name all 47 presidents before the time runs out. No need to press Enter.",
           "Last names are enough. A name two presidents share (Adams, Harrison, Johnson, Roosevelt, Bush) fills in both.",
@@ -9684,7 +10715,7 @@ body::after {
     opts = opts || {};
     var from = snap(opts.from || currentHeading());
     var art0 = artView();
-    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : art0 && art0.kind === "list" ? els.hubSquare.getBoundingClientRect() : null;
+    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : art0 && art0.kind === "list" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "pix" ? els.hubPixGrid.getBoundingClientRect() : null;
     stopMorph();
     leaveGame();
     place = id;
@@ -9878,6 +10909,48 @@ body::after {
     rcTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
   }
 
+  // Logicism.: the mark's square shrinks into a picture-logic grid as the
+  // triangle and circle step away; the grid lines and numbers come up, and
+  // the triangle and circle come back filled in, square by square, row by row.
+  var PX_SQUARE = "translate(77.4765px, 77.4765px) scale(0.65436)"; // over the 12 x 12 grid
+  var PX_STROKE = 2.445;
+  var pxTimer = 0;
+  function pixParts() {
+    return {
+      away: els.hubMark.querySelectorAll(".mk-only"),
+      grid: [els.hubPixGrid],
+      clues: els.hubMark.querySelectorAll("#hubPix .px-clues"),
+      rows: els.hubMark.querySelectorAll("#hubPix .px-rows"),
+    };
+  }
+  function pixIn() {
+    var p = pixParts();
+    els.hubMark.classList.add("px-in");
+    fadeAll(p.away, 1, 0, DEVELOP_MS);
+    fadeAll(p.grid, 0, 0, CAB_MS);
+    fadeAll(p.clues, 0, 0, CAB_MS);
+    fadeAll(p.rows, 0, 0, CAB_MS + 300);
+    els.hubSquare.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: PX_SQUARE, strokeWidth: PX_STROKE }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.grid, 0, 1, DEVELOP_MS, CAB_MS);
+    fadeAll(p.clues, 0, 1, DEVELOP_MS, CAB_MS + 140);
+    clearTimeout(pxTimer);
+    pxTimer = setTimeout(settleArt, CAB_MS + 140 + DEVELOP_MS + 40);
+  }
+  function pixOut() {
+    var p = pixParts();
+    els.hubMark.classList.add("px-out");
+    fadeAll(p.rows, 1, 0, DEVELOP_MS);
+    fadeAll(p.clues, 1, 0, DEVELOP_MS);
+    fadeAll(p.grid, 1, 0, DEVELOP_MS, 120);
+    fadeAll(p.away, 0, 0, 300);
+    els.hubSquare.animate([{ transform: PX_SQUARE, strokeWidth: PX_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.away, 0, 1, DEVELOP_MS + 60, 300 + CAB_MS - DEVELOP_MS);
+    clearTimeout(pxTimer);
+    pxTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
+  }
+
   // ---------- the art beside the lists: the mark, the map, the globe ----------
   var worldMap = null;
   var mapCanvas = els.hubMap.querySelector("canvas");
@@ -9896,8 +10969,8 @@ body::after {
   }
 
   function setArt(kind) {
-    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words" && kind !== "list"); // an <svg>: no .hidden property
-    if (kind === "cabinet" || kind === "words" || kind === "list") els.hubMark.setAttribute("data-art", kind);
+    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words" && kind !== "list" && kind !== "pix"); // an <svg>: no .hidden property
+    if (kind === "cabinet" || kind === "words" || kind === "list" || kind === "pix") els.hubMark.setAttribute("data-art", kind);
     else els.hubMark.removeAttribute("data-art");
     els.hubMap.hidden = kind !== "map";
     if (kind === "map") drawHubMap();
@@ -9959,6 +11032,7 @@ body::after {
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "cabinet") return { kind: "cabinet" };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "words") return { kind: "words" };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "list") return { kind: "list" };
+    if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "pix") return { kind: "pix" };
     if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
     return null;
   }
@@ -9992,6 +11066,8 @@ body::after {
     if (art0.kind === "words" && kind === "mark") { wordsOut(); return true; }
     if (art0.kind === "mark" && kind === "list") { recallIn(); return true; }
     if (art0.kind === "list" && kind === "mark") { recallOut(); return true; }
+    if (art0.kind === "mark" && kind === "pix") { pixIn(); return true; }
+    if (art0.kind === "pix" && kind === "mark") { pixOut(); return true; }
     if (art0.kind === "globe" && kind === "map") {
       // The globe flattens back out into the map.
       els.hubMap.style.visibility = "hidden";
@@ -10010,10 +11086,11 @@ body::after {
   function settleArt() {
     var wordsArrived = els.hubMark.classList.contains("wd-in");
     els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
-    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out", "rc-in", "rc-out");
+    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out", "rc-in", "rc-out", "px-in", "px-out");
     clearTimeout(cabTimer);
     clearTimeout(wdTimer);
     clearTimeout(rcTimer);
+    clearTimeout(pxTimer);
     cancelAnimationFrame(rcFrame);
     Object.keys(RC_LIST).forEach(function (id) { els[id].setAttribute("d", rcPath(RC_LIST[id])); });
     els.hubMap.style.visibility = "";
@@ -10022,6 +11099,8 @@ body::after {
     if (SHELVES[place]) setArt(SHELVES[place].art);
     // Wordism.: start the typing loop now, so the first word types around the A that just landed
     if (wordsArrived) els.hubWords.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
+    // Logicism.: the picture starts filling in from the top row
+    if (SHELVES[place] && SHELVES[place].art === "pix") els.hubPix.querySelectorAll(".px-r").forEach(function (g) { g.getAnimations().forEach(function (a) { a.currentTime = 0; a.play(); }); });
     // Recallism.: the names start filling in from the top
     if (SHELVES[place] && SHELVES[place].art === "list") els.hubRecall.querySelectorAll(".rc-names text").forEach(function (t) { t.getAnimations().forEach(function (a) { a.currentTime = 0; a.play(); }); });
   }
@@ -10925,7 +12004,7 @@ body::after {
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get elements() { return ARCADE.elements.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

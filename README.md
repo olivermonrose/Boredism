@@ -17,6 +17,11 @@ A home for quick games, grouped by genre. It opens on a launcher:
 - **Wordism.**: word games, fully offline (word lists bundled in `src/data/words.js`, built by `tools/build-words.mjs` from SCOWL).
   - **Guess**: find the five-letter word in six tries, a new word every game (`src/js/guessism.js`).
   - **Hunt**: trace words on a 4 by 4 letter grid in 3 minutes (`src/js/huntism.js`).
+- **Recallism.**: name everything in a list from memory (Presidents, Elements).
+- **Logicism.**: puzzles worked out by logic.
+  - **Picture**: picture logic, 5, 10 or 15 squares a side (`src/js/picture.js`).
+  - **Flip**: clear a 5 by 5 board where each tap flips a plus shape (`src/js/flip.js`).
+  - **Merge**: slide and join equal tiles on a 4 by 4 board (`src/js/merge.js`).
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen. Globe and America are both entries in `QUIZZES` (their answers, globe data, wording, default times and where their globes face), so another name-them-all quiz on the globe is mostly a new entry there plus its data file.
 
@@ -78,7 +83,17 @@ Name everything in a list from memory before the time runs out, typed like Geogr
 
 **Elements.** All 118 on the periodic table (the f-block set below), 15:00. Each name drops into its square as its symbol; aluminium, sulphur and caesium count too.
 
-Named slots turn solid; after the game the missed ones show plain, and tapping the score card away leaves the whole list to read. The best (most named, then fastest) is kept as "best:recall:<set>" and shown in the stat row and on the list. Data: `src/data/recall.js`; game: `src/js/recall.js`.
+Named slots turn solid; after the game the missed ones show plain and nothing covers the list (the score sits in the closed answer box). The best (most named, then fastest) is kept as "best:recall:<set>" and shown in the stat row and on the list. Data: `src/data/recall.js`; game: `src/js/recall.js`.
+
+## Logicism.
+
+Puzzles you work out rather than react to. On the home screen the mark's square shrinks into the frame of a 12 by 12 picture-logic grid as the triangle and circle step away; the numbers come up beside it and the mark's triangle fills in, row by row, as the answer.
+
+**Picture.** Each row and column has numbers: the runs of filled squares in that line, in order. Fill squares until every line matches and a picture appears. Puzzles are random (noise smoothed into blobs) and kept only if line-by-line logic alone solves them, so there's one answer and no guessing. Tap or drag to fill, right-click or switch on Mark to mark a square empty; arrows, Space and X work too. A line whose numbers are met fades. No box covers the finished picture: the stat row says Solved / New best. Bests per size: "best:picture:<n>".
+
+**Flip.** A 5 by 5 board; tapping a square flips it and its four neighbours. Clear every solid square. Par (the true fewest taps, worked out by elimination over GF(2)) is at least 6 on every board. Best time: "best:flip".
+
+**Merge.** Slide all tiles with the arrows, WASD or a swipe; equal tiles that meet join and score their sum, and a 2 or 4 comes up. Tiles get heavier as they grow (outlined, thick outline, then solid from 128). The game in progress is kept ("merge:game"); best score "best:merge". The end boxes in Flip and Merge go away when tapped.
 
 ## Phones
 
