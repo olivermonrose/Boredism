@@ -785,14 +785,12 @@ body::after {
 .hub-mark .wd text.wd-moved { fill: var(--fg); }
 .hub-mark .wd text.wd-out { fill: var(--faint); }
 .hub-mark .wd text.wd-a { fill: var(--fg); }
-.hub-mark .wd-refresh { fill: var(--fg); stroke: none; opacity: 0; }
 /* one 10 s loop in hard steps: each guess is typed a letter at a time,
-   then its marks show square by square; then the answer, and a refresh.
+   then its marks show square by square; then the answer, and it starts over (no black flash: Oliver).
    The first word types fast, around the A as it lands (Oliver); the loop
    restarts when the board has drawn in (settleArt in js/game.js). */
-.hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation-duration: 10s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-a { animation-duration: 10s; animation-timing-function: step-end; animation-iteration-count: infinite; }
 .hub-mark[data-art="words"] .wd-a { animation-name: wd-a; }
-.hub-mark[data-art="words"] .wd-refresh { animation-name: wd-refresh; }
 /* each letter rests in its final mark (the loop takes over while it runs) */
 .hub-mark[data-art="words"] .wd-l00 { animation-name: wd-l00; }
 @keyframes wd-l00 { 0% { opacity: 0; fill: var(--fg); } 0.5% { opacity: 1; fill: var(--fg); } 4.5% { opacity: 1; fill: var(--faint); } 94%, 100% { opacity: 0; fill: var(--fg); } }
@@ -882,9 +880,8 @@ body::after {
 .hub-mark .wd text.wd-l34 { fill: var(--bg); }
 /* while the board draws in, the loop waits (it starts from the top once the A has landed) */
 .hub-mark.wd-in .wd text, .hub-mark.wd-in .wd rect { animation-name: none !important; }
-@keyframes wd-refresh { 0% { opacity: 0; } 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation: none; }
+  .hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-a { animation: none; }
   .hub-mark .wd text.wd-a { fill: var(--bg); }
 }
 
@@ -1232,7 +1229,6 @@ body::after {
               <g id="hubWordGrid"><rect class="wd-line" pathLength="1" x="18" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="165" width="36" height="36"/></g>
               <g class="wd-r"><text class="wd-l wd-l00" x="36.0" y="58.0">C</text><text class="wd-l wd-l01" x="78.0" y="58.0">R</text><rect class="wd-right wd-f02" x="102" y="39" width="36" height="36"/><text class="wd-l wd-l03" x="162.0" y="58.0">N</text><text class="wd-l wd-l04" x="204.0" y="58.0">E</text></g><g class="wd-r"><rect class="wd-moved wd-f10" x="20.5" y="83.5" width="31" height="31"/><text class="wd-l wd-l10" x="36.0" y="100.0">L</text><rect class="wd-moved wd-f11" x="62.5" y="83.5" width="31" height="31"/><text class="wd-l wd-l11" x="78.0" y="100.0">A</text><rect class="wd-moved wd-f12" x="104.5" y="83.5" width="31" height="31"/><text class="wd-l wd-l12" x="120.0" y="100.0">P</text><rect class="wd-moved wd-f13" x="146.5" y="83.5" width="31" height="31"/><text class="wd-l wd-l13" x="162.0" y="100.0">S</text><text class="wd-l wd-l14" x="204.0" y="100.0">E</text></g><g class="wd-r"><rect class="wd-right wd-f20" x="18" y="123" width="36" height="36"/><text class="wd-l wd-l20" x="36.0" y="142.0">P</text><rect class="wd-right wd-f21" x="60" y="123" width="36" height="36"/><text class="wd-l wd-l21" x="78.0" y="142.0">L</text><rect class="wd-right wd-f22" x="102" y="123" width="36" height="36"/><text class="wd-l wd-l22" x="120.0" y="142.0">A</text><text class="wd-l wd-l23" x="162.0" y="142.0">T</text><rect class="wd-right wd-f24" x="186" y="123" width="36" height="36"/><text class="wd-l wd-l24" x="204.0" y="142.0">S</text></g><g class="wd-r"><rect class="wd-right wd-f30" x="18" y="165" width="36" height="36"/><text class="wd-l wd-l30" x="36.0" y="184.0">P</text><rect class="wd-right wd-f31" x="60" y="165" width="36" height="36"/><text class="wd-l wd-l31" x="78.0" y="184.0">L</text><rect class="wd-right wd-f32" x="102" y="165" width="36" height="36"/><text class="wd-l wd-l32" x="120.0" y="184.0">A</text><rect class="wd-right wd-f33" x="144" y="165" width="36" height="36"/><text class="wd-l wd-l33" x="162.0" y="184.0">Y</text><rect class="wd-right wd-f34" x="186" y="165" width="36" height="36"/><text class="wd-l wd-l34" x="204.0" y="184.0">S</text></g>
               <text id="hubA" class="wd-a" x="120" y="58">A</text>
-              <rect class="wd-refresh" x="16" y="37" width="208" height="166"/>
             </g>
             <path id="hubTri" class="mk-only" d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
             <circle id="hubGlobe" class="mk-only" cx="120" cy="165.53" r="73.67"/>

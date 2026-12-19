@@ -776,14 +776,12 @@ body::after {
 .hub-mark .wd text.wd-moved { fill: var(--fg); }
 .hub-mark .wd text.wd-out { fill: var(--faint); }
 .hub-mark .wd text.wd-a { fill: var(--fg); }
-.hub-mark .wd-refresh { fill: var(--fg); stroke: none; opacity: 0; }
 /* one 10 s loop in hard steps: each guess is typed a letter at a time,
-   then its marks show square by square; then the answer, and a refresh.
+   then its marks show square by square; then the answer, and it starts over (no black flash: Oliver).
    The first word types fast, around the A as it lands (Oliver); the loop
    restarts when the board has drawn in (settleArt in js/game.js). */
-.hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation-duration: 10s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-a { animation-duration: 10s; animation-timing-function: step-end; animation-iteration-count: infinite; }
 .hub-mark[data-art="words"] .wd-a { animation-name: wd-a; }
-.hub-mark[data-art="words"] .wd-refresh { animation-name: wd-refresh; }
 /* each letter rests in its final mark (the loop takes over while it runs) */
 .hub-mark[data-art="words"] .wd-l00 { animation-name: wd-l00; }
 @keyframes wd-l00 { 0% { opacity: 0; fill: var(--fg); } 0.5% { opacity: 1; fill: var(--fg); } 4.5% { opacity: 1; fill: var(--faint); } 94%, 100% { opacity: 0; fill: var(--fg); } }
@@ -873,9 +871,8 @@ body::after {
 .hub-mark .wd text.wd-l34 { fill: var(--bg); }
 /* while the board draws in, the loop waits (it starts from the top once the A has landed) */
 .hub-mark.wd-in .wd text, .hub-mark.wd-in .wd rect { animation-name: none !important; }
-@keyframes wd-refresh { 0% { opacity: 0; } 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation: none; }
+  .hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-a { animation: none; }
   .hub-mark .wd text.wd-a { fill: var(--bg); }
 }
 
