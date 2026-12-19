@@ -277,3 +277,131 @@ test("Huntism finds every word along touching squares, scores them, and counts e
   // random grids have plenty of common words
   for (let i = 0; i < 10; i++) assert.ok(new Huntism.Board(dict).total() >= 40);
 });
+
+// ---------- Echo, Bricks, Pegs ----------
+const Echo = require("../src/js/echo.js");
+const Bricks = require("../src/js/bricks.js");
+const Pegs = require("../src/js/pegs.js");
+
+test("Echo adds one light a round, scores the longest chain, and ends on a wrong press", () => {
+  const g = new Echo.Game(seeded(5));
+  g.grow();
+  assert.equal(g.press(g.seq[0]), "done");
+  assert.equal(g.score, 1);
+  g.grow();
+  assert.equal(g.seq.length, 2);
+  assert.equal(g.press(g.seq[0]), "ok");
+  assert.equal(g.press((g.seq[1] + 1) % 4), "wrong");
+  assert.ok(g.over);
+  assert.equal(g.score, 1);
+  // the original game's timing: 0.42 s, then 0.32 s from round 6, 0.22 s from round 14
+  assert.deepEqual([1, 5, 6, 13, 14, 31].map(Echo.lightFor), [0.42, 0.42, 0.32, 0.32, 0.22, 0.22]);
+  assert.deepEqual(Echo.TONES, [415, 310, 252, 209]);
+});
+
+test("Bricks walls are random shapes with plenty of bricks", () => {
+  const shapes = new Set();
+  for (let s = 1; s <= 60; s++) {
+    const w = Bricks.wall(1, Bricks.rng(s));
+    shapes.add(w.shape);
+    assert.ok(w.cells.filter(Boolean).length >= 34, w.shape);
+  }
+  assert.ok(shapes.size >= 8, [...shapes].join());
+});
+
+test("Bricks: the ball waits on the paddle, bounces off it, and a miss costs a ball", () => {
+  const g = new Bricks.Game(Bricks.rng(3));
+  g.movePaddle(100);
+  assert.ok(g.stuck);
+  assert.equal(g.bx, g.px);
+  g.launch();
+  assert.ok(!g.stuck && g.vy < 0);
+  // drop the ball beside the paddle
+  g.movePaddle(Bricks.Game.W - 40); g.bx = 20; g.by = 300; g.vx = 0; g.vy = 300;
+  const lives = g.lives;
+  for (let i = 0; i < 120 && !g.stuck; i++) g.step(1 / 60);
+  assert.equal(g.lives, lives - 1);
+  assert.ok(g.stuck);
+});
+
+test("Bricks: a played game breaks bricks and clears walls", () => {
+  const g = new Bricks.Game(Bricks.rng(11));
+  const start = g.left;
+  let t = 0;
+  g.launch();
+  while (!g.over && g.level < 2 && t < 600) {
+    g.movePaddle(g.bx); // a paddle that always follows the ball never misses
+    if (g.stuck) g.launch();
+    g.step(1 / 60);
+    t += 1 / 60;
+  }
+  assert.ok(g.level >= 2 || g.left < start, "level " + g.level + " left " + g.left);
+  assert.ok(g.score > 0);
+});
+
+test("Pegs levels are random, spaced apart, inside the field, with about a quarter targets", () => {
+  const seen = new Set();
+  for (let s = 1; s <= 30; s++) {
+    const L = new Pegs.Level(Pegs.rng(s));
+    seen.add(L.pieces.slice().sort().join());
+    assert.ok(L.pegs.length >= 50, "pegs " + L.pegs.length);
+    const orange = L.pegs.filter((p) => p.kind === Pegs.ORANGE).length;
+    assert.equal(orange, L.orange);
+    assert.ok(orange >= 12 && orange <= 25);
+    for (let i = 0; i < L.pegs.length; i++) {
+      const p = L.pegs[i];
+      assert.ok(p.x >= 18 && p.x <= Pegs.Game.W - 18 && p.y >= 90 && p.y <= Pegs.Game.BOTTOM);
+      for (let j = i + 1; j < L.pegs.length; j++) assert.ok(Math.hypot(p.x - L.pegs[j].x, p.y - L.pegs[j].y) >= 20);
+    }
+  }
+  assert.ok(seen.size >= 25);
+});
+
+test("Pegs: one bonus peg a shot, multipliers, and hit pegs clear when the ball leaves", () => {
+  assert.deepEqual([0, 9, 10, 15, 19, 22, 25].map(Pegs.multiplier), [1, 1, 2, 3, 5, 10, 10]);
+  const g = new Pegs.Game(Pegs.rng(4));
+  assert.equal(g.level.pegs.filter((p) => p.kind === Pegs.PURPLE).length, 1);
+  assert.ok(g.shoot(0));
+  assert.ok(!g.shoot(0), "one ball at a time");
+  let ends = [], t = 0;
+  while (g.ball && t < 60) { g.step(1 / 60).forEach((e) => { if (e.t === "end") ends.push(e); }); t += 1 / 60; }
+  assert.equal(ends.length, 1);
+  assert.ok(ends[0].lit.length > 0, "a straight-down shot hits something");
+  assert.ok(ends[0].lit.every((p) => p.gone));
+  assert.ok(g.score > 0);
+  assert.equal(g.balls, 9 + ends[0].free);
+  assert.equal(g.level.pegs.filter((p) => p.kind === Pegs.PURPLE && !p.gone).length, 1);
+});
+
+test("Pegs: hitting the last target opens the buckets and finishes the level with a bonus per ball", () => {
+  const g = new Pegs.Game(Pegs.rng(9));
+  const targets = g.level.pegs.filter((p) => p.kind === Pegs.ORANGE);
+  targets.slice(1).forEach((p) => { p.gone = true; });
+  g.cleared = targets.length - 1;
+  const last = targets[0];
+  g.shoot(0);
+  g.ball.x = last.x; g.ball.y = last.y - 20; g.ball.vx = 0; g.ball.vy = 200;
+  let t = 0, ev = [];
+  while (g.ball && t < 60) { ev.push(...g.step(1 / 60)); t += 1 / 60; }
+  assert.ok(ev.some((e) => e.t === "fever"));
+  assert.ok(ev.some((e) => e.t === "bucket"));
+  const end = ev.find((e) => e.t === "end");
+  assert.ok(end.done && g.done);
+  assert.equal(end.bonus, g.balls * 10000);
+  g.next();
+  assert.equal(g.levelNo, 2);
+  assert.equal(g.balls, 10);
+});
+
+test("Pegs: random shots never hang, and a stuck ball is freed", () => {
+  for (let s = 1; s <= 15; s++) {
+    const g = new Pegs.Game(Pegs.rng(s));
+    const r = Pegs.rng(s + 100);
+    for (let k = 0; k < 10 && !g.over && !g.done; k++) {
+      g.shoot((r() - 0.5) * 2.6);
+      let t = 0;
+      while (g.ball && t < 40) { g.step(1 / 60); t += 1 / 60; }
+      assert.ok(!g.ball, "seed " + s + " shot " + k + " still going");
+    }
+  }
+});

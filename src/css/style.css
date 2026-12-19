@@ -1165,6 +1165,58 @@ body::after {
   .blk-bar .tet-stat-value { font-size: 28px; }
 }
 
+/* ---------- Echo, Bricks, Pegs ---------- */
+.echo, .brk, .pegs { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.echo-bar, .brk-bar, .pegs-bar { gap: 8px 28px; align-items: center; }
+.echo-bar .tet-stat, .brk-bar .tet-stat, .pegs-bar .tet-stat { align-items: center; min-width: 64px; }
+.echo-bar .tet-stat-value, .brk-bar .tet-stat-value, .pegs-bar .tet-stat-value { font-size: 30px; }
+.kit-sound { padding: 7px 12px; font-size: 14px; }
+
+/* Echo: the logo's square cut corner to corner into four triangles */
+.echo-board { position: relative; width: 360px; height: 360px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.echo-pad {
+  position: absolute; inset: 0; border: 0; padding: 0; margin: 0; cursor: pointer;
+  background: var(--wash); color: var(--faint); -webkit-tap-highlight-color: transparent;
+  display: block;
+}
+.echo-pad svg { position: absolute; width: 15%; height: 15%; fill: currentColor; }
+.echo-pad-0 { clip-path: polygon(0 0, 100% 0, 50% 50%); }
+.echo-pad-1 { clip-path: polygon(100% 0, 100% 100%, 50% 50%); }
+.echo-pad-2 { clip-path: polygon(100% 100%, 0 100%, 50% 50%); }
+.echo-pad-3 { clip-path: polygon(0 100%, 0 0, 50% 50%); }
+.echo-pad-0 svg { left: 42.5%; top: 12%; }
+.echo-pad-1 svg { right: 12%; top: 42.5%; }
+.echo-pad-2 svg { left: 42.5%; bottom: 12%; }
+.echo-pad-3 svg { left: 12%; top: 42.5%; }
+.echo-pad.lit { background: var(--fg); color: var(--bg); }
+.echo-pad:focus { outline: none; }
+.echo-pad:focus-visible svg { outline: 2px solid currentColor; outline-offset: 3px; }
+.echo-board.watching .echo-pad { cursor: default; }
+.echo-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.echo-cut { stroke: var(--bg); stroke-width: 6px; fill: none; vector-effect: non-scaling-stroke; }
+.echo-edge { stroke: var(--fg); stroke-width: 2px; fill: none; vector-effect: non-scaling-stroke; }
+.echo-hub { fill: var(--bg); stroke: var(--fg); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.echo-count { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: clamp(22px, 7vw, 34px); font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; letter-spacing: -0.02em; }
+.echo-note { min-width: 0; width: max-content; max-width: 86%; }
+.echo-status { margin: 0; font-size: 17px; font-weight: 700; min-height: 1.3em; }
+
+/* Bricks and Pegs: one canvas each */
+.brk-field, .pegs-field { position: relative; outline: 1.6px solid var(--fg); }
+.brk-canvas, .pegs-canvas { display: block; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.brk-canvas { cursor: none; }
+.brk-canvas:focus-visible, .pegs-canvas:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+.brk-note, .pegs-note { min-width: 0; width: max-content; max-width: 84%; }
+.pegs-tools { display: flex; gap: 10px; align-items: center; }
+.pegs-shoot { min-width: 96px; padding: 7px 16px; font-size: 15px; }
+.pegs-shoot:disabled { opacity: .4; cursor: default; }
+
+@media (max-width: 760px) {
+  .echo, .brk, .pegs { gap: 10px; }
+  .echo-bar .tet-stat-value, .brk-bar .tet-stat-value, .pegs-bar .tet-stat-value { font-size: 24px; }
+  .brk-bar, .pegs-bar { gap: 6px 18px; }
+  .echo-bar .tet-stat, .brk-bar .tet-stat, .pegs-bar .tet-stat { min-width: 48px; }
+}
+
 /* Every control in the bold cut, to sit with the bold headings (the regular
    cut looked thin on buttons). Body copy stays regular. */
-.ghost-btn, .link-size, .look-switch button, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }
+.ghost-btn, .link-size, .look-switch button, .kit-sound, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }

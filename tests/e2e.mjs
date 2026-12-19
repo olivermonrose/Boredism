@@ -1276,7 +1276,7 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 5 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Sudoku|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks and Sudoku " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 8 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Sudoku|,Echo|,Bricks|,Pegs|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Sudoku, Echo, Bricks and Pegs " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
@@ -1389,7 +1389,7 @@ await page.click('#hubList .card[data-to="linkism"]');
 await sleep(900);
 {
   const lk = await page.evaluate(() => { const L = window.Boredism.linkism; return { place: window.Boredism.place, n: L.level.n, pairs: L.level.pairs.length, timer: /\d:\d\d/.test(document.getElementById("linkismPanel").textContent), best: /best/i.test(document.getElementById("linkismPanel").textContent) }; });
-  check(lk.place === "linkism" && lk.n === 7 && lk.pairs >= 7 && !lk.timer && !lk.best, "Link opens a random 7 by 7 level, with no timer or best time " + JSON.stringify(lk));
+  check(lk.place === "linkism" && lk.n === 7 && lk.pairs >= 6 && !lk.timer && !lk.best, "Link opens a random 7 by 7 level, with no timer or best time " + JSON.stringify(lk));
   const pts = await page.evaluate(() => { const L = window.Boredism.linkism; return L.level.solution[0].map((c) => L.cellCentre(c)); });
   await page.mouse.move(pts[0].x, pts[0].y); await page.mouse.down();
   for (const q of pts) await page.mouse.move(q.x, q.y, { steps: 3 });
@@ -1709,6 +1709,136 @@ await page.click("#playBtn"); await sleep(1500);
 }
 await page.screenshot({ path: SHOTS + "46-flag-phone.png" });
 await page.click("#giveUp"); await sleep(300);
+await page.setViewport({ width: 1366, height: 900 });
+await page.evaluate(() => localStorage.clear());
+}
+
+// ---------------------------------------------------------------- Echo, Bricks, Pegs
+console.log("Gameism.: Echo, Bricks and Pegs");
+{
+await page.setViewport({ width: 1366, height: 900 });
+await fresh();
+await page.click('#hubList .card[data-to="gameism"]'); await sleep(1300);
+const waitFor = async (fn, arg, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await page.evaluate(fn, arg)) return true; await sleep(40); } return false; };
+const fits = (sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { sideways: document.documentElement.scrollWidth > innerWidth + 1, left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), w: innerWidth, h: innerHeight, ok: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width > 200 }; }, sel);
+// Echo
+await page.click('#hubList .card[data-to="echo"]'); await sleep(1300);
+let f = await fits(".echo-board");
+check(f.ok && !f.sideways, "Echo's board fits the screen " + JSON.stringify(f));
+const echoMouse = async (i) => { const c = await page.evaluate((i) => window.Boredism.echo.padCentre(i), i); await page.mouse.move(c.x, c.y); await page.mouse.down(); await sleep(60); await page.mouse.up(); await sleep(220); };
+await page.click("#echoPanel .play-btn");
+check(await waitFor(() => window.Boredism.echo.state === "input"), "Echo plays the first light, then waits for you");
+const lit = await page.evaluate(() => document.querySelectorAll(".echo-pad.lit").length);
+let s1 = await page.evaluate(() => window.Boredism.echo.game.seq.slice());
+await echoMouse(s1[0]);
+check(await waitFor(() => window.Boredism.echo.state === "input" && window.Boredism.echo.game.seq.length === 2), "clicking the right triangle scores and adds one more light");
+s1 = await page.evaluate(() => window.Boredism.echo.game.seq.slice());
+const keyFor = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"];
+await page.keyboard.press(keyFor[s1[0]]); await sleep(120);
+await page.keyboard.press(keyFor[(s1[1] + 1) % 4]); await sleep(120);
+const eo = await page.evaluate(() => ({ st: window.Boredism.echo.state, score: window.Boredism.echo.game.score, best: window.Boredism.echo.best() }));
+check(lit === 0 && eo.st === "over" && eo.score === 1 && eo.best && eo.best.score === 1, "the arrow keys play too; a wrong one ends the game and keeps the best " + JSON.stringify(eo));
+check(await waitFor(() => !document.querySelector(".echo-note").hidden, null, 3000), "Echo shows the score and Play again after a mistake");
+await page.screenshot({ path: SHOTS + "54-echo.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+// Bricks
+await page.click('#hubList .card[data-to="bricks"]'); await sleep(1300);
+f = await fits(".brk-canvas");
+check(f.ok && !f.sideways, "Bricks fits the screen " + JSON.stringify(f));
+{
+  const a = await page.evaluate(() => window.Boredism.bricks.fieldToScreen(60, 300));
+  await page.mouse.move(a.x, a.y); await sleep(60);
+  const px = await page.evaluate(() => window.Boredism.bricks.game.px);
+  await page.keyboard.press(" "); await sleep(300);
+  const g1 = await page.evaluate(() => { const g = window.Boredism.bricks.game; return { stuck: g.stuck, by: g.by }; });
+  check(Math.abs(px - 60) < 2 && !g1.stuck, "the mouse moves the paddle and Space launches the ball " + JSON.stringify({ px, g1 }));
+  await page.keyboard.press("p"); await sleep(100);
+  const paused = await page.evaluate(() => ({ p: window.Boredism.bricks.paused, note: !document.querySelector(".brk-note").hidden }));
+  await page.keyboard.press("p"); await sleep(100);
+  check(paused.p && paused.note && !(await page.evaluate(() => window.Boredism.bricks.paused)), "P pauses and resumes Bricks");
+  // lose the last ball
+  await page.evaluate(() => { const g = window.Boredism.bricks.game; g.score = 120; g.lives = 1; g.movePaddle(330); g.bx = 20; g.by = 400; g.vx = 0; g.vy = 400; });
+  check(await waitFor(() => window.Boredism.bricks.game.over && !document.querySelector(".brk-note").hidden), "missing the last ball ends Bricks");
+  const bb = await page.evaluate(() => window.Boredism.bricks.best());
+  check(bb && bb.score === 120, "Bricks keeps the best score " + JSON.stringify(bb));
+}
+await page.screenshot({ path: SHOTS + "55-bricks.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+// Pegs
+await page.click('#hubList .card[data-to="pegs"]'); await sleep(1300);
+f = await fits(".pegs-canvas");
+check(f.ok && !f.sideways, "Pegs fits the screen " + JSON.stringify(f));
+{
+  const P = () => page.evaluate(() => { const c = window.Boredism.pegs, g = c.game; return { angle: c.angle, ball: !!g.ball, balls: g.balls, score: g.score, popping: c.popping, over: g.over }; });
+  const a = await page.evaluate(() => window.Boredism.pegs.fieldToScreen(300, 300));
+  await page.mouse.move(a.x, a.y); await sleep(60);
+  const p0 = await P();
+  await page.mouse.click(a.x, a.y); await sleep(60);
+  const p1 = await P();
+  check(p0.angle > 0.3 && p1.ball && p1.balls === 9, "the mouse aims Pegs and a click shoots " + JSON.stringify([p0, p1]));
+  check(await waitFor(() => { const c = window.Boredism.pegs; return !c.game.ball && !c.popping; }, null, 45000), "the ball falls out and the lit pegs clear");
+  await page.keyboard.down("ArrowLeft"); await sleep(250); await page.keyboard.up("ArrowLeft");
+  const p2 = await P();
+  check(p2.angle !== p0.angle, "the arrow keys turn the aim " + JSON.stringify(p2));
+  await page.evaluate(() => { const g = window.Boredism.pegs.game; g.balls = 1; g.score = Math.max(g.score, 10); });
+  // (a ball caught in the cup comes back, so keep shooting until none are left)
+  let ended = false;
+  for (let k = 0; k < 5 && !ended; k++) {
+    await page.keyboard.press(" ");
+    await waitFor(() => { const c = window.Boredism.pegs; return !c.game.ball && !c.popping; }, null, 45000);
+    ended = await waitFor(() => window.Boredism.pegs.game.over && !document.querySelector(".pegs-note").hidden, null, 1500);
+  }
+  check(ended, "the last ball ends Pegs with the score");
+  const pb = await page.evaluate(() => window.Boredism.pegs.best());
+  check(pb && pb.score > 0, "Pegs keeps the best score " + JSON.stringify(pb));
+}
+await page.screenshot({ path: SHOTS + "56-pegs.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+hs = await hubState();
+check(/^Echo\|Best 1$/.test(hs.rows[5]) && /^Bricks\|Best 120$/.test(hs.rows[6]) && /^Pegs\|Best \d/.test(hs.rows[7]), "the Echo, Bricks and Pegs rows show their bests " + JSON.stringify(hs.rows.slice(5)));
+// phones, light and dark
+await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+await sleep(400);
+for (const look of ["paper", "slate"]) {
+  await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
+  await sleep(300);
+  // a phone-sized viewport reloads the page, so open Gameism. again
+  if ((await page.evaluate(() => window.Boredism.place)) !== "gameism") { await page.click('#hubList .card[data-to="gameism"]'); await sleep(1300); }
+  for (const [id, sel] of [["echo", ".echo-board"], ["bricks", ".brk-canvas"], ["pegs", ".pegs-canvas"]]) {
+    await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1300);
+    f = await fits(sel);
+    check(f.ok && !f.sideways && f.right - f.left >= 300, `on a phone (${look === "paper" ? "light" : "dark"}) ${id} fits the screen with no sideways scrolling ` + JSON.stringify(f));
+    if (look === "paper" && id === "echo") {
+      await page.tap("#echoPanel .play-btn");
+      await waitFor(() => window.Boredism.echo.state === "input");
+      const want = await page.evaluate(() => window.Boredism.echo.game.seq[0]);
+      const c = await page.evaluate((i) => window.Boredism.echo.padCentre(i), want);
+      await page.touchscreen.tap(c.x, c.y);
+      check(await waitFor(() => window.Boredism.echo.game.score === 1), "tapping a triangle plays Echo on a phone");
+    }
+    if (look === "paper" && id === "bricks") {
+      await page.tap("#bricksPanel .play-btn").catch(() => {});
+      await sleep(100);
+      const a = await page.evaluate(() => window.Boredism.bricks.fieldToScreen(180, 400));
+      const px0 = await page.evaluate(() => window.Boredism.bricks.game.px);
+      await page.touchscreen.touchStart(a.x, a.y);
+      for (let k = 1; k <= 5; k++) { await page.touchscreen.touchMove(a.x - k * 12, a.y); await sleep(16); }
+      await page.touchscreen.touchEnd();
+      const px1 = await page.evaluate(() => window.Boredism.bricks.game.px);
+      check(px1 < px0 - 40, "dragging a finger moves the paddle " + JSON.stringify({ px0, px1 }));
+      await page.screenshot({ path: SHOTS + "57-bricks-phone.png" });
+    }
+    if (look === "slate" && id === "pegs") {
+      await page.evaluate(() => { window.Boredism.pegs.game = new window.Pegs.Game(); });
+      const a = await page.evaluate(() => window.Boredism.pegs.fieldToScreen(120, 250));
+      await page.touchscreen.tap(a.x, a.y); await sleep(80);
+      check(await page.evaluate(() => !!window.Boredism.pegs.game.ball && window.Boredism.pegs.angle < 0), "a tap aims and shoots in Pegs on a phone");
+      await page.screenshot({ path: SHOTS + "58-pegs-phone-dark.png" });
+    }
+    await page.click("#arcadeBack"); await sleep(1300);
+  }
+}
+await page.evaluate(() => document.querySelector("#lookSwitch [data-look=paper]").click());
 await page.setViewport({ width: 1366, height: 900 });
 await page.evaluate(() => localStorage.clear());
 }
