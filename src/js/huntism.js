@@ -250,14 +250,13 @@
       timeEl.textContent = clock(left);
     }
 
-    var WHY = { short: "Too short", unknown: "Not in the word list", again: "Already found", path: "Not on the board" };
+    var WHY = { short: "Too short", unknown: "Not in the dictionary", again: "Already found", path: "Not on the board" };
     function submit(w) {
       if (status !== "playing" || !w) return;
       var res = board.submit(w);
       if (res.ok) {
         var li = el("li", "hs-item");
         li.appendChild(el("span", "", res.word.toUpperCase()));
-        li.appendChild(el("span", "hs-pts", "+" + res.pts));
         list.insertBefore(li, list.firstChild);
         showWord(res.word.toUpperCase() + "  +" + res.pts, "good");
       } else showWord((res.word ? res.word.toUpperCase() + ": " : "") + WHY[res.why], "bad");
