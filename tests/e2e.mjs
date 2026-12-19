@@ -1276,7 +1276,7 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 4 && hs.rows.join() === "Tetrism|,Mineism|,Linkism|,Blockism|" && hs.title === "Gameism. | Boredism", "Gameism. lists Tetrism, Mineism, Linkism and Blockism " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 5 && hs.rows.join() === "Tetrism|,Mineism|,Linkism|,Blockism|,Sudokism|" && hs.title === "Gameism. | Boredism", "Gameism. lists Tetrism, Mineism, Linkism, Blockism and Sudokism " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
@@ -1437,6 +1437,55 @@ await page.screenshot({ path: SHOTS + "48-blockism.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 hs = await hubState();
 check(/^Blockism\|Best \d/.test(hs.rows[3]) && hs.rows[2] === "Linkism|", "Blockism's row shows its best score; Linkism's stays blank " + JSON.stringify(hs.rows));
+// Sudokism
+await page.click('#hubList .card[data-to="sudokism"]');
+await sleep(1200);
+{
+  const S0 = await page.evaluate(() => { const S = window.Boredism.sudokism, g = S.game; return { place: window.Boredism.place, mode: S.mode, clues: g && g.puzzle.filter(Boolean).length, pressed: document.querySelector('#sudokismPanel .link-size[aria-pressed="true"]').textContent }; });
+  check(S0.place === "sudokism" && S0.mode === "standard" && S0.clues >= 24 && S0.clues <= 30 && S0.pressed === "Standard", "Sudokism opens a Standard puzzle " + JSON.stringify(S0));
+  // pick an empty square by clicking, type its number on the keyboard
+  const empty = await page.evaluate(() => window.Boredism.sudokism.game.puzzle.indexOf(0));
+  const c = await page.evaluate((i) => window.Boredism.sudokism.cellCentre(i), empty);
+  await page.mouse.click(c.x, c.y);
+  const want = await page.evaluate((i) => window.Boredism.sudokism.game.solution[i], empty);
+  await page.keyboard.press(String(want));
+  const e1 = await page.evaluate((i) => window.Boredism.sudokism.game.entries[i], empty);
+  await page.keyboard.press("Backspace");
+  const e2 = await page.evaluate((i) => window.Boredism.sudokism.game.entries[i], empty);
+  // notes: N, then numbers go in small; placing a number nearby clears that note
+  await page.keyboard.press("n"); await page.keyboard.press("1"); await page.keyboard.press("2"); await page.keyboard.press("n");
+  const n1 = await page.evaluate((i) => window.Boredism.sudokism.game.notes[i], empty);
+  await page.keyboard.press("z"); await page.keyboard.press("z");
+  const n2 = await page.evaluate((i) => window.Boredism.sudokism.game.notes[i], empty);
+  check(e1 === want && e2 === 0 && n1 === 3 && n2 === 0, "Sudokism: click a square, type a number, erase it, note 1 and 2, undo " + JSON.stringify({ e1, e2, n1, n2, want }));
+  // the pad
+  await page.click(`#sudokismPanel .sud-num[data-d="${want}"]`);
+  const e3 = await page.evaluate((i) => window.Boredism.sudokism.game.entries[i], empty);
+  check(e3 === want && (await page.evaluate(() => document.activeElement.classList.contains("sud-canvas"))), "the number pad fills the chosen square and keys keep working after it");
+  // finish it: the last square solves it and keeps a best time for that mode
+  const last = await page.evaluate(() => { const S = window.Boredism.sudokism, g = S.game; let k = -1; for (let i = 80; i >= 0; i--) if (!g.puzzle[i] && !g.entries[i]) { k = i; break; } S.fillAllBut(k); S.select(k); return { k, d: g.solution[k] }; });
+  await page.keyboard.press(String(last.d)); await sleep(100);
+  const won = await page.evaluate(() => ({ won: window.Boredism.sudokism.game.won, note: !document.querySelector("#sudokismPanel .mine-note").hidden, best: JSON.parse(localStorage.getItem("boredism:best:sudokism:standard") || "null") }));
+  check(won.won && won.note && won.best && won.best.ms >= 0, "filling every square right solves it and keeps a Standard best time " + JSON.stringify(won));
+  // Hard
+  await page.click('#sudokismPanel .link-size[data-mode="hard"]');
+  await page.waitForFunction(() => !window.Boredism.sudokism.making, { timeout: 15000 });
+  const h = await page.evaluate(() => { const S = window.Boredism.sudokism, g = S.game; return { mode: S.mode, clues: g.puzzle.filter(Boolean).length, saved: localStorage.getItem("boredism:sudokism:mode"), level: window.Sudokism.grade(g.puzzle).level }; });
+  check(h.mode === "hard" && h.clues <= 28 && h.saved === '"hard"' && h.level === 3, "the Hard button makes a Hard puzzle (needs X-wing class techniques) and is remembered " + JSON.stringify(h));
+  // a half-done puzzle is still there after leaving
+  await page.evaluate(() => { const S = window.Boredism.sudokism, g = S.game, i = g.puzzle.indexOf(0); S.select(i); S.put(g.solution[i]); });
+  const before = await page.evaluate(() => window.Boredism.sudokism.game.puzzle.join(""));
+  await page.click("#arcadeBack"); await sleep(1300);
+  await page.click('#hubList .card[data-to="sudokism"]'); await sleep(1200);
+  const kept = await page.evaluate(() => { const g = window.Boredism.sudokism.game; return { same: g.puzzle.join(""), filled: g.entries.filter(Boolean).length, stored: JSON.parse(localStorage.getItem("boredism:sudokism:game")).entries.filter(Boolean).length }; });
+  check(kept.same === before && kept.filled === 1 && kept.stored === 1, "a puzzle left half-way is still there, and is saved " + JSON.stringify({ filled: kept.filled, stored: kept.stored }));
+  const fit = await page.evaluate(() => { const t = document.querySelector(".sud-tools").getBoundingClientRect(); return { bottom: Math.round(t.bottom), vh: innerHeight }; });
+  check(fit.bottom <= fit.vh, "on a computer the Sudokism board, pad and buttons fit on screen " + JSON.stringify(fit));
+}
+await page.screenshot({ path: SHOTS + "50-sudokism.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+hs = await hubState();
+check(/^Sudokism\|Best Standard \d+:\d\d$/.test(hs.rows[4]), "Sudokism's row shows its best time " + JSON.stringify(hs.rows[4]));
 // back home: the cabinet folds back into the logo
 await page.click("#hubBack");
 await sleep(1400);
@@ -1474,11 +1523,11 @@ await page.click('#hubList .card[data-to="mineism"]'); await sleep(900);
   check(ph.st === "playing" && ph.open === 1, "tapping a square on the turned board digs that square " + JSON.stringify(ph));
 }
 await page.screenshot({ path: SHOTS + "44-mineism-phone.png" });
-for (const id of ["linkism", "blockism"]) {
+for (const id of ["linkism", "blockism", "sudokism"]) {
   await page.click("#arcadeBack"); await sleep(1300);
   await page.click(`#hubList .card[data-to="${id}"]`); await sleep(900);
   const ph = await page.evaluate((id) => {
-    const f = document.querySelector(`#${id}Panel canvas`).getBoundingClientRect(), last = document.querySelector(id === "blockism" ? ".blk-tray" : `#${id}Panel canvas`).getBoundingClientRect();
+    const f = document.querySelector(`#${id}Panel canvas`).getBoundingClientRect(), last = document.querySelector(id === "blockism" ? ".blk-tray" : id === "sudokism" ? ".sud-tools" : `#${id}Panel canvas`).getBoundingClientRect();
     return { place: window.Boredism.place, over: document.documentElement.scrollWidth > innerWidth + 1, left: Math.round(f.left), right: Math.round(f.right), bottom: Math.round(last.bottom), vh: innerHeight, w: innerWidth };
   }, id);
   check(!ph.over && ph.left >= 0 && ph.right <= ph.w && ph.bottom <= ph.vh, `on a phone ${id} fits the screen, with no scrolling ` + JSON.stringify(ph));

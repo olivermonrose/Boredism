@@ -186,3 +186,42 @@ test("Blockism deals three more once the hand is used, and ends when nothing fit
   h.hand = [[[0, 0], [1, 0]], null, null];
   assert.ok(h.checkOver(), "a checkerboard has no room for a two-block piece");
 });
+
+const Sudokism = require("../src/js/sudokism.js");
+
+test("Sudokism puzzles have exactly one solution, and the clues match it", () => {
+  for (const mode of ["standard", "hard"]) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const p = Sudokism.make(mode, seed * 31);
+      assert.ok(p, mode + " puzzle made");
+      assert.equal(Sudokism.countSolutions(p.puzzle, 2), 1);
+      p.puzzle.forEach((v, i) => { if (v) assert.equal(v, p.solution[i]); });
+      // the solution is a real sudoku
+      for (const u of Sudokism.UNITS) assert.deepEqual(u.map((i) => p.solution[i]).sort(), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    }
+  }
+});
+
+test("Sudokism grades by technique: Standard needs pairs or locked candidates but no X-wing class, Hard needs one", () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const s = Sudokism.make("standard", seed);
+    const gs = Sudokism.grade(s.puzzle);
+    assert.equal(gs.level, 2);
+    assert.ok(gs.tricky >= 3);
+    assert.equal(Sudokism.grade(s.puzzle, 1).solved, false, "singles alone can't finish a Standard puzzle");
+    const h = Sudokism.make("hard", seed);
+    const gh = Sudokism.grade(h.puzzle);
+    assert.equal(gh.level, 3);
+    assert.equal(Sudokism.grade(h.puzzle, 2).solved, false, "a Hard puzzle can't be finished without level-3 techniques");
+    assert.ok(h.clues <= 28 && s.clues <= 30);
+  }
+});
+
+test("Sudokism's grader solves a known X-wing puzzle and finds the right answer", () => {
+  // a published X-wing example
+  const p = "100000569492056108056109240009640801064010000218035604040500016905061402621000005".split("").map(Number);
+  const out = new Array(81);
+  assert.equal(Sudokism.countSolutions(p, 2, out), 1);
+  const g = Sudokism.grade(p);
+  assert.ok(g.solved && g.level >= 2);
+});

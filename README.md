@@ -10,6 +10,7 @@ A home for quick games, grouped by genre. It opens on a launcher:
   - **Mineism**: find 52 mines on an 18 by 14 board (`src/js/mineism.js`).
   - **Linkism**: join matching marks on a random grid (`src/js/linkism.js`).
   - **Blockism**: place pieces on an 8 by 8 board (`src/js/blockism.js`).
+  - **Sudokism**: random sudoku, Standard and Hard (`src/js/sudokism.js`).
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen. Globeism. and Americanism. are both entries in `QUIZZES` (their answers, globe data, wording, default times and where their globes face), so another name-them-all quiz on the globe is mostly a new entry there plus its data file.
 
@@ -42,6 +43,8 @@ Both games are black and white with the same e-paper look, and keep their best r
 **Linkism.** Join each pair of matching marks with a line; lines can't cross and every square has to be used. Every level is random: a single path is laid through every square (a zigzag shuffled with "backbite" moves) and cut into pieces of at least three squares, whose ends become the pairs, so each level has a solution, and any full solution wins. Grids from 5 by 5 to 9 by 9. Each pair has its own black-and-white mark, and lines are solid, double or dotted. No timer or records, since random levels vary in difficulty.
 
 **Blockism.** An 8 by 8 board and three random pieces at a time; drag one on (on touch screens it floats above your finger). Full rows and columns clear; the rows and columns a piece would clear are outlined before you drop it. 1 point per block, and 10 x (1 + 2 + ... + n) for n lines at once, times the streak of clears close together. The game ends when no piece fits; the best score is kept.
+
+**Sudokism.** A new 9 by 9 sudoku every time, with exactly one answer. A random solved grid has clues taken away in mirrored pairs while the puzzle keeps one solution and stays in its difficulty. Difficulty is graded by the hardest technique needed when always using the easiest one that works: Standard needs locked candidates or naked/hidden pairs and triples (at least 3 such steps) but nothing harder, like sudoku.com's Hard; Hard needs an X-wing, swordfish, jellyfish, XY-wing, XYZ-wing or quad, like sudoku.com's Master. Puzzles needing chains or guessing are thrown away. Notes, undo, erase, a clash underline, a best time per difficulty, and a half-done puzzle is saved.
 
 ## Phones
 
