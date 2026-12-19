@@ -769,14 +769,14 @@ body::after {
 }
 
 /* Wordism.: the triangle shrinks to the size and place of the A in the
-   bottom word and becomes that letter; the letter squares draw in around it,
+   first word (Oliver) and becomes that letter; the letter squares draw in around it,
    then guesses fill in row by row. */
 #hubTri { transform-box: view-box; transform-origin: 0 0; }
 .hub-mark .wd { display: none; }
 .hub-mark[data-art="words"] .wd, .hub-mark.wd-out .wd { display: inline; }
 .hub-mark[data-art="words"] .mk-only, .hub-mark[data-art="words"] #hubSquare { display: none; }
 .hub-mark.wd-in .mk-only, .hub-mark.wd-in #hubSquare, .hub-mark.wd-out #hubTri { display: inline; }
-.hub-mark[data-art="words"] #hubTri { transform: translate(111.96px, 174.1px) scale(.06753); stroke-width: 44; }
+.hub-mark[data-art="words"] #hubTri { transform: translate(111.96px, 48.1px) scale(.06753); stroke-width: 44; }
 .hub-mark .wd-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
 .hub-mark .wd rect.wd-right { fill: var(--fg); stroke: none; }
 .hub-mark .wd rect.wd-moved { fill: none; stroke: var(--fg); stroke-width: 3.2; }
@@ -786,23 +786,105 @@ body::after {
 .hub-mark .wd text.wd-out { fill: var(--faint); }
 .hub-mark .wd text.wd-a { fill: var(--fg); }
 .hub-mark .wd-refresh { fill: var(--fg); stroke: none; opacity: 0; }
-/* one 6 s loop in hard steps: a row of guesses at a time, then the answer */
-.hub-mark[data-art="words"] .wd-r, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation: 6s step-end infinite; }
-.hub-mark[data-art="words"] .wd-r1 { animation-name: wd-r1; }
-.hub-mark[data-art="words"] .wd-r2 { animation-name: wd-r2; }
-.hub-mark[data-art="words"] .wd-r3 { animation-name: wd-r3; }
-.hub-mark[data-art="words"] .wd-r4 { animation-name: wd-r4; }
+/* one 10 s loop in hard steps: each guess is typed a letter at a time,
+   then its marks show square by square; then the answer, and a refresh.
+   The first word types fast, around the A as it lands (Oliver); the loop
+   restarts when the board has drawn in (settleArt in js/game.js). */
+.hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation-duration: 10s; animation-timing-function: step-end; animation-iteration-count: infinite; }
 .hub-mark[data-art="words"] .wd-a { animation-name: wd-a; }
 .hub-mark[data-art="words"] .wd-refresh { animation-name: wd-refresh; }
-@keyframes wd-r1 { 0% { opacity: 0; } 10% { opacity: 1; } 90%, 100% { opacity: 0; } }
-@keyframes wd-r2 { 0% { opacity: 0; } 28% { opacity: 1; } 90%, 100% { opacity: 0; } }
-@keyframes wd-r3 { 0% { opacity: 0; } 46% { opacity: 1; } 90%, 100% { opacity: 0; } }
-@keyframes wd-r4 { 0% { opacity: 0; } 64% { opacity: 1; } 90%, 100% { opacity: 0; } }
-@keyframes wd-a { 0% { fill: var(--fg); } 64% { fill: var(--bg); } 90%, 100% { fill: var(--fg); } }
-@keyframes wd-refresh { 0% { opacity: 0; } 90% { opacity: 1; } 94%, 100% { opacity: 0; } }
+/* each letter rests in its final mark (the loop takes over while it runs) */
+.hub-mark[data-art="words"] .wd-l00 { animation-name: wd-l00; }
+@keyframes wd-l00 { 0% { opacity: 0; fill: var(--fg); } 0.5% { opacity: 1; fill: var(--fg); } 4.5% { opacity: 1; fill: var(--faint); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l00 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-l01 { animation-name: wd-l01; }
+@keyframes wd-l01 { 0% { opacity: 0; fill: var(--fg); } 1.2% { opacity: 1; fill: var(--fg); } 5.4% { opacity: 1; fill: var(--faint); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l01 { fill: var(--faint); }
+@keyframes wd-a { 0% { fill: var(--fg); } 6.3% { fill: var(--bg); } 94%, 100% { fill: var(--fg); } }
+.hub-mark[data-art="words"] .wd-f02 { animation-name: wd-f02; }
+@keyframes wd-f02 { 0% { opacity: 0; } 6.3% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l03 { animation-name: wd-l03; }
+@keyframes wd-l03 { 0% { opacity: 0; fill: var(--fg); } 1.9% { opacity: 1; fill: var(--fg); } 7.2% { opacity: 1; fill: var(--faint); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l03 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-l04 { animation-name: wd-l04; }
+@keyframes wd-l04 { 0% { opacity: 0; fill: var(--fg); } 2.6% { opacity: 1; fill: var(--fg); } 8.1% { opacity: 1; fill: var(--faint); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l04 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-f10 { animation-name: wd-f10; }
+@keyframes wd-f10 { 0% { opacity: 0; } 24.5% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l10 { animation-name: wd-l10; }
+@keyframes wd-l10 { 0% { opacity: 0; fill: var(--fg); } 13.0% { opacity: 1; fill: var(--fg); } 24.5% { opacity: 1; fill: var(--fg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l10 { fill: var(--fg); }
+.hub-mark[data-art="words"] .wd-f11 { animation-name: wd-f11; }
+@keyframes wd-f11 { 0% { opacity: 0; } 25.7% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l11 { animation-name: wd-l11; }
+@keyframes wd-l11 { 0% { opacity: 0; fill: var(--fg); } 14.8% { opacity: 1; fill: var(--fg); } 25.7% { opacity: 1; fill: var(--fg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l11 { fill: var(--fg); }
+.hub-mark[data-art="words"] .wd-f12 { animation-name: wd-f12; }
+@keyframes wd-f12 { 0% { opacity: 0; } 26.9% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l12 { animation-name: wd-l12; }
+@keyframes wd-l12 { 0% { opacity: 0; fill: var(--fg); } 16.6% { opacity: 1; fill: var(--fg); } 26.9% { opacity: 1; fill: var(--fg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l12 { fill: var(--fg); }
+.hub-mark[data-art="words"] .wd-f13 { animation-name: wd-f13; }
+@keyframes wd-f13 { 0% { opacity: 0; } 28.1% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l13 { animation-name: wd-l13; }
+@keyframes wd-l13 { 0% { opacity: 0; fill: var(--fg); } 18.4% { opacity: 1; fill: var(--fg); } 28.1% { opacity: 1; fill: var(--fg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l13 { fill: var(--fg); }
+.hub-mark[data-art="words"] .wd-l14 { animation-name: wd-l14; }
+@keyframes wd-l14 { 0% { opacity: 0; fill: var(--fg); } 20.2% { opacity: 1; fill: var(--fg); } 29.3% { opacity: 1; fill: var(--faint); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l14 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-f20 { animation-name: wd-f20; }
+@keyframes wd-f20 { 0% { opacity: 0; } 45.0% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l20 { animation-name: wd-l20; }
+@keyframes wd-l20 { 0% { opacity: 0; fill: var(--fg); } 33.5% { opacity: 1; fill: var(--fg); } 45.0% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l20 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f21 { animation-name: wd-f21; }
+@keyframes wd-f21 { 0% { opacity: 0; } 46.2% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l21 { animation-name: wd-l21; }
+@keyframes wd-l21 { 0% { opacity: 0; fill: var(--fg); } 35.3% { opacity: 1; fill: var(--fg); } 46.2% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l21 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f22 { animation-name: wd-f22; }
+@keyframes wd-f22 { 0% { opacity: 0; } 47.4% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l22 { animation-name: wd-l22; }
+@keyframes wd-l22 { 0% { opacity: 0; fill: var(--fg); } 37.1% { opacity: 1; fill: var(--fg); } 47.4% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l22 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-l23 { animation-name: wd-l23; }
+@keyframes wd-l23 { 0% { opacity: 0; fill: var(--fg); } 38.9% { opacity: 1; fill: var(--fg); } 48.6% { opacity: 1; fill: var(--faint); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l23 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-f24 { animation-name: wd-f24; }
+@keyframes wd-f24 { 0% { opacity: 0; } 49.8% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l24 { animation-name: wd-l24; }
+@keyframes wd-l24 { 0% { opacity: 0; fill: var(--fg); } 40.7% { opacity: 1; fill: var(--fg); } 49.8% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l24 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f30 { animation-name: wd-f30; }
+@keyframes wd-f30 { 0% { opacity: 0; } 65.5% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l30 { animation-name: wd-l30; }
+@keyframes wd-l30 { 0% { opacity: 0; fill: var(--fg); } 54.0% { opacity: 1; fill: var(--fg); } 65.5% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l30 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f31 { animation-name: wd-f31; }
+@keyframes wd-f31 { 0% { opacity: 0; } 66.7% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l31 { animation-name: wd-l31; }
+@keyframes wd-l31 { 0% { opacity: 0; fill: var(--fg); } 55.8% { opacity: 1; fill: var(--fg); } 66.7% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l31 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f32 { animation-name: wd-f32; }
+@keyframes wd-f32 { 0% { opacity: 0; } 67.9% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l32 { animation-name: wd-l32; }
+@keyframes wd-l32 { 0% { opacity: 0; fill: var(--fg); } 57.6% { opacity: 1; fill: var(--fg); } 67.9% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l32 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f33 { animation-name: wd-f33; }
+@keyframes wd-f33 { 0% { opacity: 0; } 69.1% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l33 { animation-name: wd-l33; }
+@keyframes wd-l33 { 0% { opacity: 0; fill: var(--fg); } 59.4% { opacity: 1; fill: var(--fg); } 69.1% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l33 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f34 { animation-name: wd-f34; }
+@keyframes wd-f34 { 0% { opacity: 0; } 70.3% { opacity: 1; } 94%, 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l34 { animation-name: wd-l34; }
+@keyframes wd-l34 { 0% { opacity: 0; fill: var(--fg); } 61.2% { opacity: 1; fill: var(--fg); } 70.3% { opacity: 1; fill: var(--bg); } 94%, 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l34 { fill: var(--bg); }
+/* while the board draws in, the loop waits (it starts from the top once the A has landed) */
+.hub-mark.wd-in .wd text, .hub-mark.wd-in .wd rect { animation-name: none !important; }
+@keyframes wd-refresh { 0% { opacity: 0; } 94% { opacity: 1; } 97%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .hub-mark[data-art="words"] .wd-r, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation: none; }
-  .hub-mark[data-art="words"] .wd-r { opacity: 1; }
+  .hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation: none; }
   .hub-mark .wd text.wd-a { fill: var(--bg); }
 }
 
@@ -1144,11 +1226,12 @@ body::after {
             <rect id="hubSquare" x=".8" y=".8" width="238.4" height="238.4"/>
             <!-- Wordism.: the mark's triangle becomes the A of a word on a
                  board of letter squares, which draws itself in around it;
-                 rows of guesses fill in until the word is found (js/game.js) -->
+                 each guess is typed letter by letter, then its marks show, until the
+                 word is found (keyframes in css/style.css) -->
             <g id="hubWords" class="wd">
               <g id="hubWordGrid"><rect class="wd-line" pathLength="1" x="18" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="165" width="36" height="36"/></g>
-              <g class="wd-r wd-r1"><text class="wd-out" x="36.0" y="58.0">C</text><text class="wd-out" x="78.0" y="58.0">R</text><rect class="wd-right" x="102" y="39" width="36" height="36"/><text class="wd-right" x="120.0" y="58.0">A</text><text class="wd-out" x="162.0" y="58.0">N</text><text class="wd-out" x="204.0" y="58.0">E</text></g><g class="wd-r wd-r2"><rect class="wd-moved" x="20.5" y="83.5" width="31" height="31"/><text class="wd-moved" x="36.0" y="100.0">L</text><rect class="wd-moved" x="62.5" y="83.5" width="31" height="31"/><text class="wd-moved" x="78.0" y="100.0">A</text><rect class="wd-moved" x="104.5" y="83.5" width="31" height="31"/><text class="wd-moved" x="120.0" y="100.0">P</text><rect class="wd-moved" x="146.5" y="83.5" width="31" height="31"/><text class="wd-moved" x="162.0" y="100.0">S</text><text class="wd-out" x="204.0" y="100.0">E</text></g><g class="wd-r wd-r3"><rect class="wd-right" x="18" y="123" width="36" height="36"/><text class="wd-right" x="36.0" y="142.0">P</text><rect class="wd-right" x="60" y="123" width="36" height="36"/><text class="wd-right" x="78.0" y="142.0">L</text><rect class="wd-right" x="102" y="123" width="36" height="36"/><text class="wd-right" x="120.0" y="142.0">A</text><text class="wd-out" x="162.0" y="142.0">T</text><rect class="wd-right" x="186" y="123" width="36" height="36"/><text class="wd-right" x="204.0" y="142.0">S</text></g><g class="wd-r wd-r4"><rect class="wd-right" x="18" y="165" width="36" height="36"/><text class="wd-right" x="36.0" y="184.0">P</text><rect class="wd-right" x="60" y="165" width="36" height="36"/><text class="wd-right" x="78.0" y="184.0">L</text><rect class="wd-right" x="102" y="165" width="36" height="36"/><rect class="wd-right" x="144" y="165" width="36" height="36"/><text class="wd-right" x="162.0" y="184.0">Y</text><rect class="wd-right" x="186" y="165" width="36" height="36"/><text class="wd-right" x="204.0" y="184.0">S</text></g>
-              <text id="hubA" class="wd-a" x="120" y="184">A</text>
+              <g class="wd-r"><text class="wd-l wd-l00" x="36.0" y="58.0">C</text><text class="wd-l wd-l01" x="78.0" y="58.0">R</text><rect class="wd-right wd-f02" x="102" y="39" width="36" height="36"/><text class="wd-l wd-l03" x="162.0" y="58.0">N</text><text class="wd-l wd-l04" x="204.0" y="58.0">E</text></g><g class="wd-r"><rect class="wd-moved wd-f10" x="20.5" y="83.5" width="31" height="31"/><text class="wd-l wd-l10" x="36.0" y="100.0">L</text><rect class="wd-moved wd-f11" x="62.5" y="83.5" width="31" height="31"/><text class="wd-l wd-l11" x="78.0" y="100.0">A</text><rect class="wd-moved wd-f12" x="104.5" y="83.5" width="31" height="31"/><text class="wd-l wd-l12" x="120.0" y="100.0">P</text><rect class="wd-moved wd-f13" x="146.5" y="83.5" width="31" height="31"/><text class="wd-l wd-l13" x="162.0" y="100.0">S</text><text class="wd-l wd-l14" x="204.0" y="100.0">E</text></g><g class="wd-r"><rect class="wd-right wd-f20" x="18" y="123" width="36" height="36"/><text class="wd-l wd-l20" x="36.0" y="142.0">P</text><rect class="wd-right wd-f21" x="60" y="123" width="36" height="36"/><text class="wd-l wd-l21" x="78.0" y="142.0">L</text><rect class="wd-right wd-f22" x="102" y="123" width="36" height="36"/><text class="wd-l wd-l22" x="120.0" y="142.0">A</text><text class="wd-l wd-l23" x="162.0" y="142.0">T</text><rect class="wd-right wd-f24" x="186" y="123" width="36" height="36"/><text class="wd-l wd-l24" x="204.0" y="142.0">S</text></g><g class="wd-r"><rect class="wd-right wd-f30" x="18" y="165" width="36" height="36"/><text class="wd-l wd-l30" x="36.0" y="184.0">P</text><rect class="wd-right wd-f31" x="60" y="165" width="36" height="36"/><text class="wd-l wd-l31" x="78.0" y="184.0">L</text><rect class="wd-right wd-f32" x="102" y="165" width="36" height="36"/><text class="wd-l wd-l32" x="120.0" y="184.0">A</text><rect class="wd-right wd-f33" x="144" y="165" width="36" height="36"/><text class="wd-l wd-l33" x="162.0" y="184.0">Y</text><rect class="wd-right wd-f34" x="186" y="165" width="36" height="36"/><text class="wd-l wd-l34" x="204.0" y="184.0">S</text></g>
+              <text id="hubA" class="wd-a" x="120" y="58">A</text>
               <rect class="wd-refresh" x="16" y="37" width="208" height="166"/>
             </g>
             <path id="hubTri" class="mk-only" d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
@@ -7150,7 +7233,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -7636,10 +7719,10 @@ body::after {
     cabTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
   }
 
-  // The mark's triangle shrinks into the A of the word on the bottom row as
+  // The mark's triangle shrinks into the A of the first word (Oliver) as
   // the square and globe step away; then the letter squares draw in around
   // it and the guesses start filling in. Going back runs it the other way.
-  var WD_TRI = "translate(111.96px, 174.1px) scale(0.06753)"; // over the A's own outline
+  var WD_TRI = "translate(111.96px, 48.1px) scale(0.06753)"; // over the A's own outline
   var WD_STROKE = 44;
   var wdTimer = 0;
   function wordParts() {
@@ -7654,7 +7737,7 @@ body::after {
     var p = wordParts();
     els.hubMark.classList.add("wd-in");
     fadeAll(p.away, 1, 0, DEVELOP_MS);
-    fadeAll(p.rest, 0, 0, CAB_MS * 0.45 + 520);
+    fadeAll(p.rest, 0, 0, CAB_MS * 0.45 + 520 + 20 * 22 + 40); // guesses wait until the board is drawn
     els.hubTri.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: WD_TRI, strokeWidth: WD_STROKE }],
       { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
     // once it's the A's size and place, the triangle steps over into the letter
@@ -7805,6 +7888,7 @@ body::after {
 
   // Put the art back to how it rests (after a morph, or when one is cut short).
   function settleArt() {
+    var wordsArrived = els.hubMark.classList.contains("wd-in");
     els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
     els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out");
     clearTimeout(cabTimer);
@@ -7813,6 +7897,8 @@ body::after {
     els.menuGlobe.style.visibility = "";
     els.mapBoard.style.visibility = "";
     if (SHELVES[place]) setArt(SHELVES[place].art);
+    // Wordism.: start the typing loop now, so the first word types around the A that just landed
+    if (wordsArrived) els.hubWords.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
   }
 
   // ---------- transitions ----------

@@ -110,7 +110,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -596,10 +596,10 @@
     cabTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
   }
 
-  // The mark's triangle shrinks into the A of the word on the bottom row as
+  // The mark's triangle shrinks into the A of the first word (Oliver) as
   // the square and globe step away; then the letter squares draw in around
   // it and the guesses start filling in. Going back runs it the other way.
-  var WD_TRI = "translate(111.96px, 174.1px) scale(0.06753)"; // over the A's own outline
+  var WD_TRI = "translate(111.96px, 48.1px) scale(0.06753)"; // over the A's own outline
   var WD_STROKE = 44;
   var wdTimer = 0;
   function wordParts() {
@@ -614,7 +614,7 @@
     var p = wordParts();
     els.hubMark.classList.add("wd-in");
     fadeAll(p.away, 1, 0, DEVELOP_MS);
-    fadeAll(p.rest, 0, 0, CAB_MS * 0.45 + 520);
+    fadeAll(p.rest, 0, 0, CAB_MS * 0.45 + 520 + 20 * 22 + 40); // guesses wait until the board is drawn
     els.hubTri.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: WD_TRI, strokeWidth: WD_STROKE }],
       { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
     // once it's the A's size and place, the triangle steps over into the letter
@@ -765,6 +765,7 @@
 
   // Put the art back to how it rests (after a morph, or when one is cut short).
   function settleArt() {
+    var wordsArrived = els.hubMark.classList.contains("wd-in");
     els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
     els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out");
     clearTimeout(cabTimer);
@@ -773,6 +774,8 @@
     els.menuGlobe.style.visibility = "";
     els.mapBoard.style.visibility = "";
     if (SHELVES[place]) setArt(SHELVES[place].art);
+    // Wordism.: start the typing loop now, so the first word types around the A that just landed
+    if (wordsArrived) els.hubWords.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
   }
 
   // ---------- transitions ----------
