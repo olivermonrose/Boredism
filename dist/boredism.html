@@ -1176,6 +1176,12 @@ body::after {
   .blk-bar .tet-stat-value { font-size: 28px; }
 }
 
+/* home: the credits total, in a gap between Geographism. and Luckism. */
+.home-credits { padding: 40px 0 28px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 6px; }
+.home-credits-n { font-size: clamp(48px, 7vw, 76px); font-weight: 700; line-height: .95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.home-credits-label { font-size: 15px; color: var(--muted); }
+@media (max-width: 760px) { .home-credits { padding: 28px 0 20px; } }
+
 /* ---------- Luckism.: the mark becomes a die ---------- */
 .hub-mark .dc { display: none; }
 .hub-mark[data-art="dice"] .dc, .hub-mark.dc-out .dc { display: inline; }
@@ -1357,12 +1363,12 @@ body::after {
   font: 700 11px/20px var(--font); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; z-index: 1;
 }
 .bj-status { margin: 0; font-size: 17px; font-weight: 700; min-height: 1.4em; text-align: center; }
-.coin-toast {
+.credit-toast {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 80;
   background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 700; font-size: 15px;
   opacity: 0; pointer-events: none; transition: opacity .28s steps(4, end);
 }
-.coin-toast.on { opacity: 1; }
+.credit-toast.on { opacity: 1; }
 
 /* Blackjack */
 .bj-table { width: min(640px, 100%); box-sizing: border-box; border: 1.6px solid var(--fg); padding: 18px; display: flex; flex-direction: column; gap: 14px; min-height: 330px; }
@@ -4481,7 +4487,7 @@ body::after {
     function gameOver() {
       setStatus("over");
       cancelAnimationFrame(raf);
-      if (opts.earn) opts.earn(eng.lines, "Stack"); // Luckism. coins: 1 a line
+      if (opts.earn) opts.earn(eng.lines, "Stack"); // Luckism. credits: 1 a line
       var b = best(), isBest = eng.score > 0 && (!b || eng.score > b.score);
       if (isBest && opts.save) opts.save(BEST, { score: eng.score, lines: eng.lines, level: eng.level, date: Date.now() });
       overTitle.textContent = "Game over";
@@ -4981,7 +4987,7 @@ body::after {
       stopClock();
       elapsed = performance.now() - t0;
       if (board.status === "won") {
-        if (opts.earn) opts.earn(100, "Mines"); // Luckism. coins: second only to Sudoku (Oliver)
+        if (opts.earn) opts.earn(100, "Mines"); // Luckism. credits: second only to Sudoku (Oliver)
         var b = best(), isBest = !b || elapsed < b.ms;
         if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
         noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
@@ -5466,7 +5472,7 @@ body::after {
       drawing = -1;
       draw();
       if (level.solved(paths)) {
-        if (!won && opts.earn) opts.earn((n - 3) * 5, "Link"); // Luckism. coins: 10 for 5x5 up to 30 for 9x9
+        if (!won && opts.earn) opts.earn((n - 3) * 5, "Link"); // Luckism. credits: 10 for 5x5 up to 30 for 9x9
         won = true;
         note.hidden = false;
         nextBtn.focus({ preventScroll: true });
@@ -5579,7 +5585,7 @@ body::after {
   Game.prototype.reset = function () {
     this.board = new Array(N * N).fill(0);
     this.score = 0;
-    this.lines = 0; // rows and columns cleared (Luckism. coins: 1 each)
+    this.lines = 0; // rows and columns cleared (Luckism. credits: 1 each)
     this.streak = 0;
     this.sinceClear = 3;
     this.over = false;
@@ -5811,7 +5817,7 @@ body::after {
 
     function finishIfOver() {
       if (!game.over) return;
-      if (opts.earn) opts.earn(game.lines, "Blocks"); // Luckism. coins: 1 a line (Oliver)
+      if (opts.earn) opts.earn(game.lines, "Blocks"); // Luckism. credits: 1 a line (Oliver)
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
       noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
@@ -6536,7 +6542,7 @@ body::after {
     function win() {
       stopClock();
       game.won = true;
-      if (opts.earn) opts.earn(mode === "hard" ? 250 : 150, "Sudoku"); // Luckism. coins: the most of any Gameism. game (Oliver)
+      if (opts.earn) opts.earn(mode === "hard" ? 250 : 150, "Sudoku"); // Luckism. credits: the most of any Gameism. game (Oliver)
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
@@ -6931,7 +6937,7 @@ body::after {
     function lose(why) {
       state = "over";
       clearTimers();
-      if (opts.earn) opts.earn(Math.min(40, game.score * 2), "Echo"); // Luckism. coins: 2 a round, up to 40
+      if (opts.earn) opts.earn(Math.min(40, game.score * 2), "Echo"); // Luckism. credits: 2 a round, up to 40
       pads.forEach(function (p) { p.classList.remove("lit"); });
       // show the one that was next
       var want = game.seq[game.at];
@@ -7372,7 +7378,7 @@ body::after {
     function run() { if (!raf && active && !paused && !game.over) { last = 0; raf = requestAnimationFrame(loop); } }
 
     function finish() {
-      if (opts.earn) opts.earn((game.level - 1) * 15, "Bricks"); // Luckism. coins: 15 a wall cleared
+      if (opts.earn) opts.earn((game.level - 1) * 15, "Bricks"); // Luckism. credits: 15 a wall cleared
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:bricks", { score: game.score, date: Date.now() });
       noteText.textContent = "Score " + game.score.toLocaleString("en-US") + ", level " + game.level + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
@@ -7881,7 +7887,7 @@ body::after {
       setTimeout(function () {
         popping = false;
         if (e.done) {
-          if (opts.earn) opts.earn(60, "Pegs"); // Luckism. coins: 60 a level, third after Sudoku and Mines (Oliver)
+          if (opts.earn) opts.earn(60, "Pegs"); // Luckism. credits: 60 a level, third after Sudoku and Mines (Oliver)
           var isBest = keepBest();
           noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
           noteBtn.textContent = "Next level";
@@ -7972,31 +7978,34 @@ body::after {
 
 </script>
   <script>
-/* Coins for Luckism. (Blackjack, Craps, Roulette).
+/* Credits for Luckism. (Blackjack, Craps, Roulette).
  *
- * One purse for the whole of Boredism, kept as "boredism:coins". It starts
+ * One purse for the whole of Boredism, kept as "boredism:credits". It starts
  * at 500 and is never topped up for free: the only way to get more is to
  * win at the tables or to play the Gameism. and Wordism. games, which pay a
- * few coins when a game ends (see EARN in README). Coins are taken from the
+ * few credits when a game ends (see EARN in README). Credits are taken from the
  * purse when a bet is played (Deal, Roll, Spin), never before, so leaving a
  * table with chips still on it costs nothing.
  *
  * Also here: the chip picker and the betting buttons the three tables share,
- * and a small note that shows coins as they come in.
+ * and a small note that shows credits as they come in.
  */
 (function (root) {
   "use strict";
 
-  var KEY = "boredism:coins";
+  var KEY = "boredism:credits";
   var START = 500;
   var CHIPS = [5, 25, 100, 500];
   var MIN = 5;
   var listeners = [];
 
   function store() { return root.localStorage || (typeof localStorage !== "undefined" ? localStorage : null); }
+  var OLD_KEY = "boredism:" + "co" + "ins"; // what they were called at first; carried over once
   function read() {
     try {
-      var v = JSON.parse(store().getItem(KEY));
+      var raw = store().getItem(KEY);
+      if (raw === null && store().getItem(OLD_KEY) !== null) { raw = store().getItem(OLD_KEY); store().setItem(KEY, raw); store().removeItem(OLD_KEY); }
+      var v = JSON.parse(raw);
       if (typeof v === "number" && isFinite(v) && v >= 0) return Math.floor(v);
     } catch (e) {}
     return START;
@@ -8006,7 +8015,7 @@ body::after {
     listeners.forEach(function (f) { f(v); });
   }
   function get() { return read(); }
-  // take n coins if there are enough; true if taken
+  // take n credits if there are enough; true if taken
   function take(n) {
     var v = read();
     if (n <= 0) return true;
@@ -8014,12 +8023,12 @@ body::after {
     write(v - n);
     return true;
   }
-  // add n coins; why: the game they came from, for the note
+  // add n credits; why: the game they came from, for the note
   function add(n, why) {
     n = Math.floor(n);
     if (!(n > 0)) return;
     write(read() + n);
-    if (why) toast("+" + fmt(n) + (n === 1 ? " coin" : " coins") + " from " + why);
+    if (why) toast("+" + fmt(n) + (n === 1 ? " credit" : " credits") + " from " + why);
   }
   function on(f) { listeners.push(f); }
   function fmt(n) { return Math.floor(n).toLocaleString("en-US"); }
@@ -8030,7 +8039,7 @@ body::after {
     if (typeof document === "undefined") return;
     if (!toastEl) {
       toastEl = document.createElement("div");
-      toastEl.className = "coin-toast";
+      toastEl.className = "credit-toast";
       toastEl.setAttribute("role", "status");
       toastEl.setAttribute("aria-live", "polite");
       document.body.appendChild(toastEl);
@@ -8057,7 +8066,7 @@ body::after {
     CHIPS.forEach(function (c) {
       var b = el("button", "lk-chip", String(c));
       b.type = "button";
-      b.setAttribute("aria-label", c + " coin chip");
+      b.setAttribute("aria-label", c + " credit chip");
       b.addEventListener("click", function () { set(c); });
       wrap.appendChild(b);
       buttons.push(b);
@@ -8088,7 +8097,7 @@ body::after {
 
   var api = { get: get, take: take, add: add, on: on, fmt: fmt, toast: toast, chipPicker: chipPicker, stat: stat, marker: marker, short: short, CHIPS: CHIPS, MIN: MIN, START: START, el: el };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.Coins = api;
+  else root.Credits = api;
 })(typeof window !== "undefined" ? window : this);
 
 </script>
@@ -8103,8 +8112,8 @@ body::after {
  * is offered when the dealer shows an ace: half the bet, paid 2 to 1 if the
  * dealer has blackjack. No surrender (most tables don't offer it).
  *
- * Round is the rules alone (no DOM), for Node tests. Coins are handled by
- * the screen (js/coins.js): a bet is taken when you deal, double or split.
+ * Round is the rules alone (no DOM), for Node tests. Credits are handled by
+ * the screen (js/credits.js): a bet is taken when you deal, double or split.
  */
 (function (root) {
   "use strict";
@@ -8138,7 +8147,7 @@ body::after {
   }
   function isBlackjack(cards) { return cards.length === 2 && score(cards).total === 21; }
 
-  // One round. bet: coins on the first hand. Results per hand once done:
+  // One round. bet: credits on the first hand. Results per hand once done:
   // "blackjack" (paid 3:2), "win", "push", "lose", "bust".
   function Round(shoe, bet) {
     this.shoe = shoe;
@@ -8175,7 +8184,7 @@ body::after {
     if (what === "split") return h.cards.length === 2 && this.hands.length < 4 && cardValue(h.cards[0]) === cardValue(h.cards[1]);
     return false;
   };
-  // the coins an action needs on top of what's bet already
+  // the credits an action needs on top of what's bet already
   Round.prototype.cost = function (what) { return what === "double" || what === "split" ? this.hand().bet : what === "insure" ? Math.floor(this.hands[0].bet / 2) : 0; };
   Round.prototype.hit = function () {
     if (!this.can("hit")) return false;
@@ -8243,7 +8252,7 @@ body::after {
       else h.result = "lose";
     });
   };
-  // coins handed back for a hand (stake included)
+  // credits handed back for a hand (stake included)
   function payout(h) {
     return h.result === "blackjack" ? h.bet + Math.ceil(h.bet * 1.5) : h.result === "win" ? h.bet * 2 : h.result === "push" ? h.bet : 0;
   }
@@ -8265,14 +8274,14 @@ body::after {
 
   function mount(container, opts) {
     opts = opts || {};
-    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    var C = root.Credits, K = root.ArcadeKit, el = C.el;
     function load(k, f) { return opts.load ? opts.load(k, f) : f; }
     function save(k, v) { if (opts.save) opts.save(k, v); }
     var active = false, shoe = new Shoe(), round = null, bet = load("blackjack:bet", 25), busy = false, timers = [];
 
     var wrap = el("div", "lk bj");
     var bar = el("div", "mine-bar lk-bar");
-    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "Bet");
+    var creditsEl = C.stat(bar, "Credits"), betEl = C.stat(bar, "Bet");
     bar.appendChild(K.soundButton());
     wrap.appendChild(bar);
 
@@ -8390,7 +8399,7 @@ body::after {
     function refresh() {
       var asking = round && round.phase === "insurance";
       var playing = round && round.phase === "play";
-      coinsEl.textContent = C.fmt(C.get());
+      creditsEl.textContent = C.fmt(C.get());
       betEl.textContent = C.fmt(playing || asking ? round.staked() : bet);
       betRow.hidden = !!(playing || asking);
       playRow.hidden = !playing;
@@ -8410,7 +8419,7 @@ body::after {
     function deal() {
       if (busy || (round && round.phase === "play")) return;
       if (bet < C.MIN) { status.textContent = "Add some chips to bet."; return; }
-      if (!C.take(bet)) { status.textContent = "Not enough coins. Play a Gameism. or Wordism. game to earn more."; return; }
+      if (!C.take(bet)) { status.textContent = "Not enough credits. Play a Gameism. or Wordism. game to earn more."; return; }
       save("blackjack:bet", bet);
       if (shoe.low()) { shoe.shuffle(); }
       shown = { dealer: 0, hands: [] };
@@ -8431,7 +8440,7 @@ body::after {
     }
     function insure(take) {
       if (busy || !round || round.phase !== "insurance") return;
-      if (take && !C.take(round.cost("insure"))) { status.textContent = "Not enough coins for insurance."; return; }
+      if (take && !C.take(round.cost("insure"))) { status.textContent = "Not enough credits for insurance."; return; }
       round.insure(take);
       if (round.phase === "done") settle();
       else { status.textContent = take ? "The dealer doesn't have blackjack. Insurance lost." : "The dealer doesn't have blackjack. Hit or stand?"; refresh(); focusAction(); }
@@ -8439,7 +8448,7 @@ body::after {
     function act(a) {
       if (busy || !round || round.phase !== "play" || !round.can(a)) return;
       var cost = round.cost(a);
-      if (cost && !C.take(cost)) { status.textContent = "Not enough coins to " + a + "."; return; }
+      if (cost && !C.take(cost)) { status.textContent = "Not enough credits to " + a + "."; return; }
       round[a]();
       K.tone(a === "stand" ? 500 : 1200, 0.04, "square", 0.05);
       busy = true;
@@ -8470,7 +8479,7 @@ body::after {
         if (bet > C.get()) bet = Math.max(0, Math.floor(C.get() / C.MIN) * C.MIN);
         busy = false;
         refresh();
-        if (C.get() < C.MIN) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+        if (C.get() < C.MIN) status.textContent += " You're out of credits. Play a Gameism. or Wordism. game to earn more.";
         dealBtn.focus({ preventScroll: true });
       }, t + 350);
     }
@@ -8526,8 +8535,8 @@ body::after {
  *     (pass) or 6x (don't).
  *   One roll: Field (3, 4, 9, 10, 11 pay 1:1; 2 and 12 pay 2:1), Any 7 (4:1),
  *     Any craps (2, 3 or 12; 7:1).
- * Line bets can't come down once there's a point. Coins are taken when you
- * roll (js/coins.js).
+ * Line bets can't come down once there's a point. Credits are taken when you
+ * roll (js/credits.js).
  *
  * Table is the rules alone (no DOM), for Node tests.
  */
@@ -8537,7 +8546,7 @@ body::after {
   var SPOTS = ["pass", "dont", "passOdds", "dontOdds", "field", "any7", "anyCraps"];
   var ODDS_MAX = { 4: 3, 10: 3, 5: 4, 9: 4, 6: 5, 8: 5 };
   // winnings for a bet of `a` (stake not included)
-  // (there are no half coins, so a part coin is rounded up, in your favour)
+  // (there are no half credits, so a part credit is rounded up, in your favour)
   function trueOdds(point, a) { return point === 4 || point === 10 ? a * 2 : point === 5 || point === 9 ? Math.ceil(a * 3 / 2) : Math.ceil(a * 6 / 5); }
   function layOdds(point, a) { return point === 4 || point === 10 ? Math.ceil(a / 2) : point === 5 || point === 9 ? Math.ceil(a * 2 / 3) : Math.ceil(a * 5 / 6); }
 
@@ -8557,7 +8566,7 @@ body::after {
   // can the bet on `spot` be taken back? (line bets stay once there's a point)
   Table.prototype.canTake = function (spot) { return !((spot === "pass" || spot === "dont") && this.point); };
   // Roll the dice. Returns { total, results: [{spot, stake, win, paid}], point, was }
-  // where paid = coins handed back (stake + win, 0 if lost, stake on a tie).
+  // where paid = credits handed back (stake + win, 0 if lost, stake on a tie).
   Table.prototype.roll = function (d1, d2) {
     var n = d1 + d2, p = this.point, b = this.bets, out = [];
     function settle(spot, win, tie) {
@@ -8604,12 +8613,12 @@ body::after {
 
   function mount(container, opts) {
     opts = opts || {};
-    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    var C = root.Credits, K = root.ArcadeKit, el = C.el;
     var active = false, table = new Table(), staged = {}, order = [], last = null, rolling = false, random = opts.random || Math.random;
 
     var wrap = el("div", "lk cr");
     var bar = el("div", "mine-bar lk-bar");
-    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "On the table"), pointEl = C.stat(bar, "Point", "Off");
+    var creditsEl = C.stat(bar, "Credits"), betEl = C.stat(bar, "On the table"), pointEl = C.stat(bar, "Point", "Off");
     bar.appendChild(K.soundButton());
     wrap.appendChild(bar);
 
@@ -8668,7 +8677,7 @@ body::after {
     function place(s) {
       if (rolling) return;
       var v = picker.value;
-      if (v > free()) { status.textContent = "Not enough coins for that chip."; return; }
+      if (v > free()) { status.textContent = "Not enough credits for that chip."; return; }
       if (!table.canBet(s, (staged[s] || 0) + v)) {
         status.textContent = s === "pass" || s === "dont" ? "Line bets go down before the point is set." :
           s === "passOdds" || s === "dontOdds" ? (!table.point ? "Odds go behind a line bet once there's a point." : !table.bets[s === "passOdds" ? "pass" : "dont"] ? "Odds need a " + (s === "passOdds" ? "pass line" : "don\u2019t pass") + " bet." : "That's the most odds allowed here.") : "";
@@ -8705,7 +8714,7 @@ body::after {
     });
 
     function refresh() {
-      coinsEl.textContent = C.fmt(free());
+      creditsEl.textContent = C.fmt(free());
       betEl.textContent = C.fmt(table.onTable() + stagedTotal());
       pointEl.textContent = table.point ? String(table.point) : "Off";
       [4, 5, 6, 8, 9, 10].forEach(function (n) { pointBoxes[n].classList.toggle("on", table.point === n); });
@@ -8727,7 +8736,7 @@ body::after {
       if (rolling) return;
       var st = stagedTotal();
       if (table.onTable() + st === 0) { status.textContent = "Put a bet down first."; return; }
-      if (!C.take(st)) { status.textContent = "Not enough coins."; return; }
+      if (!C.take(st)) { status.textContent = "Not enough credits."; return; }
       for (var k in staged) table.bets[k] += staged[k];
       if (st) last = staged;
       staged = {}; order = [];
@@ -8770,7 +8779,7 @@ body::after {
       // flash the spots that paid
       r.results.forEach(function (x) { if (x.paid > x.stake) { spotEls[x.spot].classList.add("won"); setTimeout(function () { spotEls[x.spot].classList.remove("won"); }, 1200); } });
       refresh();
-      if (C.get() < C.MIN && !table.onTable()) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+      if (C.get() < C.MIN && !table.onTable()) status.textContent += " You're out of credits. Play a Gameism. or Wordism. game to earn more.";
     }
     rollBtn.addEventListener("click", function () { roll(); });
     document.addEventListener("keydown", function (e) {
@@ -8807,7 +8816,7 @@ body::after {
  * A single-zero (European) wheel: 37 pockets, the better odds of the two
  * common wheels. Bets: a single number (35 to 1); red or black, odd or
  * even, 1-18 or 19-36 (1 to 1); a dozen or a column (2 to 1). Zero loses
- * every outside bet. Coins are taken when you spin (js/coins.js).
+ * every outside bet. Credits are taken when you spin (js/credits.js).
  *
  * In black and white: black pockets are solid ink, red pockets are paper
  * with an ink edge, and zero is the washed-out grey of the page.
@@ -8822,7 +8831,7 @@ body::after {
   function isRed(n) { return RED.indexOf(n) >= 0; }
   function colour(n) { return n === 0 ? "zero" : isRed(n) ? "red" : "black"; }
 
-  // what a bet pays (winnings per coin, stake not included), or -1 if it loses
+  // what a bet pays (winnings per credit, stake not included), or -1 if it loses
   function pays(key, n) {
     if (key.indexOf("n") === 0) return +key.slice(1) === n ? 35 : -1;
     if (n === 0) return -1;
@@ -8838,7 +8847,7 @@ body::after {
     }
     return -1;
   }
-  // settle a set of bets {key: coins} on number n: { paid (stake + winnings back), won, lost }
+  // settle a set of bets {key: credits} on number n: { paid (stake + winnings back), won, lost }
   function settle(bets, n) {
     var paid = 0, won = 0, lost = 0;
     for (var k in bets) {
@@ -8852,13 +8861,13 @@ body::after {
   // ---------------------------------------------------------------- screen
   function mount(container, opts) {
     opts = opts || {};
-    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    var C = root.Credits, K = root.ArcadeKit, el = C.el;
     var active = false, bets = {}, order = [], last = null, spinning = false, history = [], random = opts.random || Math.random;
     var colors = {}, wheelAngle = 0, ballAngle = -Math.PI / 2, ballR = 1, result = null, raf = 0, size = 220;
 
     var wrap = el("div", "lk ru");
     var bar = el("div", "mine-bar lk-bar");
-    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "Bet");
+    var creditsEl = C.stat(bar, "Credits"), betEl = C.stat(bar, "Bet");
     bar.appendChild(K.soundButton());
     wrap.appendChild(bar);
 
@@ -8950,7 +8959,7 @@ body::after {
     function place(key) {
       if (spinning) return;
       var v = picker.value;
-      if (total() + v > C.get()) { status.textContent = "Not enough coins for that chip."; return; }
+      if (total() + v > C.get()) { status.textContent = "Not enough credits for that chip."; return; }
       bets[key] = (bets[key] || 0) + v;
       order.push([key, v]);
       status.textContent = "";
@@ -8973,14 +8982,14 @@ body::after {
     rebetBtn.addEventListener("click", function () {
       if (spinning || !last) return;
       var t = 0; for (var k in last) t += last[k];
-      if (t > C.get()) { status.textContent = "Not enough coins for the same bets."; return; }
+      if (t > C.get()) { status.textContent = "Not enough credits for the same bets."; return; }
       bets = {}; order = [];
       for (k in last) { bets[k] = last[k]; order.push([k, last[k]]); }
       refresh();
     });
 
     function refresh() {
-      coinsEl.textContent = C.fmt(C.get() - total());
+      creditsEl.textContent = C.fmt(C.get() - total());
       betEl.textContent = C.fmt(total());
       for (var k in cells) {
         var b = cells[k], m = b.querySelector(".lk-marker");
@@ -9046,7 +9055,7 @@ body::after {
       if (spinning) return;
       var t = total();
       if (!t) { status.textContent = "Put a bet down first."; return; }
-      if (!C.take(t)) { status.textContent = "Not enough coins."; return; }
+      if (!C.take(t)) { status.textContent = "Not enough credits."; return; }
       last = bets;
       var placed = bets;
       spinning = true;
@@ -9099,7 +9108,7 @@ body::after {
       setTimeout(function () { cells["n" + n].classList.remove("hit"); }, 2400);
       drawWheel();
       refresh();
-      if (C.get() < C.MIN) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+      if (C.get() < C.MIN) status.textContent += " You're out of credits. Play a Gameism. or Wordism. game to earn more.";
     }
     spinBtn.addEventListener("click", function () { spin(); });
     document.addEventListener("keydown", function (e) {
@@ -9403,7 +9412,7 @@ body::after {
         stats.streak++;
         if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); }
         var n = game.rows.length;
-        if (opts.earn) opts.earn([30, 25, 20, 15, 10, 5][n - 1], "Guess"); // Luckism. coins: fewer tries, more coins
+        if (opts.earn) opts.earn([30, 25, 20, 15, 10, 5][n - 1], "Guess"); // Luckism. credits: fewer tries, more credits
         noteText.textContent = ["Got it in one!", "Got it in 2.", "Got it in 3.", "Got it in 4.", "Got it in 5.", "Got it in 6. Close one."][n - 1];
       } else {
         stats.streak = 0;
@@ -9804,7 +9813,7 @@ body::after {
       stop();
       status = "over";
       trace = []; typed = ""; drawTrace();
-      if (opts.earn) opts.earn(Math.min(40, Math.ceil(board.score / 2)), "Hunt"); // Luckism. coins: 1 for every 2 points, up to 40
+      if (opts.earn) opts.earn(Math.min(40, Math.ceil(board.score / 2)), "Hunt"); // Luckism. credits: 1 for every 2 points, up to 40
       var b = best(), isBest = board.score > 0 && (!b || board.score > b.score);
       if (isBest) save("best:huntism", { score: board.score, date: Date.now() });
       // the grid stays up so you can look for the words you missed (tap one to see it)
@@ -10236,7 +10245,7 @@ body::after {
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
-    // Luckism.: tables played with coins (js/coins.js), which the other games pay out
+    // Luckism.: tables played with credits (js/credits.js), which the other games pay out
     luckism: { name: "Luckism.", title: "Luckism.", parent: "home", items: ["blackjack", "craps", "roulette"], art: "dice" },
   };
   var GAMES = {
@@ -10277,7 +10286,6 @@ body::after {
   function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
   function metaOf(id) {
     if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
-    if (id === "luckism" && root.Coins) return root.Coins.fmt(root.Coins.get()) + " coins";
     return ""; // rows stay blank unless there's a personal best (Oliver)
   }
 
@@ -10328,6 +10336,22 @@ body::after {
       m.textContent = metaOf(item);
       b.appendChild(h);
       b.appendChild(m);
+      // home: your credits, a running total of how well you play, sit in a
+      // gap above Luckism., where they're spent (Oliver)
+      if (id === "home" && item === "luckism" && root.Credits) {
+        var tally = document.createElement("div");
+        tally.className = "home-credits";
+        tally.id = "homeCredits";
+        var n = document.createElement("div");
+        n.className = "home-credits-n";
+        n.textContent = root.Credits.fmt(root.Credits.get());
+        var l = document.createElement("div");
+        l.className = "home-credits-label";
+        l.textContent = "Credits";
+        tally.appendChild(n);
+        tally.appendChild(l);
+        els.hubList.appendChild(tally);
+      }
       els.hubList.appendChild(b);
     });
     showScreen("hub");
@@ -10440,9 +10464,9 @@ body::after {
     roulette: { module: "Roulette", panel: "roulettePanel", desc: "", ctl: null },
     pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
   };
-  // Coins for Luckism.: the other games pay a few when a game ends
-  function earn(n, why) { if (root.Coins) root.Coins.add(n, why); }
-  var GEO_COINS = 300;
+  // Credits for Luckism.: the other games pay a few when a game ends
+  function earn(n, why) { if (root.Credits) root.Credits.add(n, why); }
+  var GEO_CREDITS = 300;
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
@@ -11216,9 +11240,9 @@ body::after {
 
     var n = game.found.size;
     var p = pct(n);
-    // Luckism. coins: up to 300 for a full quiz, a little more than the best
+    // Luckism. credits: up to 300 for a full quiz, a little more than the best
     // Gameism. game pays (Sudoku Hard, 250) (Oliver)
-    earn(Math.round(GEO_COINS * n / TOTAL), quiz.name);
+    earn(Math.round(GEO_CREDITS * n / TOTAL), quiz.name);
     els.endPct.textContent = "You got " + p + "%";
     var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {

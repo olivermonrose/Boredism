@@ -328,7 +328,7 @@
       stopClock();
       elapsed = performance.now() - t0;
       if (board.status === "won") {
-        if (opts.earn) opts.earn(100, "Mines"); // Luckism. coins: second only to Sudoku (Oliver)
+        if (opts.earn) opts.earn(100, "Mines"); // Luckism. credits: second only to Sudoku (Oliver)
         var b = best(), isBest = !b || elapsed < b.ms;
         if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
         noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");

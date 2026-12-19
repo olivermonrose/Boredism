@@ -243,7 +243,7 @@
         stats.streak++;
         if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); }
         var n = game.rows.length;
-        if (opts.earn) opts.earn([30, 25, 20, 15, 10, 5][n - 1], "Guess"); // Luckism. coins: fewer tries, more coins
+        if (opts.earn) opts.earn([30, 25, 20, 15, 10, 5][n - 1], "Guess"); // Luckism. credits: fewer tries, more credits
         noteText.textContent = ["Got it in one!", "Got it in 2.", "Got it in 3.", "Got it in 4.", "Got it in 5.", "Got it in 6. Close one."][n - 1];
       } else {
         stats.streak = 0;

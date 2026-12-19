@@ -172,7 +172,7 @@ const hubState = () => page.evaluate(() => ({
 }));
 let hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
-check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Gameism.|,Wordism.|,Geographism.|,Luckism.|500 coins", "home lists Gameism., Wordism., Geographism. and Luckism. (with the coins you have) " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Gameism.|,Wordism.|,Geographism.|,Luckism.|" && (await page.evaluate(() => { const t = document.getElementById("homeCredits"), cards = [...document.querySelectorAll("#hubList > *")]; return t && t.textContent === "500Credits" && cards.indexOf(t) === 3; })), "home lists Gameism., Wordism., Geographism., then your credits, then Luckism. " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
 const artState = () => page.evaluate(() => {
@@ -1846,14 +1846,14 @@ await page.evaluate(() => localStorage.clear());
 }
 
 // ---------------------------------------------------------------- Luckism.
-console.log("Luckism.: coins, Blackjack, Craps, Roulette");
+console.log("Luckism.: credits, Blackjack, Craps, Roulette");
 {
 await page.setViewport({ width: 1366, height: 900 });
 await fresh();
 const waitFor = async (fn, arg, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await page.evaluate(fn, arg)) return true; await sleep(40); } return false; };
-const coins = () => page.evaluate(() => window.Coins.get());
+const credits = () => page.evaluate(() => window.Credits.get());
 const fits = (sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { sideways: document.documentElement.scrollWidth > innerWidth + 1, left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), ok: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width > 200 }; }, sel);
-// coins come from the other games
+// credits come from the other games
 await page.click('#hubList .card[data-to="gameism"]'); await sleep(1300);
 await page.click('#hubList .card[data-to="echo"]'); await sleep(1300);
 await page.click("#echoPanel .play-btn");
@@ -1862,8 +1862,8 @@ await page.evaluate(() => window.Boredism.echo.press(window.Boredism.echo.game.s
 await waitFor(() => window.Boredism.echo.state === "input" && window.Boredism.echo.game.seq.length === 2);
 await page.evaluate(() => window.Boredism.echo.press((window.Boredism.echo.game.seq[0] + 1) % 4));
 await sleep(200);
-const toast = await page.evaluate(() => { const t = document.querySelector(".coin-toast"); return t && t.classList.contains("on") ? t.textContent : null; });
-check((await coins()) === 502 && toast === "+2 coins from Echo", "a finished Gameism. game pays coins, and says so " + JSON.stringify([await coins(), toast]));
+const toast = await page.evaluate(() => { const t = document.querySelector(".credit-toast"); return t && t.classList.contains("on") ? t.textContent : null; });
+check((await credits()) === 502 && toast === "+2 credits from Echo", "a finished Gameism. game pays credits, and says so " + JSON.stringify([await credits(), toast]));
 await page.click("#arcadeBack"); await sleep(1300);
 await page.click("#hubBack"); await sleep(1600);
 // Geographism. pays too: up to 300 for a whole quiz
@@ -1874,8 +1874,8 @@ await page.click("#playBtn"); await sleep(800);
 await page.type("#answer", "france", { delay: 30 }); await sleep(900);
 await page.type("#answer", "brazil", { delay: 30 }); await sleep(900);
 await page.click("#giveUp"); await sleep(400);
-const geo = await page.evaluate(() => ({ found: window.Boredism.game.found.size, coins: window.Coins.get(), toast: document.querySelector(".coin-toast").textContent }));
-check(geo.found === 2 && geo.coins === 502 + Math.round(300 * 2 / 197) && geo.toast === "+3 coins from Globe", "a finished Globe quiz pays coins for what you named " + JSON.stringify(geo));
+const geo = await page.evaluate(() => ({ found: window.Boredism.game.found.size, credits: window.Credits.get(), toast: document.querySelector(".credit-toast").textContent }));
+check(geo.found === 2 && geo.credits === 502 + Math.round(300 * 2 / 197) && geo.toast === "+3 credits from Globe", "a finished Globe quiz pays credits for what you named " + JSON.stringify(geo));
 await page.click("#endMenuBtn"); await sleep(1500);
 await page.click("#menuBack"); await sleep(1500);
 await page.click("#hubBack"); await sleep(1600);
@@ -1899,11 +1899,11 @@ check(f.ok && !f.sideways, "Blackjack fits the screen " + JSON.stringify(f));
   await page.evaluate(() => { window.Boredism.blackjack.bet = 0; });
   await page.click('#blackjackPanel .lk-chip:nth-child(2)'); await page.click('#blackjackPanel .lk-chip:nth-child(1)');
   const bet = await page.evaluate(() => window.Boredism.blackjack.bet);
-  const c0 = await coins();
+  const c0 = await credits();
   await page.click("#blackjackPanel .play-btn:not([hidden])");
   await waitFor(() => !window.Boredism.blackjack.busy);
   const r = await page.evaluate(() => { const r = window.Boredism.blackjack.round; return { phase: r.phase, cards: r.hands[0].cards.length, dealer: r.dealer.length, back: document.querySelectorAll(".bj-card.back").length }; });
-  check(bet === 30 && (await coins()) <= c0 - 30 + (r.phase === "done" ? 75 : 0) && r.cards === 2 && (r.phase === "done" || r.back === 1), "chips make the bet, Deal takes it and deals two cards each, one of the dealer's face down " + JSON.stringify({ bet, c0, r }));
+  check(bet === 30 && (await credits()) <= c0 - 30 + (r.phase === "done" ? 75 : 0) && r.cards === 2 && (r.phase === "done" || r.back === 1), "chips make the bet, Deal takes it and deals two cards each, one of the dealer's face down " + JSON.stringify({ bet, c0, r }));
   // play it out with the keyboard (turning down insurance if the dealer shows an ace)
   if (await page.evaluate(() => window.Boredism.blackjack.round.phase === "insurance")) { await page.keyboard.press("n"); await waitFor(() => !window.Boredism.blackjack.busy); }
   for (let i = 0; i < 6 && (await page.evaluate(() => window.Boredism.blackjack.round.phase === "play")); i++) { await page.keyboard.press("s"); await waitFor(() => !window.Boredism.blackjack.busy); }
@@ -1917,17 +1917,17 @@ await page.click('#hubList .card[data-to="craps"]'); await sleep(1300);
 f = await fits(".cr-table");
 check(f.ok && !f.sideways, "Craps fits the screen " + JSON.stringify(f));
 {
-  const c0 = await coins();
+  const c0 = await credits();
   await page.click("#crapsPanel .cr-pass");
-  const staged = await page.evaluate(() => ({ s: window.Boredism.craps.staged.pass, coins: document.querySelector("#crapsPanel .tet-stat-value").textContent }));
+  const staged = await page.evaluate(() => ({ s: window.Boredism.craps.staged.pass, credits: document.querySelector("#crapsPanel .tet-stat-value").textContent }));
   await page.evaluate(() => window.Boredism.craps.roll([3, 3]));
   await waitFor(() => !window.Boredism.craps.rolling);
   const p = await page.evaluate(() => ({ point: window.Boredism.craps.table.point, pass: window.Boredism.craps.table.bets.pass, puck: document.querySelector(".cr-point.on")?.textContent, passOff: document.querySelector("#crapsPanel .cr-pass").disabled }));
-  check(staged.s === 5 && p.point === 6 && p.pass === 5 && p.puck === "6" && (await coins()) === c0 - 5, "a pass bet goes down, a 6 sets the point and the line bet stays " + JSON.stringify([staged, p]));
+  check(staged.s === 5 && p.point === 6 && p.pass === 5 && p.puck === "6" && (await credits()) === c0 - 5, "a pass bet goes down, a 6 sets the point and the line bet stays " + JSON.stringify([staged, p]));
   await page.click("#crapsPanel .cr-passOdds");
   await page.evaluate(() => window.Boredism.craps.roll([4, 2]));
   await waitFor(() => !window.Boredism.craps.rolling);
-  check((await coins()) === c0 - 10 + 10 + 11, "making the point pays the line 1 to 1 and the odds 6 to 5 " + JSON.stringify([c0, await coins()]));
+  check((await credits()) === c0 - 10 + 10 + 11, "making the point pays the line 1 to 1 and the odds 6 to 5 " + JSON.stringify([c0, await credits()]));
 }
 await page.screenshot({ path: SHOTS + "62-craps.png" });
 await page.click("#arcadeBack"); await sleep(1300);
@@ -1936,29 +1936,29 @@ await page.click('#hubList .card[data-to="roulette"]'); await sleep(1300);
 f = await fits(".ru-table");
 check(f.ok && !f.sideways, "Roulette's table fits the screen " + JSON.stringify(f));
 {
-  const c0 = await coins();
+  const c0 = await credits();
   await page.click('#roulettePanel .ru-cell[data-key="n17"]');
   await page.click('#roulettePanel .ru-cell[data-key="black"]');
   const mk = await page.evaluate(() => document.querySelectorAll("#roulettePanel .ru-table .lk-marker").length);
   await page.evaluate(() => window.Boredism.roulette.spin(17));
   check(await waitFor(() => !window.Boredism.roulette.spinning, null, 8000), "the wheel spins and stops");
   const r = await page.evaluate(() => ({ result: window.Boredism.roulette.result, text: document.querySelector(".ru-result").textContent, hist: document.querySelectorAll(".ru-h").length }));
-  check(mk === 2 && r.result === 17 && r.text === "17 black, odd" && r.hist === 1 && (await coins()) === c0 - 10 + 180 + 10, "17 pays 35 to 1, black pays 1 to 1 " + JSON.stringify([mk, r, c0, await coins()]));
+  check(mk === 2 && r.result === 17 && r.text === "17 black, odd" && r.hist === 1 && (await credits()) === c0 - 10 + 180 + 10, "17 pays 35 to 1, black pays 1 to 1 " + JSON.stringify([mk, r, c0, await credits()]));
 }
 await page.screenshot({ path: SHOTS + "63-roulette.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 await page.click("#hubBack"); await sleep(1600);
 hs = await hubState();
-check(/^Luckism\.\|[\d,]+ coins$/.test(hs.rows[3]) && (await page.evaluate(() => document.getElementById("hubMark").getAttribute("data-art"))) === null, "back home, the die turns back into the mark, and Luckism. shows your coins " + JSON.stringify(hs.rows));
-// no coins: the tables say where to get more
-await page.evaluate(() => localStorage.setItem("boredism:coins", "3"));
+check(hs.rows[3] === "Luckism.|" && (await page.evaluate(() => document.querySelector("#homeCredits .home-credits-n").textContent)) === (await credits()).toLocaleString("en-US") && (await page.evaluate(() => document.getElementById("hubMark").getAttribute("data-art"))) === null, "back home, the die turns back into the mark, and the credits total above Luckism. is up to date " + JSON.stringify(hs.rows));
+// no credits: the tables say where to get more
+await page.evaluate(() => localStorage.setItem("boredism:credits", "3"));
 await page.click('#hubList .card[data-to="luckism"]'); await sleep(1600);
 await page.click('#hubList .card[data-to="roulette"]'); await sleep(1300);
 await page.click('#roulettePanel .ru-cell[data-key="red"]');
-check(/Not enough coins/.test(await page.evaluate(() => document.querySelector(".ru-status").textContent)) && !(await page.evaluate(() => Object.keys(window.Boredism.roulette.bets).length)), "with too few coins, a bet is refused");
+check(/Not enough credits/.test(await page.evaluate(() => document.querySelector(".ru-status").textContent)) && !(await page.evaluate(() => Object.keys(window.Boredism.roulette.bets).length)), "with too few credits, a bet is refused");
 await page.click("#arcadeBack"); await sleep(1300);
 // phones, light and dark
-await page.evaluate(() => localStorage.setItem("boredism:coins", "500"));
+await page.evaluate(() => localStorage.setItem("boredism:credits", "500"));
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await sleep(400);
 for (const look of ["paper", "slate"]) {

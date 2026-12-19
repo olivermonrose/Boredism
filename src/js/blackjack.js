@@ -8,8 +8,8 @@
  * is offered when the dealer shows an ace: half the bet, paid 2 to 1 if the
  * dealer has blackjack. No surrender (most tables don't offer it).
  *
- * Round is the rules alone (no DOM), for Node tests. Coins are handled by
- * the screen (js/coins.js): a bet is taken when you deal, double or split.
+ * Round is the rules alone (no DOM), for Node tests. Credits are handled by
+ * the screen (js/credits.js): a bet is taken when you deal, double or split.
  */
 (function (root) {
   "use strict";
@@ -43,7 +43,7 @@
   }
   function isBlackjack(cards) { return cards.length === 2 && score(cards).total === 21; }
 
-  // One round. bet: coins on the first hand. Results per hand once done:
+  // One round. bet: credits on the first hand. Results per hand once done:
   // "blackjack" (paid 3:2), "win", "push", "lose", "bust".
   function Round(shoe, bet) {
     this.shoe = shoe;
@@ -80,7 +80,7 @@
     if (what === "split") return h.cards.length === 2 && this.hands.length < 4 && cardValue(h.cards[0]) === cardValue(h.cards[1]);
     return false;
   };
-  // the coins an action needs on top of what's bet already
+  // the credits an action needs on top of what's bet already
   Round.prototype.cost = function (what) { return what === "double" || what === "split" ? this.hand().bet : what === "insure" ? Math.floor(this.hands[0].bet / 2) : 0; };
   Round.prototype.hit = function () {
     if (!this.can("hit")) return false;
@@ -148,7 +148,7 @@
       else h.result = "lose";
     });
   };
-  // coins handed back for a hand (stake included)
+  // credits handed back for a hand (stake included)
   function payout(h) {
     return h.result === "blackjack" ? h.bet + Math.ceil(h.bet * 1.5) : h.result === "win" ? h.bet * 2 : h.result === "push" ? h.bet : 0;
   }
@@ -170,14 +170,14 @@
 
   function mount(container, opts) {
     opts = opts || {};
-    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    var C = root.Credits, K = root.ArcadeKit, el = C.el;
     function load(k, f) { return opts.load ? opts.load(k, f) : f; }
     function save(k, v) { if (opts.save) opts.save(k, v); }
     var active = false, shoe = new Shoe(), round = null, bet = load("blackjack:bet", 25), busy = false, timers = [];
 
     var wrap = el("div", "lk bj");
     var bar = el("div", "mine-bar lk-bar");
-    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "Bet");
+    var creditsEl = C.stat(bar, "Credits"), betEl = C.stat(bar, "Bet");
     bar.appendChild(K.soundButton());
     wrap.appendChild(bar);
 
@@ -295,7 +295,7 @@
     function refresh() {
       var asking = round && round.phase === "insurance";
       var playing = round && round.phase === "play";
-      coinsEl.textContent = C.fmt(C.get());
+      creditsEl.textContent = C.fmt(C.get());
       betEl.textContent = C.fmt(playing || asking ? round.staked() : bet);
       betRow.hidden = !!(playing || asking);
       playRow.hidden = !playing;
@@ -315,7 +315,7 @@
     function deal() {
       if (busy || (round && round.phase === "play")) return;
       if (bet < C.MIN) { status.textContent = "Add some chips to bet."; return; }
-      if (!C.take(bet)) { status.textContent = "Not enough coins. Play a Gameism. or Wordism. game to earn more."; return; }
+      if (!C.take(bet)) { status.textContent = "Not enough credits. Play a Gameism. or Wordism. game to earn more."; return; }
       save("blackjack:bet", bet);
       if (shoe.low()) { shoe.shuffle(); }
       shown = { dealer: 0, hands: [] };
@@ -336,7 +336,7 @@
     }
     function insure(take) {
       if (busy || !round || round.phase !== "insurance") return;
-      if (take && !C.take(round.cost("insure"))) { status.textContent = "Not enough coins for insurance."; return; }
+      if (take && !C.take(round.cost("insure"))) { status.textContent = "Not enough credits for insurance."; return; }
       round.insure(take);
       if (round.phase === "done") settle();
       else { status.textContent = take ? "The dealer doesn't have blackjack. Insurance lost." : "The dealer doesn't have blackjack. Hit or stand?"; refresh(); focusAction(); }
@@ -344,7 +344,7 @@
     function act(a) {
       if (busy || !round || round.phase !== "play" || !round.can(a)) return;
       var cost = round.cost(a);
-      if (cost && !C.take(cost)) { status.textContent = "Not enough coins to " + a + "."; return; }
+      if (cost && !C.take(cost)) { status.textContent = "Not enough credits to " + a + "."; return; }
       round[a]();
       K.tone(a === "stand" ? 500 : 1200, 0.04, "square", 0.05);
       busy = true;
@@ -375,7 +375,7 @@
         if (bet > C.get()) bet = Math.max(0, Math.floor(C.get() / C.MIN) * C.MIN);
         busy = false;
         refresh();
-        if (C.get() < C.MIN) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+        if (C.get() < C.MIN) status.textContent += " You're out of credits. Play a Gameism. or Wordism. game to earn more.";
         dealBtn.focus({ preventScroll: true });
       }, t + 350);
     }

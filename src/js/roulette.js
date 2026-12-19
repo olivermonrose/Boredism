@@ -3,7 +3,7 @@
  * A single-zero (European) wheel: 37 pockets, the better odds of the two
  * common wheels. Bets: a single number (35 to 1); red or black, odd or
  * even, 1-18 or 19-36 (1 to 1); a dozen or a column (2 to 1). Zero loses
- * every outside bet. Coins are taken when you spin (js/coins.js).
+ * every outside bet. Credits are taken when you spin (js/credits.js).
  *
  * In black and white: black pockets are solid ink, red pockets are paper
  * with an ink edge, and zero is the washed-out grey of the page.
@@ -18,7 +18,7 @@
   function isRed(n) { return RED.indexOf(n) >= 0; }
   function colour(n) { return n === 0 ? "zero" : isRed(n) ? "red" : "black"; }
 
-  // what a bet pays (winnings per coin, stake not included), or -1 if it loses
+  // what a bet pays (winnings per credit, stake not included), or -1 if it loses
   function pays(key, n) {
     if (key.indexOf("n") === 0) return +key.slice(1) === n ? 35 : -1;
     if (n === 0) return -1;
@@ -34,7 +34,7 @@
     }
     return -1;
   }
-  // settle a set of bets {key: coins} on number n: { paid (stake + winnings back), won, lost }
+  // settle a set of bets {key: credits} on number n: { paid (stake + winnings back), won, lost }
   function settle(bets, n) {
     var paid = 0, won = 0, lost = 0;
     for (var k in bets) {
@@ -48,13 +48,13 @@
   // ---------------------------------------------------------------- screen
   function mount(container, opts) {
     opts = opts || {};
-    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    var C = root.Credits, K = root.ArcadeKit, el = C.el;
     var active = false, bets = {}, order = [], last = null, spinning = false, history = [], random = opts.random || Math.random;
     var colors = {}, wheelAngle = 0, ballAngle = -Math.PI / 2, ballR = 1, result = null, raf = 0, size = 220;
 
     var wrap = el("div", "lk ru");
     var bar = el("div", "mine-bar lk-bar");
-    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "Bet");
+    var creditsEl = C.stat(bar, "Credits"), betEl = C.stat(bar, "Bet");
     bar.appendChild(K.soundButton());
     wrap.appendChild(bar);
 
@@ -146,7 +146,7 @@
     function place(key) {
       if (spinning) return;
       var v = picker.value;
-      if (total() + v > C.get()) { status.textContent = "Not enough coins for that chip."; return; }
+      if (total() + v > C.get()) { status.textContent = "Not enough credits for that chip."; return; }
       bets[key] = (bets[key] || 0) + v;
       order.push([key, v]);
       status.textContent = "";
@@ -169,14 +169,14 @@
     rebetBtn.addEventListener("click", function () {
       if (spinning || !last) return;
       var t = 0; for (var k in last) t += last[k];
-      if (t > C.get()) { status.textContent = "Not enough coins for the same bets."; return; }
+      if (t > C.get()) { status.textContent = "Not enough credits for the same bets."; return; }
       bets = {}; order = [];
       for (k in last) { bets[k] = last[k]; order.push([k, last[k]]); }
       refresh();
     });
 
     function refresh() {
-      coinsEl.textContent = C.fmt(C.get() - total());
+      creditsEl.textContent = C.fmt(C.get() - total());
       betEl.textContent = C.fmt(total());
       for (var k in cells) {
         var b = cells[k], m = b.querySelector(".lk-marker");
@@ -242,7 +242,7 @@
       if (spinning) return;
       var t = total();
       if (!t) { status.textContent = "Put a bet down first."; return; }
-      if (!C.take(t)) { status.textContent = "Not enough coins."; return; }
+      if (!C.take(t)) { status.textContent = "Not enough credits."; return; }
       last = bets;
       var placed = bets;
       spinning = true;
@@ -295,7 +295,7 @@
       setTimeout(function () { cells["n" + n].classList.remove("hit"); }, 2400);
       drawWheel();
       refresh();
-      if (C.get() < C.MIN) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+      if (C.get() < C.MIN) status.textContent += " You're out of credits. Play a Gameism. or Wordism. game to earn more.";
     }
     spinBtn.addEventListener("click", function () { spin(); });
     document.addEventListener("keydown", function (e) {

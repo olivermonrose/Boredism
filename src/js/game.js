@@ -310,7 +310,7 @@
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
-    // Luckism.: tables played with coins (js/coins.js), which the other games pay out
+    // Luckism.: tables played with credits (js/credits.js), which the other games pay out
     luckism: { name: "Luckism.", title: "Luckism.", parent: "home", items: ["blackjack", "craps", "roulette"], art: "dice" },
   };
   var GAMES = {
@@ -351,7 +351,6 @@
   function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
   function metaOf(id) {
     if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
-    if (id === "luckism" && root.Coins) return root.Coins.fmt(root.Coins.get()) + " coins";
     return ""; // rows stay blank unless there's a personal best (Oliver)
   }
 
@@ -402,6 +401,22 @@
       m.textContent = metaOf(item);
       b.appendChild(h);
       b.appendChild(m);
+      // home: your credits, a running total of how well you play, sit in a
+      // gap above Luckism., where they're spent (Oliver)
+      if (id === "home" && item === "luckism" && root.Credits) {
+        var tally = document.createElement("div");
+        tally.className = "home-credits";
+        tally.id = "homeCredits";
+        var n = document.createElement("div");
+        n.className = "home-credits-n";
+        n.textContent = root.Credits.fmt(root.Credits.get());
+        var l = document.createElement("div");
+        l.className = "home-credits-label";
+        l.textContent = "Credits";
+        tally.appendChild(n);
+        tally.appendChild(l);
+        els.hubList.appendChild(tally);
+      }
       els.hubList.appendChild(b);
     });
     showScreen("hub");
@@ -514,9 +529,9 @@
     roulette: { module: "Roulette", panel: "roulettePanel", desc: "", ctl: null },
     pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
   };
-  // Coins for Luckism.: the other games pay a few when a game ends
-  function earn(n, why) { if (root.Coins) root.Coins.add(n, why); }
-  var GEO_COINS = 300;
+  // Credits for Luckism.: the other games pay a few when a game ends
+  function earn(n, why) { if (root.Credits) root.Credits.add(n, why); }
+  var GEO_CREDITS = 300;
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
@@ -1290,9 +1305,9 @@
 
     var n = game.found.size;
     var p = pct(n);
-    // Luckism. coins: up to 300 for a full quiz, a little more than the best
+    // Luckism. credits: up to 300 for a full quiz, a little more than the best
     // Gameism. game pays (Sudoku Hard, 250) (Oliver)
-    earn(Math.round(GEO_COINS * n / TOTAL), quiz.name);
+    earn(Math.round(GEO_CREDITS * n / TOTAL), quiz.name);
     els.endPct.textContent = "You got " + p + "%";
     var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {

@@ -480,7 +480,7 @@ test("Blackjack: under an ace, insurance is offered first, then the dealer check
   r = new Blackjack.Round(stacked([10, 13, 9, 1]), 10);
   assert.equal(r.phase, "done");
   assert.equal(r.hands[0].result, "lose");
-  // 3 to 2 on an odd bet rounds the half coin up
+  // 3 to 2 on an odd bet rounds the half credit up
   r = new Blackjack.Round(stacked([1, 9, 13, 7]), 5);
   assert.equal(r.payout(), 13);
 });
@@ -545,11 +545,11 @@ test("Roulette: a single-zero wheel and its payouts", () => {
   }
 });
 
-test("Coins start at 500, can't go below zero, and only whole coins are added", () => {
+test("Credits start at 500, can't go below zero, and only whole credits are added", () => {
   const store = {};
   global.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
   try {
-    const C = require("../src/js/coins.js");
+    const C = require("../src/js/credits.js");
     assert.equal(C.get(), 500);
     assert.ok(C.take(200));
     assert.ok(!C.take(400));

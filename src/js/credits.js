@@ -1,28 +1,31 @@
-/* Coins for Luckism. (Blackjack, Craps, Roulette).
+/* Credits for Luckism. (Blackjack, Craps, Roulette).
  *
- * One purse for the whole of Boredism, kept as "boredism:coins". It starts
+ * One purse for the whole of Boredism, kept as "boredism:credits". It starts
  * at 500 and is never topped up for free: the only way to get more is to
  * win at the tables or to play the Gameism. and Wordism. games, which pay a
- * few coins when a game ends (see EARN in README). Coins are taken from the
+ * few credits when a game ends (see EARN in README). Credits are taken from the
  * purse when a bet is played (Deal, Roll, Spin), never before, so leaving a
  * table with chips still on it costs nothing.
  *
  * Also here: the chip picker and the betting buttons the three tables share,
- * and a small note that shows coins as they come in.
+ * and a small note that shows credits as they come in.
  */
 (function (root) {
   "use strict";
 
-  var KEY = "boredism:coins";
+  var KEY = "boredism:credits";
   var START = 500;
   var CHIPS = [5, 25, 100, 500];
   var MIN = 5;
   var listeners = [];
 
   function store() { return root.localStorage || (typeof localStorage !== "undefined" ? localStorage : null); }
+  var OLD_KEY = "boredism:" + "co" + "ins"; // what they were called at first; carried over once
   function read() {
     try {
-      var v = JSON.parse(store().getItem(KEY));
+      var raw = store().getItem(KEY);
+      if (raw === null && store().getItem(OLD_KEY) !== null) { raw = store().getItem(OLD_KEY); store().setItem(KEY, raw); store().removeItem(OLD_KEY); }
+      var v = JSON.parse(raw);
       if (typeof v === "number" && isFinite(v) && v >= 0) return Math.floor(v);
     } catch (e) {}
     return START;
@@ -32,7 +35,7 @@
     listeners.forEach(function (f) { f(v); });
   }
   function get() { return read(); }
-  // take n coins if there are enough; true if taken
+  // take n credits if there are enough; true if taken
   function take(n) {
     var v = read();
     if (n <= 0) return true;
@@ -40,12 +43,12 @@
     write(v - n);
     return true;
   }
-  // add n coins; why: the game they came from, for the note
+  // add n credits; why: the game they came from, for the note
   function add(n, why) {
     n = Math.floor(n);
     if (!(n > 0)) return;
     write(read() + n);
-    if (why) toast("+" + fmt(n) + (n === 1 ? " coin" : " coins") + " from " + why);
+    if (why) toast("+" + fmt(n) + (n === 1 ? " credit" : " credits") + " from " + why);
   }
   function on(f) { listeners.push(f); }
   function fmt(n) { return Math.floor(n).toLocaleString("en-US"); }
@@ -56,7 +59,7 @@
     if (typeof document === "undefined") return;
     if (!toastEl) {
       toastEl = document.createElement("div");
-      toastEl.className = "coin-toast";
+      toastEl.className = "credit-toast";
       toastEl.setAttribute("role", "status");
       toastEl.setAttribute("aria-live", "polite");
       document.body.appendChild(toastEl);
@@ -83,7 +86,7 @@
     CHIPS.forEach(function (c) {
       var b = el("button", "lk-chip", String(c));
       b.type = "button";
-      b.setAttribute("aria-label", c + " coin chip");
+      b.setAttribute("aria-label", c + " credit chip");
       b.addEventListener("click", function () { set(c); });
       wrap.appendChild(b);
       buttons.push(b);
@@ -114,5 +117,5 @@
 
   var api = { get: get, take: take, add: add, on: on, fmt: fmt, toast: toast, chipPicker: chipPicker, stat: stat, marker: marker, short: short, CHIPS: CHIPS, MIN: MIN, START: START, el: el };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.Coins = api;
+  else root.Credits = api;
 })(typeof window !== "undefined" ? window : this);

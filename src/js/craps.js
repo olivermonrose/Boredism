@@ -11,8 +11,8 @@
  *     (pass) or 6x (don't).
  *   One roll: Field (3, 4, 9, 10, 11 pay 1:1; 2 and 12 pay 2:1), Any 7 (4:1),
  *     Any craps (2, 3 or 12; 7:1).
- * Line bets can't come down once there's a point. Coins are taken when you
- * roll (js/coins.js).
+ * Line bets can't come down once there's a point. Credits are taken when you
+ * roll (js/credits.js).
  *
  * Table is the rules alone (no DOM), for Node tests.
  */
@@ -22,7 +22,7 @@
   var SPOTS = ["pass", "dont", "passOdds", "dontOdds", "field", "any7", "anyCraps"];
   var ODDS_MAX = { 4: 3, 10: 3, 5: 4, 9: 4, 6: 5, 8: 5 };
   // winnings for a bet of `a` (stake not included)
-  // (there are no half coins, so a part coin is rounded up, in your favour)
+  // (there are no half credits, so a part credit is rounded up, in your favour)
   function trueOdds(point, a) { return point === 4 || point === 10 ? a * 2 : point === 5 || point === 9 ? Math.ceil(a * 3 / 2) : Math.ceil(a * 6 / 5); }
   function layOdds(point, a) { return point === 4 || point === 10 ? Math.ceil(a / 2) : point === 5 || point === 9 ? Math.ceil(a * 2 / 3) : Math.ceil(a * 5 / 6); }
 
@@ -42,7 +42,7 @@
   // can the bet on `spot` be taken back? (line bets stay once there's a point)
   Table.prototype.canTake = function (spot) { return !((spot === "pass" || spot === "dont") && this.point); };
   // Roll the dice. Returns { total, results: [{spot, stake, win, paid}], point, was }
-  // where paid = coins handed back (stake + win, 0 if lost, stake on a tie).
+  // where paid = credits handed back (stake + win, 0 if lost, stake on a tie).
   Table.prototype.roll = function (d1, d2) {
     var n = d1 + d2, p = this.point, b = this.bets, out = [];
     function settle(spot, win, tie) {
@@ -89,12 +89,12 @@
 
   function mount(container, opts) {
     opts = opts || {};
-    var C = root.Coins, K = root.ArcadeKit, el = C.el;
+    var C = root.Credits, K = root.ArcadeKit, el = C.el;
     var active = false, table = new Table(), staged = {}, order = [], last = null, rolling = false, random = opts.random || Math.random;
 
     var wrap = el("div", "lk cr");
     var bar = el("div", "mine-bar lk-bar");
-    var coinsEl = C.stat(bar, "Coins"), betEl = C.stat(bar, "On the table"), pointEl = C.stat(bar, "Point", "Off");
+    var creditsEl = C.stat(bar, "Credits"), betEl = C.stat(bar, "On the table"), pointEl = C.stat(bar, "Point", "Off");
     bar.appendChild(K.soundButton());
     wrap.appendChild(bar);
 
@@ -153,7 +153,7 @@
     function place(s) {
       if (rolling) return;
       var v = picker.value;
-      if (v > free()) { status.textContent = "Not enough coins for that chip."; return; }
+      if (v > free()) { status.textContent = "Not enough credits for that chip."; return; }
       if (!table.canBet(s, (staged[s] || 0) + v)) {
         status.textContent = s === "pass" || s === "dont" ? "Line bets go down before the point is set." :
           s === "passOdds" || s === "dontOdds" ? (!table.point ? "Odds go behind a line bet once there's a point." : !table.bets[s === "passOdds" ? "pass" : "dont"] ? "Odds need a " + (s === "passOdds" ? "pass line" : "don\u2019t pass") + " bet." : "That's the most odds allowed here.") : "";
@@ -190,7 +190,7 @@
     });
 
     function refresh() {
-      coinsEl.textContent = C.fmt(free());
+      creditsEl.textContent = C.fmt(free());
       betEl.textContent = C.fmt(table.onTable() + stagedTotal());
       pointEl.textContent = table.point ? String(table.point) : "Off";
       [4, 5, 6, 8, 9, 10].forEach(function (n) { pointBoxes[n].classList.toggle("on", table.point === n); });
@@ -212,7 +212,7 @@
       if (rolling) return;
       var st = stagedTotal();
       if (table.onTable() + st === 0) { status.textContent = "Put a bet down first."; return; }
-      if (!C.take(st)) { status.textContent = "Not enough coins."; return; }
+      if (!C.take(st)) { status.textContent = "Not enough credits."; return; }
       for (var k in staged) table.bets[k] += staged[k];
       if (st) last = staged;
       staged = {}; order = [];
@@ -255,7 +255,7 @@
       // flash the spots that paid
       r.results.forEach(function (x) { if (x.paid > x.stake) { spotEls[x.spot].classList.add("won"); setTimeout(function () { spotEls[x.spot].classList.remove("won"); }, 1200); } });
       refresh();
-      if (C.get() < C.MIN && !table.onTable()) status.textContent += " You're out of coins. Play a Gameism. or Wordism. game to earn more.";
+      if (C.get() < C.MIN && !table.onTable()) status.textContent += " You're out of credits. Play a Gameism. or Wordism. game to earn more.";
     }
     rollBtn.addEventListener("click", function () { roll(); });
     document.addEventListener("keydown", function (e) {

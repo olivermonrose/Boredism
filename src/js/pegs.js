@@ -429,7 +429,7 @@
       setTimeout(function () {
         popping = false;
         if (e.done) {
-          if (opts.earn) opts.earn(60, "Pegs"); // Luckism. coins: 60 a level, third after Sudoku and Mines (Oliver)
+          if (opts.earn) opts.earn(60, "Pegs"); // Luckism. credits: 60 a level, third after Sudoku and Mines (Oliver)
           var isBest = keepBest();
           noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
           noteBtn.textContent = "Next level";
