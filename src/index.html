@@ -50,7 +50,16 @@
             </defs>
             <circle class="hub-sea mk-only" cx="120" cy="165.53" r="73.67"/>
             <rect id="hubSquare" x=".8" y=".8" width="238.4" height="238.4"/>
-            <path class="mk-only" d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
+            <!-- Wordism.: the mark's triangle becomes the A of a word on a
+                 board of letter squares, which draws itself in around it;
+                 rows of guesses fill in until the word is found (js/game.js) -->
+            <g id="hubWords" class="wd">
+              <g id="hubWordGrid"><rect class="wd-line" pathLength="1" x="18" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="165" width="36" height="36"/></g>
+              <g class="wd-r wd-r1"><text class="wd-out" x="36.0" y="58.0">C</text><text class="wd-out" x="78.0" y="58.0">R</text><rect class="wd-right" x="102" y="39" width="36" height="36"/><text class="wd-right" x="120.0" y="58.0">A</text><text class="wd-out" x="162.0" y="58.0">N</text><text class="wd-out" x="204.0" y="58.0">E</text></g><g class="wd-r wd-r2"><rect class="wd-moved" x="18" y="81" width="36" height="36"/><text class="wd-moved" x="36.0" y="100.0">L</text><rect class="wd-moved" x="60" y="81" width="36" height="36"/><text class="wd-moved" x="78.0" y="100.0">A</text><rect class="wd-moved" x="102" y="81" width="36" height="36"/><text class="wd-moved" x="120.0" y="100.0">P</text><rect class="wd-moved" x="144" y="81" width="36" height="36"/><text class="wd-moved" x="162.0" y="100.0">S</text><text class="wd-out" x="204.0" y="100.0">E</text></g><g class="wd-r wd-r3"><rect class="wd-right" x="18" y="123" width="36" height="36"/><text class="wd-right" x="36.0" y="142.0">P</text><rect class="wd-right" x="60" y="123" width="36" height="36"/><text class="wd-right" x="78.0" y="142.0">L</text><rect class="wd-right" x="102" y="123" width="36" height="36"/><text class="wd-right" x="120.0" y="142.0">A</text><text class="wd-out" x="162.0" y="142.0">T</text><rect class="wd-right" x="186" y="123" width="36" height="36"/><text class="wd-right" x="204.0" y="142.0">S</text></g><g class="wd-r wd-r4"><rect class="wd-right" x="18" y="165" width="36" height="36"/><text class="wd-right" x="36.0" y="184.0">P</text><rect class="wd-right" x="60" y="165" width="36" height="36"/><text class="wd-right" x="78.0" y="184.0">L</text><rect class="wd-right" x="102" y="165" width="36" height="36"/><rect class="wd-right" x="144" y="165" width="36" height="36"/><text class="wd-right" x="162.0" y="184.0">Y</text><rect class="wd-right" x="186" y="165" width="36" height="36"/><text class="wd-right" x="204.0" y="184.0">S</text></g>
+              <path class="wd-bar" d="M114.35 185.8H125.65"/>
+              <rect class="wd-refresh" x="16" y="37" width="208" height="166"/>
+            </g>
+            <path id="hubTri" class="mk-only" d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
             <circle id="hubGlobe" class="mk-only" cx="120" cy="165.53" r="73.67"/>
             <path class="hub-lines mk-only" d="M120 91.86c-29.84 23.87-29.84 123.47 0 147.34M120 91.86c29.84 23.87 29.84 123.47 0 147.34M46.33 165.53h147.34"/>
             <!-- Gameism.: the mark's square becomes the screen of an arcade
@@ -227,6 +236,8 @@
       <div id="linkismPanel" class="arcade-panel" hidden></div>
       <div id="blockismPanel" class="arcade-panel" hidden></div>
       <div id="sudokismPanel" class="arcade-panel" hidden></div>
+      <div id="guessismPanel" class="arcade-panel" hidden></div>
+      <div id="huntismPanel" class="arcade-panel" hidden></div>
     </section>
   </main>
 
@@ -254,6 +265,9 @@
   <script src="js/linkism.js"></script>
   <script src="js/blockism.js"></script>
   <script src="js/sudokism.js"></script>
+  <script src="data/words.js"></script>
+  <script src="js/guessism.js"></script>
+  <script src="js/huntism.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

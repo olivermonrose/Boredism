@@ -225,3 +225,55 @@ test("Sudokism's grader solves a known X-wing puzzle and finds the right answer"
   const g = Sudokism.grade(p);
   assert.ok(g.solved && g.level >= 2);
 });
+
+const Words = require("../src/data/words.js");
+const Guessism = require("../src/js/guessism.js");
+const Huntism = require("../src/js/huntism.js");
+
+test("Word lists: thousands of five-letter answers, all of them accepted as guesses, no plurals", () => {
+  assert.ok(Words.answers.length > 1800);
+  const all = new Set([...Words.answers, ...Words.guesses]);
+  for (const w of Words.answers) { assert.equal(w.length, 5); assert.ok(/^[a-z]+$/.test(w)); }
+  assert.ok(!Words.answers.includes("books") && all.has("books"), "plurals can be guessed but are never the answer");
+  for (const w of ["crane", "slate", "plays", "pizza"]) assert.ok(all.has(w), w);
+});
+
+test("Guessism marks repeated letters only as often as they're in the word", () => {
+  const { score } = Guessism;
+  assert.deepEqual(score("lapse", "plays"), [1, 1, 1, 1, 0]);
+  assert.deepEqual(score("eerie", "elder"), [2, 1, 1, 0, 0]);
+  assert.deepEqual(score("speed", "abide"), [0, 0, 1, 0, 1]);
+  assert.deepEqual(score("plays", "plays"), [2, 2, 2, 2, 2]);
+});
+
+test("Guessism refuses non-words, wins on the word and loses after six", () => {
+  const g = new Guessism.Game(Words, "plays");
+  assert.equal(g.guess("zzzzz"), "unknown");
+  assert.equal(g.guess("pla"), "short");
+  g.guess("crane");
+  assert.equal(g.keys().a, 2);
+  assert.equal(g.keys().c, 0);
+  g.guess("plays");
+  assert.equal(g.status, "won");
+  const h = new Guessism.Game(Words, "plays");
+  for (let i = 0; i < 6; i++) h.guess("crane");
+  assert.equal(h.status, "lost");
+  assert.equal(h.guess("plays"), "done");
+});
+
+test("Huntism finds every word along touching squares, scores them, and counts each once", () => {
+  const dict = new Huntism.Dict(Words);
+  // c a t s / o x x x / ...: "cat", "cats", "coat"? (c-o down, o-a diagonal, a-t right)
+  const grid = "catsoxxxxxxxxxxx".split("");
+  const b = new Huntism.Board(dict, null, grid);
+  assert.ok(b.all.cat && b.all.cats && b.all.coat);
+  assert.deepEqual(Huntism.pathFor(grid, "coat"), [0, 4, 1, 2]);
+  assert.equal(b.submit("cats").pts, 1);
+  assert.equal(b.submit("cats").why, "again");
+  assert.equal(b.submit("ca").why, "short");
+  assert.equal(b.submit("tsac").why, "path");
+  assert.equal(Huntism.points(8), 11);
+  assert.equal(Huntism.points(5), 2);
+  // random grids have plenty of common words
+  for (let i = 0; i < 10; i++) assert.ok(new Huntism.Board(dict).total() >= 40);
+});

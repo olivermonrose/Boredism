@@ -172,7 +172,7 @@ const hubState = () => page.evaluate(() => ({
 }));
 let hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
-check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|,Gameism.|", "home lists Geographism. and Gameism., with nothing beside them " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|,Gameism.|,Wordism.|", "home lists Geographism., Gameism. and Wordism., with nothing beside them " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
 const artState = () => page.evaluate(() => {
@@ -1491,6 +1491,83 @@ await page.click("#hubBack");
 await sleep(1400);
 const home = await page.evaluate(() => ({ place: window.Boredism.place, art: document.getElementById("hubMark").getAttribute("data-art"), tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).opacity, cab: getComputedStyle(document.getElementById("hubCab")).display, sqW: Math.round(document.getElementById("hubSquare").getBoundingClientRect().width) }));
 check(home.place === "home" && home.tri === "1" && home.cab === "none" && home.sqW > 300, "back home, the cabinet folds back into the Boredism mark " + JSON.stringify(home));
+// Wordism.: the triangle becomes the A of a word on a board of letter squares
+await page.click('#hubList .card[data-to="wordism"]');
+await sleep(500);
+const wdMid = await page.evaluate(() => ({ anims: document.getElementById("hubTri").getAnimations().length, art: document.getElementById("hubMark").getAttribute("data-art") }));
+await sleep(1500);
+hs = await hubState();
+const wd = await page.evaluate(() => { const t = document.getElementById("hubTri").getBoundingClientRect(), g = document.getElementById("hubWordGrid").getBoundingClientRect(), sq = getComputedStyle(document.getElementById("hubSquare")).display; return { tri: Math.round(t.width), grid: Math.round(g.width), sq, words: getComputedStyle(document.getElementById("hubWords")).display }; });
+check(wdMid.anims > 0 && wdMid.art === "words" && hs.place === "wordism" && hs.h1 === "Wordism." && hs.rows.join() === "Guessism|,Huntism|" && wd.sq === "none" && wd.words !== "none" && wd.tri < wd.grid / 6, "Wordism. lists Guessism and Huntism; the mark's triangle shrinks into a letter on the board of squares " + JSON.stringify({ wdMid, wd, rows: hs.rows }));
+// Guessism
+await page.click('#hubList .card[data-to="guessism"]');
+await page.waitForFunction(() => window.Boredism.guessism && window.Boredism.guessism.game, { timeout: 5000 });
+{
+  await page.evaluate(() => window.Boredism.guessism.newWord("plays"));
+  await page.keyboard.type("crane"); await page.keyboard.press("Enter"); await sleep(800);
+  const g1 = await page.evaluate(() => ({ rows: window.Boredism.guessism.game.rows.length, tiles: [...document.querySelectorAll(".gs-row:first-child .gs-tile")].map((t) => t.className.replace("gs-tile filled ", "")).join(), keyA: document.querySelector('.gs-key[data-k="a"]').className, keyC: document.querySelector('.gs-key[data-k="c"]').className }));
+  check(g1.rows === 1 && g1.tiles === "out,out,right,out,out" && /right/.test(g1.keyA) && /out/.test(g1.keyC), "Guessism marks a typed guess letter by letter, and the keyboard keeps up " + JSON.stringify(g1));
+  await page.keyboard.type("zzzzz"); await page.keyboard.press("Enter"); await sleep(100);
+  const bad = await page.evaluate(() => ({ rows: window.Boredism.guessism.game.rows.length, msg: document.querySelector(".gs-msg").textContent }));
+  for (let i = 0; i < 5; i++) await page.keyboard.press("Backspace");
+  check(bad.rows === 1 && /word list/.test(bad.msg), "a guess that isn't a word is refused " + JSON.stringify(bad));
+  // on-screen keys
+  for (const k of ["l", "a", "p", "s", "e", "Enter"]) await page.click(`.gs-key[data-k="${k}"]`);
+  await sleep(800);
+  const g2 = await page.evaluate(() => [...document.querySelectorAll(".gs-row:nth-child(2) .gs-tile")].map((t) => t.className.replace("gs-tile filled ", "")).join());
+  check(g2 === "moved,moved,moved,moved,out", "the on-screen keys type too, and letters in the wrong spot are marked " + g2);
+  await page.keyboard.type("plays"); await page.keyboard.press("Enter"); await sleep(900);
+  const won = await page.evaluate(() => ({ st: window.Boredism.guessism.game.status, note: !document.querySelector("#guessismPanel .mine-note").hidden, text: document.querySelector("#guessismPanel .mine-note-text").textContent, best: JSON.parse(localStorage.getItem("boredism:best:guessism") || "null") }));
+  check(won.st === "won" && won.note && /3/.test(won.text) && won.best && won.best.streak === 1, "solving it shows the tries and keeps the best streak " + JSON.stringify(won));
+  const before = await page.evaluate(() => window.Boredism.guessism.game.answer);
+  await page.click("#guessismPanel .mine-note .play-btn"); await sleep(100);
+  const next = await page.evaluate(() => ({ rows: window.Boredism.guessism.game.rows.length, st: window.Boredism.guessism.game.status, n: window.BOREDISM_WORDS.answers.length }));
+  check(next.rows === 0 && next.st === "playing" && next.n > 1500, "Next word starts a fresh word straight away, from " + next.n + " answers");
+  // a game left half-way comes back
+  await page.keyboard.type("crane"); await page.keyboard.press("Enter"); await sleep(800);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("boredism:guessism:game")));
+  check(saved && saved.rows.length === 1 && saved.status === "playing", "a word left half-way is saved " + JSON.stringify(saved && saved.rows));
+}
+await page.screenshot({ path: SHOTS + "51-guessism.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+hs = await hubState();
+check(/^Guessism\|Best streak 1$/.test(hs.rows[0]), "Guessism's row shows the best streak " + JSON.stringify(hs.rows));
+// Huntism
+await page.click('#hubList .card[data-to="huntism"]');
+await sleep(1200);
+{
+  const h0 = await page.evaluate(() => ({ cover: !document.querySelector(".hs-cover").hidden, letters: [...document.querySelectorAll(".hs-sq")].map((s) => s.textContent).join("") }));
+  await page.click(".hs-cover .play-btn");
+  await page.waitForFunction(() => window.Boredism.huntism.status === "playing", { timeout: 5000 });
+  const h1 = await page.evaluate(() => { const b = window.Boredism.huntism.board; return { letters: [...document.querySelectorAll(".hs-sq")].map((s) => s.textContent).join("").length, common: b.total() }; });
+  check(h0.cover && h0.letters === "" && h1.letters >= 16 && h1.common >= 40, "Huntism hides the letters until Start, then deals a grid with at least 40 common words " + JSON.stringify({ h0, h1 }));
+  // drag a word
+  const w = await page.evaluate(() => { const b = window.Boredism.huntism.board; return Object.keys(b.all).filter((x) => b.all[x] === 1 && x.length >= 4).sort((a, c) => c.length - a.length)[0]; });
+  const pts = await page.evaluate((w) => window.Boredism.huntism.pathFor(w).map((i) => window.Boredism.huntism.squareCentre(i)), w);
+  await page.mouse.move(pts[0].x, pts[0].y); await page.mouse.down();
+  for (const q of pts.slice(1)) await page.mouse.move(q.x, q.y, { steps: 6 });
+  await page.mouse.up();
+  const d = await page.evaluate(() => ({ found: window.Boredism.huntism.board.found.slice(), score: window.Boredism.huntism.board.score, list: document.querySelectorAll(".hs-item").length }));
+  check(d.found[0] === w && d.score > 0 && d.list === 1, "dragging through touching letters finds the word " + JSON.stringify({ w, d }));
+  // type a word
+  const w2 = await page.evaluate((w) => { const b = window.Boredism.huntism.board; return Object.keys(b.all).find((x) => x !== w && b.all[x] === 1); }, w);
+  await page.keyboard.type(w2); await page.keyboard.press("Enter");
+  await page.keyboard.type(w2); await page.keyboard.press("Enter");
+  const t = await page.evaluate(() => ({ n: window.Boredism.huntism.board.found.length, msg: document.querySelector(".hs-word").textContent }));
+  check(t.n === 2 && /Already found/.test(t.msg), "typing a word and Enter works too, and a word only counts once " + JSON.stringify(t));
+  // the clock runs out
+  await page.evaluate(() => { window.Boredism.huntism.left = 300; });
+  await sleep(900);
+  const over = await page.evaluate(() => ({ st: window.Boredism.huntism.status, end: !document.querySelector(".hs-end").hidden, missed: document.querySelectorAll(".hs-miss").length, best: JSON.parse(localStorage.getItem("boredism:best:huntism") || "null") }));
+  check(over.st === "over" && over.end && over.missed > 0 && over.best && over.best.score > 0, "when time runs out the score and best are kept, and missed words are listed " + JSON.stringify(over));
+  await page.click(".hs-miss"); await sleep(50);
+  check((await page.evaluate(() => document.querySelectorAll(".hs-sq.on").length)) >= 3, "tapping a missed word shows where it was on the grid");
+}
+await page.screenshot({ path: SHOTS + "52-huntism.png" });
+await page.click("#arcadeBack"); await sleep(1300);
+await page.click("#hubBack"); await sleep(1600);
+const home2 = await page.evaluate(() => ({ place: window.Boredism.place, art: document.getElementById("hubMark").getAttribute("data-art"), words: getComputedStyle(document.getElementById("hubWords")).display, sqW: Math.round(document.getElementById("hubSquare").getBoundingClientRect().width), triW: Math.round(document.getElementById("hubTri").getBoundingClientRect().width) }));
+check(home2.place === "home" && home2.art === null && home2.words === "none" && home2.triW > 300, "back home, the letter board folds back into the Boredism mark " + JSON.stringify(home2));
 // phone size
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await page.click('#hubList .card[data-to="gameism"]'); await sleep(1300);
@@ -1533,6 +1610,39 @@ for (const id of ["linkism", "blockism", "sudokism"]) {
   check(!ph.over && ph.left >= 0 && ph.right <= ph.w && ph.bottom <= ph.vh, `on a phone ${id} fits the screen, with no scrolling ` + JSON.stringify(ph));
   await page.screenshot({ path: SHOTS + `49-${id}-phone.png` });
 }
+// phones: Wordism.'s games fit, with no sideways scrolling
+await page.click("#arcadeBack"); await sleep(1300);
+await page.click("#hubBack"); await sleep(1600);
+await page.click('#hubList .card[data-to="wordism"]'); await sleep(1600);
+for (const [id, last] of [["guessism", ".gs-keys"], ["huntism", ".hs-found"]]) {
+  await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1200);
+  if (id === "huntism") { await page.evaluate(() => window.Boredism.huntism.start()); await sleep(300); }
+  const ph = await page.evaluate((last) => { const b = document.querySelector(last).getBoundingClientRect(), f = window.Boredism[window.Boredism.place].frame.getBoundingClientRect(); return { over: document.documentElement.scrollWidth > innerWidth + 1, left: Math.round(f.left), right: Math.round(f.right), bottom: Math.round(b.bottom), vh: innerHeight, w: innerWidth }; }, last);
+  check(!ph.over && ph.left >= 0 && ph.right <= ph.w && ph.bottom <= ph.vh, `on a phone ${id} fits the screen ` + JSON.stringify(ph));
+  if (id === "guessism") {
+    await page.evaluate(() => window.Boredism.guessism.newWord("plays"));
+    for (const k of ["p", "l", "a", "y", "s", "Enter"]) await page.tap(`.gs-key[data-k="${k}"]`);
+    await sleep(900);
+    check((await page.evaluate(() => window.Boredism.guessism.game.status)) === "won", "tapping the on-screen keys plays on a phone");
+  } else {
+    const w = await page.evaluate(() => { const b = window.Boredism.huntism.board; return Object.keys(b.all).find((x) => x.length >= 3 && !b.found.includes(x)); });
+    const pts = await page.evaluate((w) => window.Boredism.huntism.pathFor(w).map((i) => window.Boredism.huntism.squareCentre(i)), w);
+    const cdp = await page.target().createCDPSession();
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: pts[0].x, y: pts[0].y }] });
+    for (const q of pts.slice(1)) for (let k = 1; k <= 5; k++) {
+      const prev = pts[pts.indexOf(q) - 1];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: prev.x + (q.x - prev.x) * k / 5, y: prev.y + (q.y - prev.y) * k / 5 }] });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await sleep(100);
+    check((await page.evaluate((w) => window.Boredism.huntism.board.found.includes(w), w)), "dragging a finger through the letters finds a word on a phone (" + w + ")");
+  }
+  await page.screenshot({ path: SHOTS + `53-${id}-phone.png` });
+  await page.click("#arcadeBack"); await sleep(1300);
+}
+await page.click("#hubBack"); await sleep(1600);
+await page.click('#hubList .card[data-to="gameism"]'); await sleep(1300);
+await page.click('#hubList .card[data-to="sudokism"]'); await sleep(900);
 // phones: Default Mode keeps the answer box and the globe in sight, even with the keyboard up
 await page.click("#arcadeBack"); await sleep(1300);
 await page.click("#hubBack"); await sleep(1400);

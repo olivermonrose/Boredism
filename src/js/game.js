@@ -110,7 +110,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -306,9 +306,10 @@
   // To add a genre or a game, add it here (and give a new game an opener).
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism"], art: "mark" },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism", "wordism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism"], art: "cabinet" },
+    wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
   };
   var GAMES = {
     globeism: { name: "Globeism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
@@ -327,6 +328,10 @@
         return out.length ? "Best " + out.join(", ") : "";
       },
       open: function (from, kbd) { showArcade("sudokism", { from: from, kbd: kbd }); } },
+    guessism: { name: "Guessism", parent: "wordism", meta: function () { var b = load("best:guessism", null); return b && b.streak ? "Best streak " + b.streak : ""; },
+      open: function (from, kbd) { showArcade("guessism", { from: from, kbd: kbd }); } },
+    huntism: { name: "Huntism", parent: "wordism", meta: function () { var b = load("best:huntism", null); return b ? "Best " + b.score : ""; },
+      open: function (from, kbd) { showArcade("huntism", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -401,6 +406,11 @@
       growBox(board0, els.hubSquare.getBoundingClientRect(), els.hubScreen);
       art = true;
     }
+    if (board0 && shelf.art === "words" && !reduceMotion) {
+      // the game's board shrinks back into the board of letter squares
+      growBox(board0, els.hubWordGrid.getBoundingClientRect(), els.hubWords);
+      art = true;
+    }
     arrive(els.hub, target ? from : null, target, art ? els.hubArt : null);
     if (opts.kbd) focusFirst(els.hub);
   }
@@ -469,7 +479,7 @@
     else if (GAMES[id]) GAMES[id].open(from, kbd);
   }
 
-  // ---------- Gameism.: Tetrism, Mineism, Linkism, Blockism and Sudokism ----------
+  // ---------- Gameism. and Wordism.: each game's own screen ----------
   // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
   // time it's opened, and keeps it, so a game left half-way is still there.
   var ARCADE = {
@@ -477,12 +487,14 @@
     mineism: { module: "Mineism", panel: "mineismPanel", desc: "18 by 14, with 52 mines. The first square you dig is always safe.", ctl: null },
     linkism: { module: "Linkism", panel: "linkismPanel", desc: "Join each pair of matching marks. Every square has to be used, and lines can't cross.", ctl: null },
     blockism: { module: "Blockism", panel: "blockismPanel", desc: "Fill rows and columns to clear them. It's over when nothing fits.", ctl: null },
+    guessism: { module: "Guessism", panel: "guessismPanel", desc: "Find the five-letter word in six tries. Every game is a new word.", ctl: null },
+    huntism: { module: "Huntism", panel: "huntismPanel", desc: "Trace words through touching letters. You have three minutes.", ctl: null },
     sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "Fill the grid so every row, column and box has 1 to 9 once. Every puzzle is new and has one answer.", ctl: null },
   };
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
-      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate });
+      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate, words: root.BOREDISM_WORDS_READY });
     }
     return a.ctl;
   }
@@ -497,7 +509,7 @@
     opts = opts || {};
     var from = snap(opts.from || currentHeading());
     var art0 = artView();
-    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : null;
+    var screen0 = art0 && art0.kind === "cabinet" ? els.hubSquare.getBoundingClientRect() : art0 && art0.kind === "words" ? els.hubWordGrid.getBoundingClientRect() : null;
     stopMorph();
     leaveGame();
     place = id;
@@ -584,6 +596,42 @@
     cabTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
   }
 
+  // The mark's triangle shrinks into the A of the word on the bottom row as
+  // the square and globe step away; then the letter squares draw in around
+  // it and the guesses start filling in. Going back runs it the other way.
+  var WD_TRI = "translate(111.44px, 174.44px) scale(0.0713)";
+  var WD_STROKE = 45;
+  var wdTimer = 0;
+  function wordParts() {
+    return {
+      away: els.hubMark.querySelectorAll(".mk-only:not(#hubTri), #hubSquare"),
+      lines: els.hubMark.querySelectorAll("#hubWordGrid .wd-line"),
+      rest: els.hubMark.querySelectorAll("#hubWords .wd-r, #hubWords .wd-bar"),
+    };
+  }
+  function wordsIn() {
+    var p = wordParts();
+    els.hubMark.classList.add("wd-in");
+    fadeAll(p.away, 1, 0, DEVELOP_MS);
+    fadeAll(p.rest, 0, 0, CAB_MS * 0.45 + 520);
+    els.hubTri.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: WD_TRI, strokeWidth: WD_STROKE }],
+      { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    drawLines(p.lines, 1, 0, 520, CAB_MS * 0.45);
+    clearTimeout(wdTimer);
+    wdTimer = setTimeout(settleArt, CAB_MS * 0.45 + 520 + 20 * 22 + 40);
+  }
+  function wordsOut() {
+    var p = wordParts();
+    els.hubMark.classList.add("wd-out");
+    fadeAll(p.rest, 1, 0, DEVELOP_MS);
+    drawLines(p.lines, 0, 1, 420, 60);
+    els.hubTri.animate([{ transform: WD_TRI, strokeWidth: WD_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
+      { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    fadeAll(p.away, 0, 1, DEVELOP_MS + 60, 300 + CAB_MS - DEVELOP_MS);
+    clearTimeout(wdTimer);
+    wdTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
+  }
+
   // ---------- the art beside the lists: the mark, the map, the globe ----------
   var worldMap = null;
   var mapCanvas = els.hubMap.querySelector("canvas");
@@ -602,8 +650,8 @@
   }
 
   function setArt(kind) {
-    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet"); // an <svg>: no .hidden property
-    if (kind === "cabinet") els.hubMark.setAttribute("data-art", "cabinet");
+    els.hubMark.toggleAttribute("hidden", kind !== "mark" && kind !== "cabinet" && kind !== "words"); // an <svg>: no .hidden property
+    if (kind === "cabinet" || kind === "words") els.hubMark.setAttribute("data-art", kind);
     else els.hubMark.removeAttribute("data-art");
     els.hubMap.hidden = kind !== "map";
     if (kind === "map") drawHubMap();
@@ -663,6 +711,7 @@
     if (atMenu() && menuGlobe && !els.menu.hidden) return { kind: "globe", view: globeDisc() };
     if (!els.hub.hidden && !els.hubMap.hidden) return { kind: "map", view: mapDisc() };
     if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "cabinet") return { kind: "cabinet" };
+    if (!els.hub.hidden && els.hubMark.getAttribute("data-art") === "words") return { kind: "words" };
     if (!els.hub.hidden && !els.hubMark.hasAttribute("hidden")) return { kind: "mark", view: markDisc() };
     return null;
   }
@@ -692,6 +741,8 @@
     }
     if (art0.kind === "mark" && kind === "cabinet") { cabinetIn(); return true; }
     if (art0.kind === "cabinet" && kind === "mark") { cabinetOut(); return true; }
+    if (art0.kind === "mark" && kind === "words") { wordsIn(); return true; }
+    if (art0.kind === "words" && kind === "mark") { wordsOut(); return true; }
     if (art0.kind === "globe" && kind === "map") {
       // The globe flattens back out into the map.
       els.hubMap.style.visibility = "hidden";
@@ -709,8 +760,9 @@
   // Put the art back to how it rests (after a morph, or when one is cut short).
   function settleArt() {
     els.hubMark.getAnimations({ subtree: true }).forEach(function (a) { if (!a.animationName) a.cancel(); }); // not the cabinet's own CSS loop
-    els.hubMark.classList.remove("cab-in", "cab-out");
+    els.hubMark.classList.remove("cab-in", "cab-out", "wd-in", "wd-out");
     clearTimeout(cabTimer);
+    clearTimeout(wdTimer);
     els.hubMap.style.visibility = "";
     els.menuGlobe.style.visibility = "";
     els.mapBoard.style.visibility = "";
@@ -1575,7 +1627,7 @@
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

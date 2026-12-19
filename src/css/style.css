@@ -759,6 +759,43 @@ body::after {
   .hub-mark .cab-t-top, .hub-mark .cab-t-stem { transform: translateY(72px); }
 }
 
+/* Wordism.: the triangle shrinks into the A of the bottom word; the letter
+   squares draw in around it, then guesses fill in row by row. */
+#hubTri { transform-box: view-box; transform-origin: 0 0; }
+.hub-mark .wd { display: none; }
+.hub-mark[data-art="words"] .wd, .hub-mark.wd-out .wd { display: inline; }
+.hub-mark[data-art="words"] .mk-only:not(#hubTri), .hub-mark[data-art="words"] #hubSquare { display: none; }
+.hub-mark.wd-in .mk-only, .hub-mark.wd-in #hubSquare { display: inline; }
+.hub-mark[data-art="words"] #hubTri { transform: translate(111.44px, 174.44px) scale(.0713); stroke-width: 45; }
+.hub-mark .wd-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+.hub-mark .wd rect.wd-right { fill: var(--fg); stroke: none; }
+.hub-mark .wd rect.wd-moved { fill: var(--mine-b); stroke: none; }
+.hub-mark .wd text { font: 700 22px var(--font); text-anchor: middle; dominant-baseline: central; stroke: none; }
+.hub-mark .wd text.wd-right { fill: var(--bg); }
+.hub-mark .wd text.wd-moved { fill: var(--fg); }
+.hub-mark .wd text.wd-out { fill: var(--faint); }
+.hub-mark .wd-bar { stroke: var(--fg); stroke-width: 3.2; fill: none; }
+.hub-mark .wd-refresh { fill: var(--fg); stroke: none; opacity: 0; }
+/* one 6 s loop in hard steps: a row of guesses at a time, then the answer */
+.hub-mark[data-art="words"] .wd-r, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-bar, .hub-mark[data-art="words"] #hubTri { animation: 6s step-end infinite; }
+.hub-mark[data-art="words"] .wd-r1 { animation-name: wd-r1; }
+.hub-mark[data-art="words"] .wd-r2 { animation-name: wd-r2; }
+.hub-mark[data-art="words"] .wd-r3 { animation-name: wd-r3; }
+.hub-mark[data-art="words"] .wd-r4 { animation-name: wd-r4; }
+.hub-mark[data-art="words"] .wd-bar, .hub-mark[data-art="words"] #hubTri { animation-name: wd-a; }
+.hub-mark[data-art="words"] .wd-refresh { animation-name: wd-refresh; }
+@keyframes wd-r1 { 0% { opacity: 0; } 10% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes wd-r2 { 0% { opacity: 0; } 28% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes wd-r3 { 0% { opacity: 0; } 46% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes wd-r4 { 0% { opacity: 0; } 64% { opacity: 1; } 90%, 100% { opacity: 0; } }
+@keyframes wd-a { 0% { stroke: var(--fg); } 64% { stroke: var(--bg); } 90%, 100% { stroke: var(--fg); } }
+@keyframes wd-refresh { 0% { opacity: 0; } 90% { opacity: 1; } 94%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark[data-art="words"] .wd-r, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-bar, .hub-mark[data-art="words"] #hubTri { animation: none; }
+  .hub-mark[data-art="words"] .wd-r { opacity: 1; }
+  .hub-mark[data-art="words"] .wd-bar, .hub-mark[data-art="words"] #hubTri { stroke: var(--bg); }
+}
+
 /* the screen growing into a game's board */
 .screen-grow { position: fixed; z-index: 30; pointer-events: none; border: 1.6px solid var(--fg); }
 
@@ -949,6 +986,64 @@ body::after {
 .blk-slot { display: block; -webkit-tap-highlight-color: transparent; border: 1px solid var(--rule); border-radius: 8px; cursor: grab; touch-action: none; }
 .blk-float { position: fixed; z-index: 60; pointer-events: none; }
 .blk-float[hidden] { display: none; }
+
+/* ---------- Guessism ---------- */
+.gs { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.gs-field { position: relative; }
+.gs-board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; }
+.gs-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.gs-tile { width: var(--gs-tile, 58px); height: var(--gs-tile, 58px); display: grid; place-items: center; border: 1.6px solid var(--rule); font-size: calc(var(--gs-tile, 58px) * .5); font-weight: 700; line-height: 1; text-transform: uppercase; user-select: none; -webkit-user-select: none; }
+.gs-tile.filled { border-color: var(--fg); }
+.gs-tile.right { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.gs-tile.moved { background: var(--mine-b); color: var(--fg); border-color: var(--mine-b); }
+.gs-tile.out { background: none; color: var(--faint); border-color: var(--rule); }
+.gs-msg { margin: 0; min-height: 20px; font-size: 15px; font-weight: 700; }
+.gs-keys { display: flex; flex-direction: column; gap: 6px; width: min(100%, 500px); user-select: none; -webkit-user-select: none; }
+.gs-key-row { display: flex; gap: 5px; justify-content: center; }
+.gs-key { flex: 1 1 0; max-width: 44px; height: 54px; padding: 0; border: 1px solid var(--rule); border-radius: 6px; background: none; color: var(--fg); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.gs-key.wide { flex-grow: 1.55; max-width: 70px; font-size: 13px; }
+.gs-key:hover { border-color: var(--fg); }
+.gs-key:active { background: var(--wash); }
+.gs-key.right { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.gs-key.moved { background: var(--mine-b); border-color: var(--mine-b); }
+.gs-key.out { color: var(--faint); border-color: transparent; background: var(--wash); }
+.gs-stats { text-align: center; }
+
+/* ---------- Huntism ---------- */
+.hs { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.hs-bar { gap: 28px; }
+.hs-bar .tet-stat { align-items: center; min-width: 70px; }
+.hs-bar .tet-stat-value { font-size: 30px; }
+.hs-field { position: relative; }
+.hs-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); outline: 2px solid var(--fg); touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.hs-sq { display: grid; place-items: center; font-weight: 700; line-height: 1; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); -webkit-tap-highlight-color: transparent; }
+.hs-sq:nth-child(4n) { border-right: none; }
+.hs-sq:nth-child(n+13) { border-bottom: none; }
+.hs-sq.qu { font-size: .78em; }
+.hs-sq.on { background: var(--mine-a); }
+.hs-lines { position: absolute; inset: 0; pointer-events: none; }
+.hs-lines polyline { fill: none; stroke: var(--fg); stroke-linecap: round; stroke-linejoin: round; opacity: .3; }
+.hs-cover { background: var(--bg); }
+.hs-word { margin: 0; min-height: 26px; font-size: 20px; font-weight: 700; letter-spacing: .04em; white-space: pre; }
+.hs-word.bad { color: var(--muted); }
+.hs-found { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; max-width: 480px; max-height: 110px; overflow-y: auto; }
+.hs-item { display: flex; gap: 4px; font-weight: 700; font-size: 14px; }
+.hs-pts { color: var(--muted); font-weight: 400; }
+.hs-missed { max-width: 480px; text-align: center; }
+.hs-missed-head { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+.hs-missed-list { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; }
+.hs-miss { background: none; border: none; color: var(--fg); font: inherit; font-size: 14px; font-weight: 700; padding: 3px 4px; cursor: pointer; border-radius: 4px; }
+.hs-miss:hover { text-decoration: underline; text-underline-offset: 3px; }
+.hs-end { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
+
+@media (max-width: 760px) {
+  .gs { gap: 8px; }
+  .gs-board, .gs-row { gap: 5px; }
+  .gs-key { height: 50px; font-size: 15px; }
+  .gs-key-row { gap: 4px; }
+  .hs-bar { gap: 18px; }
+  .hs-bar .tet-stat-value { font-size: 24px; }
+}
 
 /* ---------- Sudokism ---------- */
 .sud { display: flex; flex-direction: column; align-items: center; gap: 14px; }

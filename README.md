@@ -11,6 +11,9 @@ A home for quick games, grouped by genre. It opens on a launcher:
   - **Linkism**: join matching marks on a random grid (`src/js/linkism.js`).
   - **Blockism**: place pieces on an 8 by 8 board (`src/js/blockism.js`).
   - **Sudokism**: random sudoku, Standard and Hard (`src/js/sudokism.js`).
+- **Wordism.**: word games, fully offline (word lists bundled in `src/data/words.js`, built by `tools/build-words.mjs` from SCOWL).
+  - **Guessism**: find the five-letter word in six tries, a new word every game (`src/js/guessism.js`).
+  - **Huntism**: trace words on a 4 by 4 letter grid in 3 minutes (`src/js/huntism.js`).
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen. Globeism. and Americanism. are both entries in `QUIZZES` (their answers, globe data, wording, default times and where their globes face), so another name-them-all quiz on the globe is mostly a new entry there plus its data file.
 
@@ -45,6 +48,12 @@ Both games are black and white with the same e-paper look, and keep their best r
 **Blockism.** An 8 by 8 board and three random pieces at a time; drag one on (on touch screens it floats above your finger). Full rows and columns clear; the rows and columns a piece would clear are outlined before you drop it. 1 point per block, and 10 x (1 + 2 + ... + n) for n lines at once, times the streak of clears close together. The game ends when no piece fits; the best score is kept.
 
 **Sudokism.** A new 9 by 9 sudoku every time, with exactly one answer. A random solved grid has clues taken away in mirrored pairs while the puzzle keeps one solution and stays in its difficulty. Difficulty is graded by the hardest technique needed when always using the easiest one that works: Standard needs locked candidates or naked/hidden pairs and triples (at least 3 such steps) but nothing harder, like sudoku.com's Hard; Hard needs an X-wing, swordfish, jellyfish, XY-wing, XYZ-wing or quad, like sudoku.com's Master. Puzzles needing chains or guessing are thrown away. Notes, undo, erase, a clash underline, a best time per difficulty, and a half-done puzzle is saved.
+
+**Wordism.** Its art: the mark's triangle shrinks into the A of the last word on a board of letter squares, which draws itself in; guesses fill in row by row in e-paper steps.
+
+**Guessism.** Six tries at a five-letter word; letters are marked right (solid ink), in the word elsewhere (grey) or out (faint). Repeated letters are marked only as often as they're in the word. Answers are 2,000-odd common words (no plurals or past tenses); about 6,400 words are accepted as guesses. No word of the day: Next word gives another straight away. Streak, best streak and solve rate are kept; a word left half-way is saved.
+
+**Huntism.** A random 4 by 4 grid (letters weighted like English, Q comes as Qu) that hides at least 40 common words. Drag through touching letters (corners count) or type a word and press Enter. 3-4 letters 1 point, 5: 2, 6: 3, 7: 5, 8+: 11. Rarer words count but aren't listed as missed. After 3 minutes you see the common words you missed; tap one to see it on the grid. Best score kept.
 
 ## Phones
 
