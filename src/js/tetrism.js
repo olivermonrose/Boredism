@@ -527,7 +527,6 @@
     function gameOver() {
       setStatus("over");
       cancelAnimationFrame(raf);
-      if (opts.earn) opts.earn(eng.lines, "Stack"); // Luckism. credits: 1 a line
       var b = best(), isBest = eng.score > 0 && (!b || eng.score > b.score);
       if (isBest && opts.save) opts.save(BEST, { score: eng.score, lines: eng.lines, level: eng.level, date: Date.now() });
       overTitle.textContent = "Game over";

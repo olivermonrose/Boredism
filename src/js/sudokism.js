@@ -628,7 +628,6 @@
     function win() {
       stopClock();
       game.won = true;
-      if (opts.earn) opts.earn(mode === "hard" ? 250 : 150, "Sudoku"); // Luckism. credits: the most of any Gameism. game (Oliver)
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");

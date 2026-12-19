@@ -324,7 +324,6 @@
     function run() { if (!raf && active && !paused && !game.over) { last = 0; raf = requestAnimationFrame(loop); } }
 
     function finish() {
-      if (opts.earn) opts.earn((game.level - 1) * 15, "Bricks"); // Luckism. credits: 15 a wall cleared
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:bricks", { score: game.score, date: Date.now() });
       noteText.textContent = "Score " + game.score.toLocaleString("en-US") + ", level " + game.level + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
