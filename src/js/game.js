@@ -30,8 +30,9 @@
       one: "country",
       many: "countries",
       keys: "", // "best:map": the keys from before there was a second quiz
-      minutes: { map: 15, list: 15, click: 30, flag: 15 },
+      minutes: { map: 15, list: 15, click: 30, flag: 15, capital: 15, shape: 15 },
       flags: "countries", // Flagism.'s set in src/data/flags.js
+      capitals: "countries", // src/data/capitals.js
       groups: null,
       groupsLabel: "Highlight a continent",
       columns: 6,
@@ -51,8 +52,9 @@
       one: "state",
       many: "states",
       keys: "americanism:",
-      minutes: { map: 10, list: 10, click: 12, flag: 8 },
+      minutes: { map: 10, list: 10, click: 12, flag: 8, capital: 8, shape: 8 },
       flags: "states",
+      capitals: "states",
       groups: ["Northeast", "Midwest", "South", "West"],
       groupsLabel: "Highlight a region",
       columns: 5,
@@ -91,10 +93,39 @@
       title: "Flags",
       desc: "Name each {one}'s flag. Skip any you don't know; every flag keeps its number, so you can go back to it.",
       board: "map",
+      flags: true, // the deck panel beside the globe
+      deck: "flag",
+      selectable: false,
+    },
+    // Capitals and Shapes (Oliver): the same deck as Flags. Capitals shows a
+    // name and lights it up on the globe; you type its capital. Shapes shows
+    // only the outline; you type its name.
+    capital: {
+      title: "Capitals",
+      desc: "Name the capital of each {one}.",
+      board: "map",
       flags: true,
+      deck: "capital",
+      selectable: false,
+    },
+    shape: {
+      title: "Shapes",
+      desc: "Name each {one} from its outline.",
+      board: "map",
+      flags: true,
+      deck: "shape",
       selectable: false,
     },
   };
+  // what one card of each deck is called
+  var DECK_WORD = { flag: ["Flag", "flags"], capital: ["Capital", "capitals"], shape: ["Shape", "shapes"] };
+  function deck() { return game.mode && MODES[game.mode] ? MODES[game.mode].deck : null; }
+  function capitalsOf(id) { return ((root.GEO_CAPITALS || {})[quiz.capitals] || {})[id] || []; }
+  function matchesCapital(text, id) {
+    var n = root.GeoAnswers.normalize(text);
+    if (!n) return false;
+    return capitalsOf(id).some(function (a) { return root.GeoAnswers.variants(a).indexOf(n) >= 0; });
+  }
   function words(text) {
     return text.replace(/\{one\}/g, quiz.one).replace(/\{many\}/g, quiz.many);
   }
@@ -111,7 +142,7 @@
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
     "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
-    "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
+    "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
   // The quiz being played, and its answers, globes and list. Each quiz keeps
@@ -290,7 +321,7 @@
     // phones: while a globe game is on, the screen becomes a compact bar
     // (score, timer, answer box) over a globe that fills the rest (css)
     if (els.game) els.game.toggleAttribute("data-ended", status === "ended");
-    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click" || game.mode === "flag"));
+    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click" || deck()));
     els.answer.disabled = status === "paused";
     els.answer.readOnly = false;
     if (caret) caret.update();
@@ -1196,7 +1227,7 @@
     if (game.mode === "click") {
       selectRandom();
     }
-    if (game.mode === "flag") {
+    if (deck()) {
       startFlags();
     }
     game.elapsedMs = 0;
@@ -1294,7 +1325,7 @@
     var n = game.found.size;
     var p = pct(n);
     els.endPct.textContent = "You got " + p + "%";
-    var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
+    var detail = n + " of " + TOTAL + " " + (deck() ? DECK_WORD[deck()][1] : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {
       var left = Math.max(0, game.limitMs + game.addedMin * 60000 - game.elapsedMs);
       detail += ", with " + fmt(left) + " left";
@@ -1348,7 +1379,7 @@
       selectRandom();
     } else if (game.mode === "map") {
       mapView.focus(id);
-    } else if (game.mode === "flag") {
+    } else if (deck()) {
       mapView.focus(id); // the globe turns to it, as in Default Mode
       markFlag(id);
       stepFlag(1);
@@ -1360,9 +1391,10 @@
     clearPending();
     var text = els.answer.value;
 
-    if (game.mode === "flag") {
+    if (deck()) {
       var cur = game.order[game.cursor];
-      if (cur && !game.found.has(cur) && matcher.matchesCountry(text, cur)) accept(cur);
+      var ok = cur && !game.found.has(cur) && (deck() === "capital" ? matchesCapital(text, cur) : matcher.matchesCountry(text, cur));
+      if (ok) accept(cur);
       return;
     }
 
@@ -1438,7 +1470,7 @@
 
   function onMapSelect(id) {
     // Flag Mode, once the game is over: click a place to see its flag
-    if (game.mode === "flag") {
+    if (deck()) {
       if (game.status === "ended" && id && game.order.indexOf(id) >= 0) showFlag(game.order.indexOf(id));
       return;
     }
@@ -1503,6 +1535,29 @@
       svg.appendChild(el);
     });
   }
+  // Shapes: the place's outline alone, solid ink, on an equal-area map
+  // centred on it so nothing is stretched. Islands too small to see get a dot.
+  function drawShape(id) {
+    var svg = els.deckShape, S = 300, pad = 12;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var polys = mapView && mapView.hi && mapView.hi.byId[id];
+    if (!polys || !root.d3) return;
+    var geo = { type: "MultiPolygon", coordinates: polys.map(function (p) { return p.geo.coordinates; }) };
+    var c = root.d3.geoCentroid(geo);
+    var proj = root.d3.geoAzimuthalEqualArea().rotate([-c[0], -c[1]]).fitExtent([[pad, pad], [S - pad, S - pad]], geo);
+    var path = root.d3.geoPath(proj);
+    var d = "";
+    polys.forEach(function (p) {
+      var b = path.bounds(p.geo), w = b[1][0] - b[0][0], h = b[1][1] - b[0][1];
+      if (w < 3 && h < 3) {
+        var m = path.centroid(p.geo);
+        if (isFinite(m[0])) d += "M" + (m[0] - 2.5) + " " + m[1] + "a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0Z";
+      } else d += path(p.geo) || "";
+    });
+    var el = document.createElementNS(SVGNS, "path");
+    el.setAttribute("d", d);
+    svg.appendChild(el);
+  }
   function shuffled(list) {
     var a = list.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -1512,6 +1567,7 @@
     return a;
   }
   function resetFlags() {
+    if (mapView) mapView.select(null);
     game.order = [];
     game.cursor = 0;
     els.flagStrip.textContent = "";
@@ -1521,7 +1577,10 @@
     els.flagImg.hidden = true;
     els.flagBox.hidden = true;
     els.flagName.textContent = "";
-    els.flagCount.textContent = TOTAL + " flags, in a new order every game";
+    els.flagCount.textContent = TOTAL + " " + DECK_WORD[deck() || "flag"][1] + ", in a new order every game";
+    els.deckText.hidden = true;
+    els.deckShape.setAttribute("hidden", ""); // an <svg>: no .hidden property
+    els.flagStrip.setAttribute("aria-label", "Jump to a " + DECK_WORD[deck() || "flag"][0].toLowerCase());
     els.flagPrev.disabled = els.flagNext.disabled = true;
   }
   function startFlags() {
@@ -1532,13 +1591,15 @@
       b.type = "button";
       b.className = "flag-cell";
       b.setAttribute("data-i", i);
-      b.setAttribute("aria-label", "Flag " + (i + 1));
+      b.setAttribute("aria-label", DECK_WORD[deck()][0] + " " + (i + 1));
       b.title = String(i + 1);
       els.flagStrip.appendChild(b);
     });
     els.flagStrip.hidden = false;
-    els.flagImg.hidden = false;
-    els.flagBox.hidden = false;
+    els.flagImg.hidden = deck() !== "flag";
+    els.flagBox.hidden = deck() !== "flag";
+    els.deckText.hidden = deck() !== "capital";
+    els.deckShape.toggleAttribute("hidden", deck() !== "shape");
     els.flagPrev.disabled = els.flagNext.disabled = false;
     showFlag(0);
   }
@@ -1549,23 +1610,34 @@
     var id = game.order[game.cursor];
     var named = game.found.has(id);
     var over = game.status === "ended";
-    // The flags are stored compressed and unpacked as the page loads
-    // (data/flags.js); on the rare chance they aren't ready, draw once they are.
-    if (root.GEO_FLAGS) {
-      var ratio = flagRatio(id);
-      els.flagBox.style.setProperty("--ratio", ratio);
-      els.flagImg.src = flagUrl(id);
-      drawMask(id, ratio);
-    } else if (root.GEO_FLAGS_READY && !flagWait) {
-      flagWait = root.GEO_FLAGS_READY.then(function () {
-        flagWait = null;
-        if (game.mode === "flag" && game.order.length) showFlag(game.cursor);
-      });
+    var kind = deck(), word = DECK_WORD[kind][0];
+    if (kind === "flag") {
+      // The flags are stored compressed and unpacked as the page loads
+      // (data/flags.js); on the rare chance they aren't ready, draw once they are.
+      if (root.GEO_FLAGS) {
+        var ratio = flagRatio(id);
+        els.flagBox.style.setProperty("--ratio", ratio);
+        els.flagImg.src = flagUrl(id);
+        drawMask(id, ratio);
+      } else if (root.GEO_FLAGS_READY && !flagWait) {
+        flagWait = root.GEO_FLAGS_READY.then(function () {
+          flagWait = null;
+          if (deck() === "flag" && game.order.length) showFlag(game.cursor);
+        });
+      }
+      // the name would give it away, so it's only there once it's been named
+      els.flagImg.alt = named || over ? "Flag of " + byId[id].name : "Flag " + (game.cursor + 1);
+    } else if (kind === "capital") {
+      // the place is shown and lit on the globe; its capital is the answer
+      els.deckText.textContent = byId[id].name;
+      if (mapView && !over) { mapView.select(id); mapView.focus(id); }
+    } else {
+      drawShape(id);
+      els.deckShape.setAttribute("aria-label", named || over ? "Outline of " + byId[id].name : "Shape " + (game.cursor + 1));
     }
-    // the name would give it away, so it's only there once it's been named
-    els.flagImg.alt = named || over ? "Flag of " + byId[id].name : "Flag " + (game.cursor + 1);
-    els.flagCount.textContent = "Flag " + (game.cursor + 1) + " of " + n;
-    els.flagName.textContent = named ? byId[id].name : over ? byId[id].name + " (missed)" : "";
+    var answer = kind === "capital" ? capitalsOf(id)[0] : byId[id].name;
+    els.flagCount.textContent = word + " " + (game.cursor + 1) + " of " + n;
+    els.flagName.textContent = named ? answer : over ? answer + " (missed)" : "";
     els.flagName.className = "flag-name" + (over && !named ? " missed" : "");
     var cells = els.flagStrip.children;
     for (var k = 0; k < cells.length; k++) cells[k].classList.toggle("current", k === game.cursor);
@@ -1641,7 +1713,7 @@
   });
   els.answer.addEventListener("keydown", function (e) {
     if (e.key === "Enter") e.preventDefault(); // Enter does nothing
-    if (e.key === "Escape" && game.mode === "flag" && game.status === "playing") {
+    if (e.key === "Escape" && deck() && game.status === "playing") {
       e.preventDefault();
       clearAnswer();
       stepFlag(1);

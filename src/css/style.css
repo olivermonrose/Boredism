@@ -187,6 +187,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   margin: 0 0 44px;
 }
 .cards { display: flex; flex-direction: column; border-bottom: 1px solid var(--rule); }
+/* six modes on a quiz menu: slightly tighter rows, so a laptop screen holds them all */
+#menu .card { padding-top: 16px; padding-bottom: 16px; }
 /* Rows: rules line up with the text; a hovered row turns solid. */
 .card {
   display: grid;
@@ -436,6 +438,11 @@ button.stat-label:hover { color: var(--fg); }
 .flag-box[hidden] { display: none; }
 .flag-frame img { display: block; width: 100%; height: 100%; }
 .flag-mask { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Capitals: the place to find the capital of, set big; Shapes: its outline */
+.deck-text { font-size: clamp(30px, 4.4vw, 52px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.02; max-width: 100%; overflow-wrap: anywhere; }
+.deck-text[hidden], .deck-shape[hidden] { display: none; }
+.deck-shape { display: block; height: 100%; max-width: 100%; aspect-ratio: 1; }
+.deck-shape path { fill: var(--fg); stroke: none; }
 .flag-name { min-height: 1.3em; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .flag-name.missed { color: var(--muted); }
 .flag-nav { display: flex; gap: 8px; }
@@ -1054,16 +1061,16 @@ body::after {
    keyboard), then Previous/Next, and the globe takes what's left at the
    bottom. The numbered squares come back after the game. */
 @media (max-width: 760px) {
-  #game[data-play][data-mode="flag"] .board {
+  #game[data-play] .board[data-flags] {
     flex: 1 1 auto; height: auto; min-height: 0;
     display: flex; flex-direction: column; align-items: stretch; gap: 8px;
   }
-  #game[data-play][data-mode="flag"] .flag-panel { order: 0; gap: 6px; flex: none; }
-  #game[data-play][data-mode="flag"] .flag-frame { order: -1; margin-top: 6px; height: min(190px, calc((100vw - 32px) / 1.5)); place-items: center; }
-  #game[data-play][data-mode="flag"] .flag-name { font-size: 18px; min-height: 0; }
-  #game[data-play][data-mode="flag"] .flag-strip { display: none; }
-  #game[data-play][data-mode="flag"] .flag-head .ghost-btn { padding: 6px 12px; font-size: 14px; }
-  #game[data-play][data-mode="flag"] .map-board { order: 1; flex: 1 1 0; height: auto; min-height: 0; }
+  #game[data-play] .board[data-flags] .flag-panel { order: 0; gap: 6px; flex: none; }
+  #game[data-play] .board[data-flags] .flag-frame { order: -1; margin-top: 6px; height: min(190px, calc((100vw - 32px) / 1.5)); place-items: center; }
+  #game[data-play] .board[data-flags] .flag-name { font-size: 18px; min-height: 0; }
+  #game[data-play] .board[data-flags] .flag-strip { display: none; }
+  #game[data-play] .board[data-flags] .flag-head .ghost-btn { padding: 6px 12px; font-size: 14px; }
+  #game[data-play] .board[data-flags] .map-board { order: 1; flex: 1 1 0; height: auto; min-height: 0; }
 }
 
 /* ---------- Linkism ---------- */

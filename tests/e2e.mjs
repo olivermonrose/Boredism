@@ -122,7 +122,7 @@ async function play(mode, opts = {}) {
 // ---------------------------------------------------------------- menu
 console.log("Menu");
 await fresh();
-check((await page.$$(".card[data-mode]")).length === 4, "menu shows three modes and Flags");
+check((await page.$$(".card[data-mode]")).length === 6, "menu shows three modes, then Flags, Capitals and Shapes");
 check(!(await page.content()).toLowerCase().includes("coming soon"), "no 'coming soon'");
 check((await page.title()) === "Boredism" && (await text(".wordmark")) === "Boredism", "the game is called Boredism");
 const mark = await page.evaluate(() => {
@@ -150,7 +150,7 @@ const menuText = await page.evaluate(() => ({
   record: document.querySelector('[data-best="map"]').textContent,
 }));
 check(menuText.h1 === "Globe" && menuText.sub === 1 && menuText.subText === "Name Every Country On Earth.", "Globe's heading has Name Every Country On Earth. under it: " + JSON.stringify(menuText));
-check(menuText.titles.join("|") === "Classic|Blind|Location|Flags" && menuText.desc === 0, "modes are Classic, Blind and Location, then Flags, with no descriptions: " + JSON.stringify(menuText));
+check(menuText.titles.join("|") === "Classic|Blind|Location|Flags|Capitals|Shapes" && menuText.desc === 0, "modes are Classic, Blind and Location, then Flags, Capitals and Shapes, with no descriptions: " + JSON.stringify(menuText));
 check(menuText.record === "No personal best yet", "a mode with no record says so: " + JSON.stringify(menuText.record));
 // bests saved while the game was called Geographism carry over
 await page.evaluate(() => localStorage.setItem("geographism:best:list", JSON.stringify({ found: 150, timeMs: 700000, date: "2026-12-01T18:00:00.000Z" })));
@@ -1266,6 +1266,85 @@ check((await text("#endPct")) === "You got 100%" && (await text("#endBest")) ===
 await page.click("#endMenuBtn");
 check(await page.evaluate(() => localStorage.getItem("boredism:best:americanism:flag") !== null && document.querySelector('[data-best="flag"] .record-score').textContent.startsWith("50/50")), "the record lands on America's Flags row");
 await page.evaluate(() => localStorage.clear());
+
+console.log("Capitals and Shapes");
+{
+  const put = (v) => page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, v);
+  const deckState = () => page.evaluate(() => { const B = window.Boredism; return { cur: B.game.order[B.game.cursor], cursor: B.game.cursor, n: B.game.order.length, count: document.getElementById("flagCount").textContent,
+    text: document.getElementById("deckText").hidden ? null : document.getElementById("deckText").textContent, shape: !document.getElementById("deckShape").hasAttribute("hidden") && (document.querySelector("#deckShape path") || { getAttribute: () => "" }).getAttribute("d").length,
+    flag: !document.getElementById("flagBox").hidden, name: document.getElementById("flagName").textContent, sel: B.mapView.selected, sx: document.documentElement.scrollWidth - innerWidth }; });
+  await page.evaluate(() => window.Boredism.go("globeism")); await sleep(1600);
+  const rows = await page.evaluate(() => [...document.querySelectorAll("#menu .card[data-mode] h2")].map((e) => e.textContent).join());
+  check(rows === "Classic,Blind,Location,Flags,Capitals,Shapes", "Globe's menu lists Capitals and Shapes under Flags " + rows);
+  // Capitals: France shows, lit on the globe; Paris is the answer
+  await play("capital");
+  let d = await deckState();
+  const capOf = (id) => page.evaluate((id) => window.GEO_CAPITALS.countries[id], id);
+  const nameOf = (id) => page.evaluate((id) => window.Boredism.QUIZZES.globeism.items.find((c) => c.id === id).name, id);
+  check(d.n === 197 && d.count === "Capital 1 of 197" && d.text === (await nameOf(d.cur)) && d.sel === d.cur && !d.flag && !d.shape && d.name === "", "Capitals deals all 197 countries; each shows its name and lights up on the globe " + JSON.stringify(d));
+  await put((await nameOf(d.cur)));
+  check((await found()).length === 0 || (await capOf(d.cur)).some((c) => c.toLowerCase() === (d.text || "").toLowerCase()), "the country's own name isn't its capital");
+  await clearBox();
+  const c0 = d.cur;
+  await put((await capOf(c0))[0].toLowerCase());
+  d = await deckState();
+  check((await found()).join() === c0 && d.cursor === 1 && d.sel === d.cur && d.sel !== c0, "typing the capital counts, fills it in and moves on " + JSON.stringify([c0, d.cur]));
+  // other spellings: Kiev for Kyiv, La Paz for Bolivia, St Paul for Minnesota
+  const jump = (id) => page.evaluate((id) => document.querySelectorAll("#flagStrip .flag-cell")[window.Boredism.game.order.indexOf(id)].click(), id);
+  await jump("UKR"); await put("kiev");
+  await jump("BOL"); await put("la paz");
+  await jump("CIV"); await put("Yamoussoukro");
+  check(await page.evaluate(() => ["UKR", "BOL", "CIV"].every((id) => window.Boredism.game.found.has(id))), "other accepted capitals count (Kiev, La Paz), accents optional " + JSON.stringify(await found()));
+  await page.click("#giveUp");
+  await page.evaluate(() => { const B = window.Boredism, i = B.game.order.findIndex((id) => !B.game.found.has(id)); document.querySelectorAll("#flagStrip .flag-cell")[i].click(); });
+  d = await deckState();
+  check(/^[34] of 197 capitals in /.test(await text("#endDetail")) && / \(missed\)$/.test(d.name), "the end screen counts capitals; missed ones show their capital " + d.name);
+  await page.click("#endMenuBtn");
+  // Shapes: only the outline, no name
+  await play("shape");
+  d = await deckState();
+  check(d.count === "Shape 1 of 197" && d.shape > 20 && d.text === null && !d.flag && d.name === "" && !d.sel, "Shapes shows only the outline of a country " + JSON.stringify(d));
+  const s0 = d.cur;
+  await put(await nameOf(s0));
+  d = await deckState();
+  check((await found()).join() === s0 && d.cursor === 1 && (await page.evaluate((id) => window.Boredism.mapView.state[id] === "found", s0)), "naming it counts and fills it in on the globe");
+  const tiny = await page.evaluate(() => { document.querySelectorAll("#flagStrip .flag-cell")[window.Boredism.game.order.indexOf("VAT")].click(); const b = document.querySelector("#deckShape path").getBBox(); return Math.round(Math.max(b.width, b.height)); });
+  check(tiny > 150, "even Vatican City fills the frame " + tiny);
+  await page.screenshot({ path: SHOTS + "32-shapes.png" });
+  await page.click("#giveUp");
+  await page.click("#endMenuBtn");
+  // America: state capitals, a full game
+  await play("capital", { quiz: "americanism" });
+  d = await deckState();
+  check(d.n === 50 && d.text === (await page.evaluate((id) => window.GEO_STATES.find((c) => c.id === id).name, d.cur)), "America's Capitals deals the 50 states");
+  for (let k = 0; k < 50; k++) {
+    const cur = await page.evaluate(() => window.Boredism.game.order[window.Boredism.game.cursor]);
+    await put(await page.evaluate((id) => window.GEO_CAPITALS.states[id][0], cur));
+  }
+  await sleep(300);
+  check((await text("#endPct")) === "You got 100%", "all 50 state capitals: a perfect game");
+  await page.click("#endMenuBtn");
+  check(await page.evaluate(() => document.querySelector('[data-best="capital"] .record-score').textContent.startsWith("50/50")), "the record lands on America's Capitals row");
+  await play("shape", { quiz: "americanism" });
+  d = await deckState();
+  check(d.n === 50 && d.shape > 20, "America's Shapes shows a state's outline");
+  // phones, light and dark: the card sits under the answer box, nothing goes sideways
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await sleep(500);
+  for (const look of ["paper", "slate"]) {
+    await page.evaluate((l) => window.Boredism.setLook(l), look);
+    for (const mode of ["capital", "shape"]) {
+      await play(mode);
+      const ph = await page.evaluate(() => { const f = document.querySelector(".flag-frame").getBoundingClientRect(), a = document.getElementById("answer").getBoundingClientRect(), g = document.getElementById("mapBoard").getBoundingClientRect();
+        return { frameTop: Math.round(f.top), answerBottom: Math.round(a.bottom), globeBottom: Math.round(g.bottom), sx: document.documentElement.scrollWidth - innerWidth }; });
+      check(ph.sx <= 0 && ph.frameTop >= ph.answerBottom && ph.globeBottom <= 844 + 1, `on a phone (${look === "paper" ? "light" : "dark"}) ${mode === "capital" ? "Capitals" : "Shapes"} fits: the card under the answer box, the globe below ` + JSON.stringify(ph));
+      await page.click("#giveUp"); await page.click("#endMenuBtn");
+    }
+  }
+  await page.evaluate(() => window.Boredism.setLook("paper"));
+  await page.setViewport({ width: 1366, height: 900 });
+  await page.evaluate(() => localStorage.clear());
+}
 
 // ---------------------------------------------------------------- Gameism.
 console.log("Gameism.: Stack and Mines");

@@ -196,6 +196,8 @@ main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 56px; }
   margin: 0 0 44px;
 }
 .cards { display: flex; flex-direction: column; border-bottom: 1px solid var(--rule); }
+/* six modes on a quiz menu: slightly tighter rows, so a laptop screen holds them all */
+#menu .card { padding-top: 16px; padding-bottom: 16px; }
 /* Rows: rules line up with the text; a hovered row turns solid. */
 .card {
   display: grid;
@@ -445,6 +447,11 @@ button.stat-label:hover { color: var(--fg); }
 .flag-box[hidden] { display: none; }
 .flag-frame img { display: block; width: 100%; height: 100%; }
 .flag-mask { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Capitals: the place to find the capital of, set big; Shapes: its outline */
+.deck-text { font-size: clamp(30px, 4.4vw, 52px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.02; max-width: 100%; overflow-wrap: anywhere; }
+.deck-text[hidden], .deck-shape[hidden] { display: none; }
+.deck-shape { display: block; height: 100%; max-width: 100%; aspect-ratio: 1; }
+.deck-shape path { fill: var(--fg); stroke: none; }
 .flag-name { min-height: 1.3em; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .flag-name.missed { color: var(--muted); }
 .flag-nav { display: flex; gap: 8px; }
@@ -1063,16 +1070,16 @@ body::after {
    keyboard), then Previous/Next, and the globe takes what's left at the
    bottom. The numbered squares come back after the game. */
 @media (max-width: 760px) {
-  #game[data-play][data-mode="flag"] .board {
+  #game[data-play] .board[data-flags] {
     flex: 1 1 auto; height: auto; min-height: 0;
     display: flex; flex-direction: column; align-items: stretch; gap: 8px;
   }
-  #game[data-play][data-mode="flag"] .flag-panel { order: 0; gap: 6px; flex: none; }
-  #game[data-play][data-mode="flag"] .flag-frame { order: -1; margin-top: 6px; height: min(190px, calc((100vw - 32px) / 1.5)); place-items: center; }
-  #game[data-play][data-mode="flag"] .flag-name { font-size: 18px; min-height: 0; }
-  #game[data-play][data-mode="flag"] .flag-strip { display: none; }
-  #game[data-play][data-mode="flag"] .flag-head .ghost-btn { padding: 6px 12px; font-size: 14px; }
-  #game[data-play][data-mode="flag"] .map-board { order: 1; flex: 1 1 0; height: auto; min-height: 0; }
+  #game[data-play] .board[data-flags] .flag-panel { order: 0; gap: 6px; flex: none; }
+  #game[data-play] .board[data-flags] .flag-frame { order: -1; margin-top: 6px; height: min(190px, calc((100vw - 32px) / 1.5)); place-items: center; }
+  #game[data-play] .board[data-flags] .flag-name { font-size: 18px; min-height: 0; }
+  #game[data-play] .board[data-flags] .flag-strip { display: none; }
+  #game[data-play] .board[data-flags] .flag-head .ghost-btn { padding: 6px 12px; font-size: 14px; }
+  #game[data-play] .board[data-flags] .map-board { order: 1; flex: 1 1 0; height: auto; min-height: 0; }
 }
 
 /* ---------- Linkism ---------- */
@@ -1367,6 +1374,14 @@ body::after {
               <h2>Flags</h2>
               <div class="card-best" data-best="flag"></div>
             </button>
+            <button class="card" type="button" data-mode="capital">
+              <h2>Capitals</h2>
+              <div class="card-best" data-best="capital"></div>
+            </button>
+            <button class="card" type="button" data-mode="shape">
+              <h2>Shapes</h2>
+              <div class="card-best" data-best="shape"></div>
+            </button>
           </div>
         </div>
         <div id="menuGlobe" class="menu-globe" aria-hidden="true"></div>
@@ -1434,7 +1449,7 @@ body::after {
       </div>
 
       <div id="board" class="board">
-        <!-- Flag Mode: the flag to name, beside the globe -->
+        <!-- Flags, Capitals and Shapes: the card to name, beside the globe -->
         <div id="flagPanel" class="flag-panel" hidden>
           <div class="flag-head">
             <div id="flagCount" class="flag-count"></div>
@@ -1443,7 +1458,7 @@ body::after {
               <button id="flagNext" class="ghost-btn" type="button">Next</button>
             </div>
           </div>
-          <div class="flag-frame"><div class="flag-box" id="flagBox" hidden><img id="flagImg" alt="" hidden><svg id="flagMask" class="flag-mask" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
+          <div class="flag-frame"><div class="flag-box" id="flagBox" hidden><img id="flagImg" alt="" hidden><svg id="flagMask" class="flag-mask" preserveAspectRatio="none" aria-hidden="true"></svg></div><div id="deckText" class="deck-text" hidden></div><svg id="deckShape" class="deck-shape" viewBox="0 0 300 300" role="img" hidden></svg></div>
           <div id="flagName" class="flag-name" aria-live="polite"></div>
           <div id="flagStrip" class="flag-strip" role="group" aria-label="Jump to a flag" hidden></div>
         </div>
@@ -1845,6 +1860,76 @@ body::after {
   <script>
 // https://github.com/topojson/topojson-client v3.1.0 Copyright 2019 Mike Bostock
 !function(e,t){"object"==typeof exports&&"undefined"!=typeof module?t(exports):"function"==typeof define&&define.amd?define(["exports"],t):t((e=e||self).topojson=e.topojson||{})}(this,function(e){"use strict";function t(e){return e}function r(e){if(null==e)return t;var r,n,o=e.scale[0],a=e.scale[1],i=e.translate[0],c=e.translate[1];return function(e,t){t||(r=n=0);var u=2,f=e.length,s=new Array(f);for(s[0]=(r+=e[0])*o+i,s[1]=(n+=e[1])*a+c;u<f;)s[u]=e[u],++u;return s}}function n(e){var t,n=r(e.transform),o=1/0,a=o,i=-o,c=-o;function u(e){(e=n(e))[0]<o&&(o=e[0]),e[0]>i&&(i=e[0]),e[1]<a&&(a=e[1]),e[1]>c&&(c=e[1])}function f(e){switch(e.type){case"GeometryCollection":e.geometries.forEach(f);break;case"Point":u(e.coordinates);break;case"MultiPoint":e.coordinates.forEach(u)}}for(t in e.arcs.forEach(function(e){for(var t,r=-1,u=e.length;++r<u;)(t=n(e[r],r))[0]<o&&(o=t[0]),t[0]>i&&(i=t[0]),t[1]<a&&(a=t[1]),t[1]>c&&(c=t[1])}),e.objects)f(e.objects[t]);return[o,a,i,c]}function o(e,t){var r=t.id,n=t.bbox,o=null==t.properties?{}:t.properties,i=a(e,t);return null==r&&null==n?{type:"Feature",properties:o,geometry:i}:null==n?{type:"Feature",id:r,properties:o,geometry:i}:{type:"Feature",id:r,bbox:n,properties:o,geometry:i}}function a(e,t){var n=r(e.transform),o=e.arcs;function a(e,t){t.length&&t.pop();for(var r=o[e<0?~e:e],a=0,i=r.length;a<i;++a)t.push(n(r[a],a));e<0&&function(e,t){for(var r,n=e.length,o=n-t;o<--n;)r=e[o],e[o++]=e[n],e[n]=r}(t,i)}function i(e){return n(e)}function c(e){for(var t=[],r=0,n=e.length;r<n;++r)a(e[r],t);return t.length<2&&t.push(t[0]),t}function u(e){for(var t=c(e);t.length<4;)t.push(t[0]);return t}function f(e){return e.map(u)}return function e(t){var r,n=t.type;switch(n){case"GeometryCollection":return{type:n,geometries:t.geometries.map(e)};case"Point":r=i(t.coordinates);break;case"MultiPoint":r=t.coordinates.map(i);break;case"LineString":r=c(t.arcs);break;case"MultiLineString":r=t.arcs.map(c);break;case"Polygon":r=f(t.arcs);break;case"MultiPolygon":r=t.arcs.map(f);break;default:return null}return{type:n,coordinates:r}}(t)}function i(e,t){var r={},n={},o={},a=[],i=-1;function c(e,t){for(var n in e){var o=e[n];delete t[o.start],delete o.start,delete o.end,o.forEach(function(e){r[e<0?~e:e]=1}),a.push(o)}}return t.forEach(function(r,n){var o,a=e.arcs[r<0?~r:r];a.length<3&&!a[1][0]&&!a[1][1]&&(o=t[++i],t[i]=r,t[n]=o)}),t.forEach(function(t){var r,a,i=function(t){var r,n=e.arcs[t<0?~t:t],o=n[0];e.transform?(r=[0,0],n.forEach(function(e){r[0]+=e[0],r[1]+=e[1]})):r=n[n.length-1];return t<0?[r,o]:[o,r]}(t),c=i[0],u=i[1];if(r=o[c])if(delete o[r.end],r.push(t),r.end=u,a=n[u]){delete n[a.start];var f=a===r?r:r.concat(a);n[f.start=r.start]=o[f.end=a.end]=f}else n[r.start]=o[r.end]=r;else if(r=n[u])if(delete n[r.start],r.unshift(t),r.start=c,a=o[c]){delete o[a.end];var s=a===r?r:a.concat(r);n[s.start=a.start]=o[s.end=r.end]=s}else n[r.start]=o[r.end]=r;else n[(r=[t]).start=c]=o[r.end=u]=r}),c(o,n),c(n,o),t.forEach(function(e){r[e<0?~e:e]||a.push([e])}),a}function c(e,t,r){var n,o,a;if(arguments.length>1)n=function(e,t,r){var n,o=[],a=[];function i(e){var t=e<0?~e:e;(a[t]||(a[t]=[])).push({i:e,g:n})}function c(e){e.forEach(i)}function u(e){e.forEach(c)}return function e(t){switch(n=t,t.type){case"GeometryCollection":t.geometries.forEach(e);break;case"LineString":c(t.arcs);break;case"MultiLineString":case"Polygon":u(t.arcs);break;case"MultiPolygon":!function(e){e.forEach(u)}(t.arcs)}}(t),a.forEach(null==r?function(e){o.push(e[0].i)}:function(e){r(e[0].g,e[e.length-1].g)&&o.push(e[0].i)}),o}(0,t,r);else for(o=0,n=new Array(a=e.arcs.length);o<a;++o)n[o]=o;return{type:"MultiLineString",arcs:i(e,n)}}function u(e,t){var r={},n=[],o=[];function c(e){e.forEach(function(t){t.forEach(function(t){(r[t=t<0?~t:t]||(r[t]=[])).push(e)})}),n.push(e)}function u(t){return function(e){for(var t,r=-1,n=e.length,o=e[n-1],a=0;++r<n;)t=o,o=e[r],a+=t[0]*o[1]-t[1]*o[0];return Math.abs(a)}(a(e,{type:"Polygon",arcs:[t]}).coordinates[0])}return t.forEach(function e(t){switch(t.type){case"GeometryCollection":t.geometries.forEach(e);break;case"Polygon":c(t.arcs);break;case"MultiPolygon":t.arcs.forEach(c)}}),n.forEach(function(e){if(!e._){var t=[],n=[e];for(e._=1,o.push(t);e=n.pop();)t.push(e),e.forEach(function(e){e.forEach(function(e){r[e<0?~e:e].forEach(function(e){e._||(e._=1,n.push(e))})})})}}),n.forEach(function(e){delete e._}),{type:"MultiPolygon",arcs:o.map(function(t){var n,o=[];if(t.forEach(function(e){e.forEach(function(e){e.forEach(function(e){r[e<0?~e:e].length<2&&o.push(e)})})}),(n=(o=i(e,o)).length)>1)for(var a,c,f=1,s=u(o[0]);f<n;++f)(a=u(o[f]))>s&&(c=o[0],o[0]=o[f],o[f]=c,s=a);return o}).filter(function(e){return e.length>0})}}function f(e,t){for(var r=0,n=e.length;r<n;){var o=r+n>>>1;e[o]<t?r=o+1:n=o}return r}function s(e){if(null==e)return t;var r,n,o=e.scale[0],a=e.scale[1],i=e.translate[0],c=e.translate[1];return function(e,t){t||(r=n=0);var u=2,f=e.length,s=new Array(f),l=Math.round((e[0]-i)/o),h=Math.round((e[1]-c)/a);for(s[0]=l-r,r=l,s[1]=h-n,n=h;u<f;)s[u]=e[u],++u;return s}}e.bbox=n,e.feature=function(e,t){return"string"==typeof t&&(t=e.objects[t]),"GeometryCollection"===t.type?{type:"FeatureCollection",features:t.geometries.map(function(t){return o(e,t)})}:o(e,t)},e.merge=function(e){return a(e,u.apply(this,arguments))},e.mergeArcs=u,e.mesh=function(e){return a(e,c.apply(this,arguments))},e.meshArcs=c,e.neighbors=function(e){var t={},r=e.map(function(){return[]});function n(e,r){e.forEach(function(e){e<0&&(e=~e);var n=t[e];n?n.push(r):t[e]=[r]})}function o(e,t){e.forEach(function(e){n(e,t)})}var a={LineString:n,MultiLineString:o,Polygon:o,MultiPolygon:function(e,t){e.forEach(function(e){o(e,t)})}};for(var i in e.forEach(function e(t,r){"GeometryCollection"===t.type?t.geometries.forEach(function(t){e(t,r)}):t.type in a&&a[t.type](t.arcs,r)}),t)for(var c=t[i],u=c.length,s=0;s<u;++s)for(var l=s+1;l<u;++l){var h,p=c[s],g=c[l];(h=r[p])[i=f(h,g)]!==g&&h.splice(i,0,g),(h=r[g])[i=f(h,p)]!==p&&h.splice(i,0,p)}return r},e.quantize=function(e,t){if(e.transform)throw new Error("already quantized");if(t&&t.scale)u=e.bbox;else{if(!((r=Math.floor(t))>=2))throw new Error("n must be ≥2");var r,o=(u=e.bbox||n(e))[0],a=u[1],i=u[2],c=u[3];t={scale:[i-o?(i-o)/(r-1):1,c-a?(c-a)/(r-1):1],translate:[o,a]}}var u,f,l=s(t),h=e.objects,p={};function g(e){return l(e)}function y(e){var t;switch(e.type){case"GeometryCollection":t={type:"GeometryCollection",geometries:e.geometries.map(y)};break;case"Point":t={type:"Point",coordinates:g(e.coordinates)};break;case"MultiPoint":t={type:"MultiPoint",coordinates:e.coordinates.map(g)};break;default:return e}return null!=e.id&&(t.id=e.id),null!=e.bbox&&(t.bbox=e.bbox),null!=e.properties&&(t.properties=e.properties),t}for(f in h)p[f]=y(h[f]);return{type:"Topology",bbox:u,transform:t,objects:p,arcs:e.arcs.map(function(e){var t,r=0,n=1,o=e.length,a=new Array(o);for(a[0]=l(e[0],0);++r<o;)((t=l(e[r],r))[0]||t[1])&&(a[n++]=t);return 1===n&&(a[n++]=[0,0]),a.length=n,a})}},e.transform=r,e.untransform=s,Object.defineProperty(e,"__esModule",{value:!0})});
+
+</script>
+  <script>
+/*
+ * Capitals mode: the capital of every country and state.
+ * The first name is the one shown; any name in the list is accepted. Where a
+ * country has more than one capital (Bolivia, South Africa...), or the seat
+ * of government differs from the official capital, each is accepted.
+ * Typing follows the same rules as country names (js/answers.js): case,
+ * accents, punctuation, hyphens and a leading "the" don't matter.
+ */
+(function (root) {
+  var CAPITALS = {
+    countries: {
+      AFG: ["Kabul"], ALB: ["Tirana", "Tirane"], DZA: ["Algiers"], AND: ["Andorra la Vella"], AGO: ["Luanda"],
+      ATG: ["Saint John's", "St John's", "St. John's"], ARG: ["Buenos Aires"], ARM: ["Yerevan"], AUS: ["Canberra"],
+      AUT: ["Vienna", "Wien"], AZE: ["Baku"], BHS: ["Nassau"], BHR: ["Manama"], BGD: ["Dhaka"], BRB: ["Bridgetown"],
+      BLR: ["Minsk"], BEL: ["Brussels"], BLZ: ["Belmopan"], BEN: ["Porto-Novo"], BTN: ["Thimphu"],
+      BOL: ["Sucre", "La Paz"], BIH: ["Sarajevo"], BWA: ["Gaborone"], BRA: ["Brasília", "Brasilia"],
+      BRN: ["Bandar Seri Begawan"], BGR: ["Sofia"], BFA: ["Ouagadougou"], BDI: ["Gitega", "Bujumbura"],
+      CPV: ["Praia"], KHM: ["Phnom Penh"], CMR: ["Yaoundé"], CAN: ["Ottawa"], CAF: ["Bangui"], TCD: ["N'Djamena", "Ndjamena"],
+      CHL: ["Santiago"], CHN: ["Beijing", "Peking"], COL: ["Bogotá"], COM: ["Moroni"], CRI: ["San José"],
+      CIV: ["Yamoussoukro", "Abidjan"], HRV: ["Zagreb"], CUB: ["Havana", "La Habana"], CYP: ["Nicosia"], CZE: ["Prague", "Praha"],
+      COD: ["Kinshasa"], DNK: ["Copenhagen"], DJI: ["Djibouti", "Djibouti City"], DMA: ["Roseau"], DOM: ["Santo Domingo"],
+      ECU: ["Quito"], EGY: ["Cairo"], SLV: ["San Salvador"], GNQ: ["Malabo", "Ciudad de la Paz"], ERI: ["Asmara"],
+      EST: ["Tallinn"], SWZ: ["Mbabane", "Lobamba"], ETH: ["Addis Ababa"], FJI: ["Suva"], FIN: ["Helsinki"],
+      FRA: ["Paris"], GAB: ["Libreville"], GMB: ["Banjul"], GEO: ["Tbilisi"], DEU: ["Berlin"], GHA: ["Accra"],
+      GRC: ["Athens"], GRD: ["Saint George's", "St George's", "St. George's"], GTM: ["Guatemala City"], GIN: ["Conakry"],
+      GNB: ["Bissau"], GUY: ["Georgetown"], HTI: ["Port-au-Prince"], HND: ["Tegucigalpa"], HUN: ["Budapest"],
+      ISL: ["Reykjavík"], IND: ["New Delhi", "Delhi"], IDN: ["Jakarta", "Nusantara"], IRN: ["Tehran"], IRQ: ["Baghdad"],
+      IRL: ["Dublin"], ISR: ["Jerusalem"], ITA: ["Rome", "Roma"], JAM: ["Kingston"], JPN: ["Tokyo"], JOR: ["Amman"],
+      KAZ: ["Astana"], KEN: ["Nairobi"], KIR: ["Tarawa", "South Tarawa"], XKX: ["Pristina", "Prishtina", "Priština"],
+      KWT: ["Kuwait City"], KGZ: ["Bishkek"], LAO: ["Vientiane"], LVA: ["Riga"], LBN: ["Beirut"], LSO: ["Maseru"],
+      LBR: ["Monrovia"], LBY: ["Tripoli"], LIE: ["Vaduz"], LTU: ["Vilnius"], LUX: ["Luxembourg", "Luxembourg City"],
+      MDG: ["Antananarivo"], MWI: ["Lilongwe"], MYS: ["Kuala Lumpur", "Putrajaya"], MDV: ["Malé"], MLI: ["Bamako"],
+      MLT: ["Valletta"], MHL: ["Majuro"], MRT: ["Nouakchott"], MUS: ["Port Louis"], MEX: ["Mexico City"],
+      FSM: ["Palikir"], MDA: ["Chișinău", "Chisinau", "Kishinev"], MCO: ["Monaco"], MNG: ["Ulaanbaatar", "Ulan Bator"],
+      MNE: ["Podgorica"], MAR: ["Rabat"], MOZ: ["Maputo"], MMR: ["Naypyidaw", "Nay Pyi Taw", "Naypyitaw"], NAM: ["Windhoek"],
+      NRU: ["Yaren"], NPL: ["Kathmandu"], NLD: ["Amsterdam"], NZL: ["Wellington"], NIC: ["Managua"], NER: ["Niamey"],
+      NGA: ["Abuja"], PRK: ["Pyongyang"], MKD: ["Skopje"], NOR: ["Oslo"], OMN: ["Muscat"], PAK: ["Islamabad"],
+      PLW: ["Ngerulmud"], PSE: ["Ramallah", "East Jerusalem", "Jerusalem"], PAN: ["Panama City"], PNG: ["Port Moresby"],
+      PRY: ["Asunción"], PER: ["Lima"], PHL: ["Manila"], POL: ["Warsaw"], PRT: ["Lisbon"], QAT: ["Doha"],
+      COG: ["Brazzaville"], ROU: ["Bucharest"], RUS: ["Moscow"], RWA: ["Kigali"],
+      KNA: ["Basseterre"], LCA: ["Castries"], VCT: ["Kingstown"], WSM: ["Apia"], SMR: ["San Marino", "City of San Marino"],
+      STP: ["São Tomé"], SAU: ["Riyadh"], SEN: ["Dakar"], SRB: ["Belgrade"], SYC: ["Victoria"], SLE: ["Freetown"],
+      SGP: ["Singapore"], SVK: ["Bratislava"], SVN: ["Ljubljana"], SLB: ["Honiara"], SOM: ["Mogadishu"],
+      ZAF: ["Pretoria", "Cape Town", "Bloemfontein"], KOR: ["Seoul"], SSD: ["Juba"], ESP: ["Madrid"],
+      LKA: ["Sri Jayawardenepura Kotte", "Kotte", "Colombo"], SDN: ["Khartoum"], SUR: ["Paramaribo"], SWE: ["Stockholm"],
+      CHE: ["Bern", "Berne"], SYR: ["Damascus"], TWN: ["Taipei"], TJK: ["Dushanbe"], TZA: ["Dodoma", "Dar es Salaam"],
+      THA: ["Bangkok"], TLS: ["Dili"], TGO: ["Lomé"], TON: ["Nukuʻalofa", "Nukualofa"], TTO: ["Port of Spain"],
+      TUN: ["Tunis"], TUR: ["Ankara"], TKM: ["Ashgabat"], TUV: ["Funafuti"], UGA: ["Kampala"], UKR: ["Kyiv", "Kiev"],
+      ARE: ["Abu Dhabi"], GBR: ["London"], USA: ["Washington, D.C.", "Washington", "Washington DC"], URY: ["Montevideo"],
+      UZB: ["Tashkent"], VUT: ["Port Vila"], VAT: ["Vatican City"], VEN: ["Caracas"], VNM: ["Hanoi"], YEM: ["Sanaa", "Sana'a", "Aden"],
+      ZMB: ["Lusaka"], ZWE: ["Harare"],
+    },
+    states: {
+      AL: ["Montgomery"], AK: ["Juneau"], AZ: ["Phoenix"], AR: ["Little Rock"], CA: ["Sacramento"], CO: ["Denver"],
+      CT: ["Hartford"], DE: ["Dover"], FL: ["Tallahassee"], GA: ["Atlanta"], HI: ["Honolulu"], ID: ["Boise"],
+      IL: ["Springfield"], IN: ["Indianapolis"], IA: ["Des Moines"], KS: ["Topeka"], KY: ["Frankfort"], LA: ["Baton Rouge"],
+      ME: ["Augusta"], MD: ["Annapolis"], MA: ["Boston"], MI: ["Lansing"], MN: ["Saint Paul", "St Paul", "St. Paul"],
+      MS: ["Jackson"], MO: ["Jefferson City"], MT: ["Helena"], NE: ["Lincoln"], NV: ["Carson City"], NH: ["Concord"],
+      NJ: ["Trenton"], NM: ["Santa Fe"], NY: ["Albany"], NC: ["Raleigh"], ND: ["Bismarck"], OH: ["Columbus"],
+      OK: ["Oklahoma City"], OR: ["Salem"], PA: ["Harrisburg"], RI: ["Providence"], SC: ["Columbia"], SD: ["Pierre"],
+      TN: ["Nashville"], TX: ["Austin"], UT: ["Salt Lake City"], VT: ["Montpelier"], VA: ["Richmond"], WA: ["Olympia"],
+      WV: ["Charleston"], WI: ["Madison"], WY: ["Cheyenne"],
+    },
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = CAPITALS;
+  else root.GEO_CAPITALS = CAPITALS;
+})(typeof window !== "undefined" ? window : this);
 
 </script>
   <script>
@@ -8561,8 +8646,9 @@ body::after {
       one: "country",
       many: "countries",
       keys: "", // "best:map": the keys from before there was a second quiz
-      minutes: { map: 15, list: 15, click: 30, flag: 15 },
+      minutes: { map: 15, list: 15, click: 30, flag: 15, capital: 15, shape: 15 },
       flags: "countries", // Flagism.'s set in src/data/flags.js
+      capitals: "countries", // src/data/capitals.js
       groups: null,
       groupsLabel: "Highlight a continent",
       columns: 6,
@@ -8582,8 +8668,9 @@ body::after {
       one: "state",
       many: "states",
       keys: "americanism:",
-      minutes: { map: 10, list: 10, click: 12, flag: 8 },
+      minutes: { map: 10, list: 10, click: 12, flag: 8, capital: 8, shape: 8 },
       flags: "states",
+      capitals: "states",
       groups: ["Northeast", "Midwest", "South", "West"],
       groupsLabel: "Highlight a region",
       columns: 5,
@@ -8622,10 +8709,39 @@ body::after {
       title: "Flags",
       desc: "Name each {one}'s flag. Skip any you don't know; every flag keeps its number, so you can go back to it.",
       board: "map",
+      flags: true, // the deck panel beside the globe
+      deck: "flag",
+      selectable: false,
+    },
+    // Capitals and Shapes (Oliver): the same deck as Flags. Capitals shows a
+    // name and lights it up on the globe; you type its capital. Shapes shows
+    // only the outline; you type its name.
+    capital: {
+      title: "Capitals",
+      desc: "Name the capital of each {one}.",
+      board: "map",
       flags: true,
+      deck: "capital",
+      selectable: false,
+    },
+    shape: {
+      title: "Shapes",
+      desc: "Name each {one} from its outline.",
+      board: "map",
+      flags: true,
+      deck: "shape",
       selectable: false,
     },
   };
+  // what one card of each deck is called
+  var DECK_WORD = { flag: ["Flag", "flags"], capital: ["Capital", "capitals"], shape: ["Shape", "shapes"] };
+  function deck() { return game.mode && MODES[game.mode] ? MODES[game.mode].deck : null; }
+  function capitalsOf(id) { return ((root.GEO_CAPITALS || {})[quiz.capitals] || {})[id] || []; }
+  function matchesCapital(text, id) {
+    var n = root.GeoAnswers.normalize(text);
+    if (!n) return false;
+    return capitalsOf(id).some(function (a) { return root.GeoAnswers.variants(a).indexOf(n) >= 0; });
+  }
   function words(text) {
     return text.replace(/\{one\}/g, quiz.one).replace(/\{many\}/g, quiz.many);
   }
@@ -8642,7 +8758,7 @@ body::after {
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
     "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
-    "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
+    "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
   // The quiz being played, and its answers, globes and list. Each quiz keeps
@@ -8821,7 +8937,7 @@ body::after {
     // phones: while a globe game is on, the screen becomes a compact bar
     // (score, timer, answer box) over a globe that fills the rest (css)
     if (els.game) els.game.toggleAttribute("data-ended", status === "ended");
-    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click" || game.mode === "flag"));
+    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click" || deck()));
     els.answer.disabled = status === "paused";
     els.answer.readOnly = false;
     if (caret) caret.update();
@@ -9727,7 +9843,7 @@ body::after {
     if (game.mode === "click") {
       selectRandom();
     }
-    if (game.mode === "flag") {
+    if (deck()) {
       startFlags();
     }
     game.elapsedMs = 0;
@@ -9825,7 +9941,7 @@ body::after {
     var n = game.found.size;
     var p = pct(n);
     els.endPct.textContent = "You got " + p + "%";
-    var detail = n + " of " + TOTAL + " " + (MODES[game.mode].flags ? "flags" : quiz.many) + " in " + fmt(game.elapsedMs);
+    var detail = n + " of " + TOTAL + " " + (deck() ? DECK_WORD[deck()][1] : quiz.many) + " in " + fmt(game.elapsedMs);
     if (game.timerType === "countdown") {
       var left = Math.max(0, game.limitMs + game.addedMin * 60000 - game.elapsedMs);
       detail += ", with " + fmt(left) + " left";
@@ -9879,7 +9995,7 @@ body::after {
       selectRandom();
     } else if (game.mode === "map") {
       mapView.focus(id);
-    } else if (game.mode === "flag") {
+    } else if (deck()) {
       mapView.focus(id); // the globe turns to it, as in Default Mode
       markFlag(id);
       stepFlag(1);
@@ -9891,9 +10007,10 @@ body::after {
     clearPending();
     var text = els.answer.value;
 
-    if (game.mode === "flag") {
+    if (deck()) {
       var cur = game.order[game.cursor];
-      if (cur && !game.found.has(cur) && matcher.matchesCountry(text, cur)) accept(cur);
+      var ok = cur && !game.found.has(cur) && (deck() === "capital" ? matchesCapital(text, cur) : matcher.matchesCountry(text, cur));
+      if (ok) accept(cur);
       return;
     }
 
@@ -9969,7 +10086,7 @@ body::after {
 
   function onMapSelect(id) {
     // Flag Mode, once the game is over: click a place to see its flag
-    if (game.mode === "flag") {
+    if (deck()) {
       if (game.status === "ended" && id && game.order.indexOf(id) >= 0) showFlag(game.order.indexOf(id));
       return;
     }
@@ -10034,6 +10151,29 @@ body::after {
       svg.appendChild(el);
     });
   }
+  // Shapes: the place's outline alone, solid ink, on an equal-area map
+  // centred on it so nothing is stretched. Islands too small to see get a dot.
+  function drawShape(id) {
+    var svg = els.deckShape, S = 300, pad = 12;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var polys = mapView && mapView.hi && mapView.hi.byId[id];
+    if (!polys || !root.d3) return;
+    var geo = { type: "MultiPolygon", coordinates: polys.map(function (p) { return p.geo.coordinates; }) };
+    var c = root.d3.geoCentroid(geo);
+    var proj = root.d3.geoAzimuthalEqualArea().rotate([-c[0], -c[1]]).fitExtent([[pad, pad], [S - pad, S - pad]], geo);
+    var path = root.d3.geoPath(proj);
+    var d = "";
+    polys.forEach(function (p) {
+      var b = path.bounds(p.geo), w = b[1][0] - b[0][0], h = b[1][1] - b[0][1];
+      if (w < 3 && h < 3) {
+        var m = path.centroid(p.geo);
+        if (isFinite(m[0])) d += "M" + (m[0] - 2.5) + " " + m[1] + "a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0Z";
+      } else d += path(p.geo) || "";
+    });
+    var el = document.createElementNS(SVGNS, "path");
+    el.setAttribute("d", d);
+    svg.appendChild(el);
+  }
   function shuffled(list) {
     var a = list.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -10043,6 +10183,7 @@ body::after {
     return a;
   }
   function resetFlags() {
+    if (mapView) mapView.select(null);
     game.order = [];
     game.cursor = 0;
     els.flagStrip.textContent = "";
@@ -10052,7 +10193,10 @@ body::after {
     els.flagImg.hidden = true;
     els.flagBox.hidden = true;
     els.flagName.textContent = "";
-    els.flagCount.textContent = TOTAL + " flags, in a new order every game";
+    els.flagCount.textContent = TOTAL + " " + DECK_WORD[deck() || "flag"][1] + ", in a new order every game";
+    els.deckText.hidden = true;
+    els.deckShape.setAttribute("hidden", ""); // an <svg>: no .hidden property
+    els.flagStrip.setAttribute("aria-label", "Jump to a " + DECK_WORD[deck() || "flag"][0].toLowerCase());
     els.flagPrev.disabled = els.flagNext.disabled = true;
   }
   function startFlags() {
@@ -10063,13 +10207,15 @@ body::after {
       b.type = "button";
       b.className = "flag-cell";
       b.setAttribute("data-i", i);
-      b.setAttribute("aria-label", "Flag " + (i + 1));
+      b.setAttribute("aria-label", DECK_WORD[deck()][0] + " " + (i + 1));
       b.title = String(i + 1);
       els.flagStrip.appendChild(b);
     });
     els.flagStrip.hidden = false;
-    els.flagImg.hidden = false;
-    els.flagBox.hidden = false;
+    els.flagImg.hidden = deck() !== "flag";
+    els.flagBox.hidden = deck() !== "flag";
+    els.deckText.hidden = deck() !== "capital";
+    els.deckShape.toggleAttribute("hidden", deck() !== "shape");
     els.flagPrev.disabled = els.flagNext.disabled = false;
     showFlag(0);
   }
@@ -10080,23 +10226,34 @@ body::after {
     var id = game.order[game.cursor];
     var named = game.found.has(id);
     var over = game.status === "ended";
-    // The flags are stored compressed and unpacked as the page loads
-    // (data/flags.js); on the rare chance they aren't ready, draw once they are.
-    if (root.GEO_FLAGS) {
-      var ratio = flagRatio(id);
-      els.flagBox.style.setProperty("--ratio", ratio);
-      els.flagImg.src = flagUrl(id);
-      drawMask(id, ratio);
-    } else if (root.GEO_FLAGS_READY && !flagWait) {
-      flagWait = root.GEO_FLAGS_READY.then(function () {
-        flagWait = null;
-        if (game.mode === "flag" && game.order.length) showFlag(game.cursor);
-      });
+    var kind = deck(), word = DECK_WORD[kind][0];
+    if (kind === "flag") {
+      // The flags are stored compressed and unpacked as the page loads
+      // (data/flags.js); on the rare chance they aren't ready, draw once they are.
+      if (root.GEO_FLAGS) {
+        var ratio = flagRatio(id);
+        els.flagBox.style.setProperty("--ratio", ratio);
+        els.flagImg.src = flagUrl(id);
+        drawMask(id, ratio);
+      } else if (root.GEO_FLAGS_READY && !flagWait) {
+        flagWait = root.GEO_FLAGS_READY.then(function () {
+          flagWait = null;
+          if (deck() === "flag" && game.order.length) showFlag(game.cursor);
+        });
+      }
+      // the name would give it away, so it's only there once it's been named
+      els.flagImg.alt = named || over ? "Flag of " + byId[id].name : "Flag " + (game.cursor + 1);
+    } else if (kind === "capital") {
+      // the place is shown and lit on the globe; its capital is the answer
+      els.deckText.textContent = byId[id].name;
+      if (mapView && !over) { mapView.select(id); mapView.focus(id); }
+    } else {
+      drawShape(id);
+      els.deckShape.setAttribute("aria-label", named || over ? "Outline of " + byId[id].name : "Shape " + (game.cursor + 1));
     }
-    // the name would give it away, so it's only there once it's been named
-    els.flagImg.alt = named || over ? "Flag of " + byId[id].name : "Flag " + (game.cursor + 1);
-    els.flagCount.textContent = "Flag " + (game.cursor + 1) + " of " + n;
-    els.flagName.textContent = named ? byId[id].name : over ? byId[id].name + " (missed)" : "";
+    var answer = kind === "capital" ? capitalsOf(id)[0] : byId[id].name;
+    els.flagCount.textContent = word + " " + (game.cursor + 1) + " of " + n;
+    els.flagName.textContent = named ? answer : over ? answer + " (missed)" : "";
     els.flagName.className = "flag-name" + (over && !named ? " missed" : "");
     var cells = els.flagStrip.children;
     for (var k = 0; k < cells.length; k++) cells[k].classList.toggle("current", k === game.cursor);
@@ -10172,7 +10329,7 @@ body::after {
   });
   els.answer.addEventListener("keydown", function (e) {
     if (e.key === "Enter") e.preventDefault(); // Enter does nothing
-    if (e.key === "Escape" && game.mode === "flag" && game.status === "playing") {
+    if (e.key === "Escape" && deck() && game.status === "playing") {
       e.preventDefault();
       clearAnswer();
       stepFlag(1);

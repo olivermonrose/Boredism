@@ -125,6 +125,14 @@
               <h2>Flags</h2>
               <div class="card-best" data-best="flag"></div>
             </button>
+            <button class="card" type="button" data-mode="capital">
+              <h2>Capitals</h2>
+              <div class="card-best" data-best="capital"></div>
+            </button>
+            <button class="card" type="button" data-mode="shape">
+              <h2>Shapes</h2>
+              <div class="card-best" data-best="shape"></div>
+            </button>
           </div>
         </div>
         <div id="menuGlobe" class="menu-globe" aria-hidden="true"></div>
@@ -192,7 +200,7 @@
       </div>
 
       <div id="board" class="board">
-        <!-- Flag Mode: the flag to name, beside the globe -->
+        <!-- Flags, Capitals and Shapes: the card to name, beside the globe -->
         <div id="flagPanel" class="flag-panel" hidden>
           <div class="flag-head">
             <div id="flagCount" class="flag-count"></div>
@@ -201,7 +209,7 @@
               <button id="flagNext" class="ghost-btn" type="button">Next</button>
             </div>
           </div>
-          <div class="flag-frame"><div class="flag-box" id="flagBox" hidden><img id="flagImg" alt="" hidden><svg id="flagMask" class="flag-mask" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
+          <div class="flag-frame"><div class="flag-box" id="flagBox" hidden><img id="flagImg" alt="" hidden><svg id="flagMask" class="flag-mask" preserveAspectRatio="none" aria-hidden="true"></svg></div><div id="deckText" class="deck-text" hidden></div><svg id="deckShape" class="deck-shape" viewBox="0 0 300 300" role="img" hidden></svg></div>
           <div id="flagName" class="flag-name" aria-live="polite"></div>
           <div id="flagStrip" class="flag-strip" role="group" aria-label="Jump to a flag" hidden></div>
         </div>
@@ -262,6 +270,7 @@
   <script src="js/vendor/d3-array.min.js"></script>
   <script src="js/vendor/d3-geo.min.js"></script>
   <script src="js/vendor/topojson-client.min.js"></script>
+  <script src="data/capitals.js"></script>
   <script src="js/answers.js"></script>
   <script src="js/globeview.js"></script>
   <script src="js/listview.js"></script>
