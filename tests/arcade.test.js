@@ -369,28 +369,31 @@ test("Pegs: one bonus peg a shot, multipliers, and hit pegs clear when the ball 
   assert.ok(ends[0].lit.length > 0, "a straight-down shot hits something");
   assert.ok(ends[0].lit.every((p) => p.gone));
   assert.ok(g.score > 0);
-  assert.equal(g.balls, 9 + ends[0].free);
+  assert.equal(g.balls, 14 + ends[0].free);
   assert.equal(g.level.pegs.filter((p) => p.kind === Pegs.PURPLE && !p.gone).length, 1);
 });
 
-test("Pegs: hitting the last target opens the buckets and finishes the level with a bonus per ball", () => {
+test("Pegs: every peg has to go; the last one opens the buckets and finishes the level with a bonus per ball", () => {
   const g = new Pegs.Game(Pegs.rng(9));
-  const targets = g.level.pegs.filter((p) => p.kind === Pegs.ORANGE);
-  targets.slice(1).forEach((p) => { p.gone = true; });
-  g.cleared = targets.length - 1;
-  const last = targets[0];
+  const pegs = g.level.pegs;
+  // all the black pegs gone is not enough
+  pegs.filter((p) => p.kind === Pegs.ORANGE).forEach((p) => { p.gone = true; });
+  assert.ok(g.left() > 0 && !g.fever);
+  const last = pegs.find((p) => p.kind !== Pegs.ORANGE);
+  pegs.forEach((p) => { p.gone = p !== last; });
   g.shoot(0);
   g.ball.x = last.x; g.ball.y = last.y - 20; g.ball.vx = 0; g.ball.vy = 200;
   let t = 0, ev = [];
   while (g.ball && t < 60) { ev.push(...g.step(1 / 60)); t += 1 / 60; }
   assert.ok(ev.some((e) => e.t === "fever"));
+  assert.equal(g.left(), 0);
   assert.ok(ev.some((e) => e.t === "bucket"));
   const end = ev.find((e) => e.t === "end");
   assert.ok(end.done && g.done);
   assert.equal(end.bonus, g.balls * 10000);
   g.next();
   assert.equal(g.levelNo, 2);
-  assert.equal(g.balls, 10);
+  assert.equal(g.balls, 15);
 });
 
 test("Pegs: random shots never hang, and a stuck ball is freed", () => {
@@ -403,5 +406,20 @@ test("Pegs: random shots never hang, and a stuck ball is freed", () => {
       while (g.ball && t < 40) { g.step(1 / 60); t += 1 / 60; }
       assert.ok(!g.ball, "seed " + s + " shot " + k + " still going");
     }
+  }
+});
+
+test("Pegs: the free-ball cup catches a ball touching its outside walls, but not one beside them", () => {
+  const W = Pegs.Game.CUP.w;
+  for (const [dx, caught] of [[0, true], [-(W / 2 + 5), true], [-(W / 2 + 9), false]]) {
+    const g = new Pegs.Game(Pegs.rng(2));
+    g.level.pegs.forEach((p) => { p.gone = p.y > 200; });
+    g.shoot(0);
+    g.t = Math.PI / 2 / 0.9; // the cup at the end of its run, standing still for a moment
+    const cx = g.cupX();
+    g.ball.x = cx + dx; g.ball.y = Pegs.Game.CUP.y - 12; g.ball.vx = 0; g.ball.vy = 30;
+    let ev = [];
+    for (let k = 0; k < 20 && g.ball; k++) ev = ev.concat(g.step(1 / 120));
+    assert.equal(ev.some((e) => e.t === "cup"), caught, "dx " + dx);
   }
 });

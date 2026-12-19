@@ -118,13 +118,15 @@
       board.style.width = board.style.height = s + "px";
     }
 
-    function clearTimers() { timers.forEach(clearTimeout); timers = []; clearTimeout(timeout); }
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; clearTimeout(timeout); showing = [false, false, false, false]; }
     function later(fn, s) { timers.push(setTimeout(fn, s * 1000)); }
     function light(i, on) { pads[i].classList.toggle("lit", on); }
+    var showing = [false, false, false, false]; // pads lit by the playback (not by you)
     function flash(i, len) {
+      showing[i] = true;
       light(i, true);
       K.tone(TONES[i], len, "triangle", 0.28);
-      later(function () { light(i, false); }, len);
+      later(function () { showing[i] = false; light(i, false); }, len);
     }
 
     function start() {
@@ -136,6 +138,7 @@
     }
     function nextRound() {
       state = "showing";
+      pads.forEach(function (p, i) { if (!showing[i]) p.classList.remove("lit"); });
       game.grow();
       count.textContent = game.seq.length;
       status.textContent = "Watch";
@@ -202,7 +205,8 @@
       return function up() {
         var held = performance.now() - t0;
         setTimeout(function () {
-          if (state !== "showing" || !board.classList.contains("watching")) light(i, false);
+          // let go: the pad goes dark, unless the next round's playback has lit it
+          if (!showing[i]) light(i, false);
           if (stops[i]) { stops[i](); stops[i] = null; }
         }, Math.max(0, 160 - held));
       };

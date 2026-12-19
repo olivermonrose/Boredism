@@ -4,7 +4,8 @@
  * about a quarter of them are targets (solid black) and the rest plain
  * (rings). Each shot, one plain peg becomes a bonus peg (a ring with a dot).
  * Pegs the ball touches light up and are cleared when the ball leaves the
- * field. Clear every target with 10 balls to finish the level. A cup slides
+ * field. Clear every peg (Oliver: every one, not just the targets) to
+ * finish the level; targets are worth more and raise the multiplier. A cup slides
  * along the bottom: land the ball in it for a free ball.
  *   Points: plain 10, target 100, bonus 500, times the multiplier, which
  *   goes x2, x3, x5, x10 as 10, 15, 19 and 22 targets are cleared.
@@ -28,7 +29,7 @@
   var BUCKETS = [10000, 50000, 100000, 50000, 10000];
   var BLUE = 0, ORANGE = 1, PURPLE = 2;
   var POINTS = [10, 100, 500];
-  var BALLS = 10;
+  var BALLS = 15; // 10 in the original, but here every peg has to go (Oliver)
 
   function rng(seed) {
     if (seed === undefined) return Math.random;
@@ -87,7 +88,7 @@
     }
     function add(x, y) { if (fits(x, y)) pegs.push({ x: x, y: y, kind: BLUE, hit: false, gone: false }); }
     var guard = 0;
-    while (pegs.length < 64 && guard++ < 14) {
+    while (pegs.length < 50 && guard++ < 14) {
       var name = PIECE_NAMES[Math.floor(random() * PIECE_NAMES.length)];
       pieces.push(name);
       PIECES[name](random).forEach(function (p) {
@@ -125,6 +126,8 @@
   };
   Game.prototype.orangeLeft = function () { return this.level.pegs.filter(function (p) { return p.kind === ORANGE && !p.gone; }).length; };
   Game.prototype.mult = function () { return multiplier(this.cleared + this.litOrange()); };
+  Game.prototype.left = function () { return this.level.pegs.filter(function (p) { return !p.gone; }).length; };
+  Game.prototype.lit = function () { return this.level.pegs.filter(function (p) { return p.hit && !p.gone; }).length; };
   Game.prototype.litOrange = function () { return this.level.pegs.filter(function (p) { return p.kind === ORANGE && p.hit && !p.gone; }).length; };
   Game.prototype.pickPurple = function () {
     this.level.pegs.forEach(function (p) { if (p.kind === PURPLE && !p.gone) p.kind = BLUE; });
@@ -147,7 +150,7 @@
     this.ball.shot += pts;
     this.ball.hits++;
     ev.push({ t: "peg", kind: p.kind, n: this.ball.hits, pts: pts, x: p.x, y: p.y });
-    if (p.kind === ORANGE && !this.fever && this.orangeLeft() === this.litOrange()) { this.fever = true; ev.push({ t: "fever" }); }
+    if (!this.fever && this.left() === this.lit()) { this.fever = true; ev.push({ t: "fever" }); }
   };
   // Advance dt seconds. Returns events: peg, wall, cup, bucket, end (ball gone).
   Game.prototype.step = function (dt) {
@@ -206,7 +209,8 @@
         return;
       }
       var cx = this.cupX();
-      if (b.vy > 0 && Math.abs(b.x - cx) < CUP.w / 2 - BR * 0.5 && b.y < CUP.y + 8) {
+      // touching the cup anywhere, its two outside walls included, catches the ball
+      if (Math.abs(b.x - cx) <= CUP.w / 2 + BR && b.y < CUP.y + 8) {
         ev.push({ t: "cup" });
         this.endShot(ev, true);
         return;
@@ -270,7 +274,7 @@
       bar.appendChild(s);
       return v;
     }
-    var scoreEl = stat("Score"), orangeEl = stat("Targets"), ballsEl = stat("Balls"), multEl = stat("Multiplier");
+    var scoreEl = stat("Score"), orangeEl = stat("Pegs"), ballsEl = stat("Balls"), multEl = stat("Bonus"), bestStat = stat("Best");
     var tools = el("div", "pegs-tools");
     bar.appendChild(tools);
     wrap.appendChild(bar);
@@ -293,9 +297,7 @@
     shootBtn.type = "button";
     tools.appendChild(shootBtn);
     tools.appendChild(K.soundButton());
-    wrap.appendChild(el("p", "mine-help", "Aim with the mouse, by dragging a finger, or with the arrow keys (hold Shift for fine aim). Click, tap Shoot or press Space to shoot. Clear every black peg."));
-    var bestEl = el("p", "mine-best");
-    wrap.appendChild(bestEl);
+    wrap.appendChild(el("p", "mine-help", "Aim with the mouse, by dragging a finger, or with the arrow keys (hold Shift for fine aim). Click, tap Shoot or press Space to shoot. Clear every peg; black ones are worth more."));
     container.appendChild(wrap);
 
     function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), wash: K.css("--wash"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
@@ -307,12 +309,13 @@
     }
     function showBest() {
       var b = best();
-      bestEl.textContent = b ? "Best " + b.score.toLocaleString("en-US") + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
+      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "0";
+      bestStat.parentNode.title = b && opts.fmtDate && b.date ? "Best, " + opts.fmtDate(b.date) : "Best";
     }
     function size() {
       var w = Math.min(container.clientWidth || 400, 460);
       var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 300 : 455);
+      var h = root.innerHeight - (phone ? 300 : 410);
       var cw = Math.floor(Math.max(250, Math.min(w, h * W / H)));
       scale = cw / W;
       K.fitCanvas(canvas, cw, Math.round(H * scale));
@@ -386,7 +389,7 @@
         g.fillText(banner.text, W / 2, 78);
       }
       scoreEl.textContent = game.score.toLocaleString("en-US");
-      orangeEl.textContent = game.orangeLeft() - (game.ball ? game.litOrange() : 0);
+      orangeEl.textContent = game.left() - (game.ball ? game.lit() : 0);
       ballsEl.textContent = game.balls;
       multEl.textContent = "\u00d7" + game.mult();
       shootBtn.disabled = !!game.ball || popping || game.done || game.over;
@@ -407,7 +410,7 @@
           var semis = Math.floor(step / 5) * 12 + scale5[step % 5];
           K.tone(392 * Math.pow(2, semis / 12), 0.12, "triangle", 0.18);
           floaters.push({ x: e.x, y: e.y, text: String(e.pts), t: performance.now(), big: e.kind !== BLUE });
-        } else if (e.t === "fever") { banner = { text: "Last target!", t: performance.now() }; K.tone(784, 0.15, "triangle", 0.22); K.tone(988, 0.15, "triangle", 0.22, 0.15); K.tone(1175, 0.3, "triangle", 0.22, 0.3); }
+        } else if (e.t === "fever") { banner = { text: "Last peg!", t: performance.now() }; K.tone(784, 0.15, "triangle", 0.22); K.tone(988, 0.15, "triangle", 0.22, 0.15); K.tone(1175, 0.3, "triangle", 0.22, 0.3); }
         else if (e.t === "cup") { banner = { text: "Free ball", t: performance.now() }; K.tone(660, 0.1, "triangle", 0.2); K.tone(880, 0.18, "triangle", 0.2, 0.1); }
         else if (e.t === "bucket") floaters.push({ x: (e.k + 0.5) * W / 5, y: H - 40, text: "+" + e.pts.toLocaleString("en-US"), t: performance.now(), big: true });
         else if (e.t === "end") endShot(e);
@@ -435,7 +438,7 @@
           noteBtn.focus({ preventScroll: true });
         } else if (e.over) {
           var nb = keepBest(), b = best();
-          noteText.textContent = "Out of balls with " + game.orangeLeft() + " black peg" + (game.orangeLeft() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
+          noteText.textContent = "Out of balls with " + game.left() + " peg" + (game.left() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
           noteBtn.textContent = "Play again";
           note.hidden = false;
           showBest();
