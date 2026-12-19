@@ -146,24 +146,8 @@
     g.fillStyle = ink;
     g.fillRect(x + gap, y + gap, s - 2 * gap, s - 2 * gap);
   }
-  // A whole piece. Blocks that meet only at a corner (the diagonal pieces)
-  // get a small diamond over that corner, so the piece reads as one shape
-  // instead of a jagged staircase.
   function piece(g, b, ox, oy, s, ink) {
     b.forEach(function (q) { block(g, ox + q[0] * s, oy + q[1] * s, s, ink); });
-    var has = {};
-    b.forEach(function (q) { has[q[0] + "," + q[1]] = 1; });
-    g.fillStyle = ink;
-    b.forEach(function (q) {
-      [[1, 1], [-1, 1]].forEach(function (d) {
-        var x2 = q[0] + d[0], y2 = q[1] + d[1];
-        if (!has[x2 + "," + y2] || has[x2 + "," + q[1]] || has[q[0] + "," + y2]) return;
-        var cx = ox + Math.max(q[0], x2) * s, cy = oy + y2 * s, r = s * 0.3;
-        g.beginPath();
-        g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy);
-        g.closePath(); g.fill();
-      });
-    });
   }
   function extent(b) {
     return { w: 1 + Math.max.apply(null, b.map(function (c) { return c[0]; })), h: 1 + Math.max.apply(null, b.map(function (c) { return c[1]; })) };
