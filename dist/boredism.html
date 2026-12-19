@@ -1174,9 +1174,61 @@ body::after {
   .blk-bar .tet-stat-value { font-size: 28px; }
 }
 
+/* ---------- Echo, Bricks, Pegs ---------- */
+.echo, .brk, .pegs { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.echo-bar, .brk-bar, .pegs-bar { gap: 8px 28px; align-items: center; }
+.echo-bar .tet-stat, .brk-bar .tet-stat, .pegs-bar .tet-stat { align-items: center; min-width: 64px; }
+.echo-bar .tet-stat-value, .brk-bar .tet-stat-value, .pegs-bar .tet-stat-value { font-size: 30px; }
+.kit-sound { padding: 7px 12px; font-size: 14px; }
+
+/* Echo: the logo's square cut corner to corner into four triangles */
+.echo-board { position: relative; width: 360px; height: 360px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.echo-pad {
+  position: absolute; inset: 0; border: 0; padding: 0; margin: 0; cursor: pointer;
+  background: var(--wash); color: var(--faint); -webkit-tap-highlight-color: transparent;
+  display: block;
+}
+.echo-pad svg { position: absolute; width: 15%; height: 15%; fill: currentColor; }
+.echo-pad-0 { clip-path: polygon(0 0, 100% 0, 50% 50%); }
+.echo-pad-1 { clip-path: polygon(100% 0, 100% 100%, 50% 50%); }
+.echo-pad-2 { clip-path: polygon(100% 100%, 0 100%, 50% 50%); }
+.echo-pad-3 { clip-path: polygon(0 100%, 0 0, 50% 50%); }
+.echo-pad-0 svg { left: 42.5%; top: 12%; }
+.echo-pad-1 svg { right: 12%; top: 42.5%; }
+.echo-pad-2 svg { left: 42.5%; bottom: 12%; }
+.echo-pad-3 svg { left: 12%; top: 42.5%; }
+.echo-pad.lit { background: var(--fg); color: var(--bg); }
+.echo-pad:focus { outline: none; }
+.echo-pad:focus-visible svg { outline: 2px solid currentColor; outline-offset: 3px; }
+.echo-board.watching .echo-pad { cursor: default; }
+.echo-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.echo-cut { stroke: var(--bg); stroke-width: 6px; fill: none; vector-effect: non-scaling-stroke; }
+.echo-edge { stroke: var(--fg); stroke-width: 2px; fill: none; vector-effect: non-scaling-stroke; }
+.echo-hub { fill: var(--bg); stroke: var(--fg); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.echo-count { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: clamp(22px, 7vw, 34px); font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; letter-spacing: -0.02em; }
+.echo-note { min-width: 0; width: max-content; max-width: 86%; }
+.echo-status { margin: 0; font-size: 17px; font-weight: 700; min-height: 1.3em; }
+
+/* Bricks and Pegs: one canvas each */
+.brk-field, .pegs-field { position: relative; outline: 1.6px solid var(--fg); }
+.brk-canvas, .pegs-canvas { display: block; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.brk-canvas { cursor: none; }
+.brk-canvas:focus-visible, .pegs-canvas:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+.brk-note, .pegs-note { min-width: 0; width: max-content; max-width: 84%; }
+.pegs-tools { display: flex; gap: 10px; align-items: center; }
+.pegs-shoot { min-width: 96px; padding: 7px 16px; font-size: 15px; }
+.pegs-shoot:disabled { opacity: .4; cursor: default; }
+
+@media (max-width: 760px) {
+  .echo, .brk, .pegs { gap: 10px; }
+  .echo-bar .tet-stat-value, .brk-bar .tet-stat-value, .pegs-bar .tet-stat-value { font-size: 24px; }
+  .brk-bar, .pegs-bar { gap: 6px 18px; }
+  .echo-bar .tet-stat, .brk-bar .tet-stat, .pegs-bar .tet-stat { min-width: 48px; }
+}
+
 /* Every control in the bold cut, to sit with the bold headings (the regular
    cut looked thin on buttons). Body copy stays regular. */
-.ghost-btn, .link-size, .look-switch button, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }
+.ghost-btn, .link-size, .look-switch button, .kit-sound, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }
 </style>
 </head>
 <body>
@@ -1407,6 +1459,9 @@ body::after {
       <div id="linkismPanel" class="arcade-panel" hidden></div>
       <div id="blockismPanel" class="arcade-panel" hidden></div>
       <div id="sudokismPanel" class="arcade-panel" hidden></div>
+      <div id="echoPanel" class="arcade-panel" hidden></div>
+      <div id="bricksPanel" class="arcade-panel" hidden></div>
+      <div id="pegsPanel" class="arcade-panel" hidden></div>
       <div id="guessismPanel" class="arcade-panel" hidden></div>
       <div id="huntismPanel" class="arcade-panel" hidden></div>
     </section>
@@ -6340,6 +6395,1304 @@ body::after {
 
 </script>
   <script>
+/* Small shared pieces for the newer arcade games (Echo, Bricks, Pegs):
+ * DOM helpers, a crisp canvas, the shared sound switch and simple tones.
+ *
+ * Sound is made on the spot with the Web Audio API (no files, so it works
+ * offline). One switch for every game, remembered as "sound" (on unless
+ * turned off). Browsers only allow sound after a tap or key press, so the
+ * audio starts on the first one.
+ */
+(function (root) {
+  "use strict";
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  // size a canvas in CSS pixels, drawn at the screen's pixel density
+  function fitCanvas(c, w, h) {
+    var dpr = root.devicePixelRatio || 1;
+    c.style.width = w + "px";
+    c.style.height = h + "px";
+    c.width = Math.round(w * dpr);
+    c.height = Math.round(h * dpr);
+    var g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return g;
+  }
+
+  // ---------- sound ----------
+  var ctx = null, on = true, listeners = [];
+  try { on = JSON.parse(root.localStorage.getItem("boredism:sound") || "true") !== false; } catch (e) {}
+  function audio() {
+    if (!on) return null;
+    if (!ctx) {
+      var AC = root.AudioContext || root.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC(); } catch (e) { return null; }
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  // a tone: frequency (Hz), length (s), shape, loudness 0..1, when (s from now)
+  function tone(freq, len, type, vol, when) {
+    var a = audio();
+    if (!a) return;
+    var t = a.currentTime + (when || 0);
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || "triangle";
+    o.frequency.setValueAtTime(freq, t);
+    var v = (vol === undefined ? 0.25 : vol);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + 0.012);
+    g.gain.setValueAtTime(v, t + Math.max(0.02, len - 0.03));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + len + 0.02);
+  }
+  // a held tone, stopped by calling the function it returns
+  function hold(freq, type, vol) {
+    var a = audio();
+    if (!a) return function () {};
+    var t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+    o.type = type || "triangle";
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.25, t + 0.012);
+    o.connect(g); g.connect(a.destination);
+    o.start(t);
+    return function () {
+      var e = a.currentTime;
+      g.gain.cancelScheduledValues(e);
+      g.gain.setValueAtTime(g.gain.value, e);
+      g.gain.exponentialRampToValueAtTime(0.0001, e + 0.04);
+      o.stop(e + 0.06);
+    };
+  }
+  function setSound(v) {
+    on = !!v;
+    try { root.localStorage.setItem("boredism:sound", JSON.stringify(on)); } catch (e) {}
+    listeners.forEach(function (f) { f(on); });
+  }
+  // A "Sound" switch button that stays in step across games.
+  function soundButton() {
+    var b = el("button", "ghost-btn kit-sound");
+    b.type = "button";
+    function show(v) { b.textContent = v ? "Sound on" : "Sound off"; b.setAttribute("aria-pressed", String(v)); }
+    show(on);
+    listeners.push(show);
+    b.addEventListener("click", function () { setSound(!on); if (on) tone(660, 0.08, "triangle", 0.15); });
+    return b;
+  }
+  // wake the audio on the first tap or key press, as browsers require
+  function unlock() { if (on) audio(); }
+  if (typeof document !== "undefined") {
+    document.addEventListener("pointerdown", unlock, { once: true, capture: true });
+    document.addEventListener("keydown", unlock, { once: true, capture: true });
+  }
+
+  var api = { el: el, css: css, fitCanvas: fitCanvas, tone: tone, hold: hold, soundButton: soundButton, get soundOn() { return on; }, setSound: setSound };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.ArcadeKit = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/* Echo: watch the pads light up, then play them back. One more each round.
+ *
+ * The board is the Boredism mark's square cut corner to corner into four
+ * triangles (top, right, bottom, left), with the round's number in a circle
+ * in the middle. Arrow keys match the triangles.
+ *
+ * Timing and tones follow the original 1978 electronic game (measured from
+ * the hardware): each light shows for 0.42 s for rounds 1-5, 0.32 s for
+ * rounds 6-13 and 0.22 s after that, with 0.05 s between; the next round
+ * starts 0.8 s after you finish one; you have 3 s for each press; the tones
+ * are 415, 310, 252 and 209 Hz, and a mistake buzzes low for 1.5 s.
+ * Score: the longest chain you played back. The best is kept.
+ *
+ * Game is the rules alone (no DOM), for Node tests.
+ */
+(function (root) {
+  "use strict";
+
+  var TONES = [415, 310, 252, 209]; // top, right, bottom, left
+  var GAP = 0.05, NEXT = 0.8, TIMEOUT = 3, BUZZ = 1.5;
+  function lightFor(len) { return len <= 5 ? 0.42 : len <= 13 ? 0.32 : 0.22; }
+
+  function Game(random) {
+    this.random = random || Math.random;
+    this.seq = [];
+    this.at = 0; // how far into the chain the player is
+    this.score = 0; // longest chain played back
+    this.over = false;
+  }
+  Game.prototype.grow = function () { this.seq.push(Math.floor(this.random() * 4)); this.at = 0; return this.seq; };
+  // "ok" (keep going), "done" (whole chain right), "wrong"
+  Game.prototype.press = function (i) {
+    if (this.over) return "wrong";
+    if (this.seq[this.at] !== i) { this.over = true; return "wrong"; }
+    this.at++;
+    if (this.at === this.seq.length) { this.score = this.seq.length; return "done"; }
+    return "ok";
+  };
+
+  // ---------------------------------------------------------------- screen
+  var K = root.ArcadeKit;
+  var NAMES = ["Top", "Right", "Bottom", "Left"];
+  var KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3 };
+  var ARROWS = ["M12 7l-5 5h10z", "M17 12l-5-5v10z", "M12 17l5-5H7z", "M7 12l5 5V7z"];
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var el = K.el;
+    var active = false, game = null, state = "ready"; // ready, showing, input, over
+    var timers = [], timeout = null, stops = [null, null, null, null];
+
+    var wrap = el("div", "echo");
+    var bar = el("div", "mine-bar echo-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var scoreEl = stat("Score");
+    var bestStat = stat("Best");
+    bar.appendChild(K.soundButton());
+    wrap.appendChild(bar);
+
+    var board = el("div", "echo-board");
+    board.setAttribute("role", "group");
+    board.setAttribute("aria-label", "Echo pads");
+    var pads = [];
+    for (var i = 0; i < 4; i++) {
+      var b = el("button", "echo-pad echo-pad-" + i);
+      b.type = "button";
+      b.setAttribute("data-i", i);
+      b.setAttribute("aria-label", NAMES[i] + " pad");
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ARROWS[i] + '"/></svg>';
+      board.appendChild(b);
+      pads.push(b);
+    }
+    var lines = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    lines.setAttribute("class", "echo-lines");
+    lines.setAttribute("viewBox", "0 0 100 100");
+    lines.setAttribute("aria-hidden", "true");
+    lines.innerHTML = '<path class="echo-cut" d="M0 0 100 100M100 0 0 100"/><rect class="echo-edge" x="0" y="0" width="100" height="100"/><circle class="echo-hub" cx="50" cy="50" r="13"/>';
+    board.appendChild(lines);
+    var count = el("div", "echo-count", "");
+    count.setAttribute("aria-live", "polite");
+    board.appendChild(count);
+    var cover = el("div", "mine-note echo-note");
+    var coverText = el("p", "mine-note-text", "Watch, then repeat. One more each round.");
+    var startBtn = el("button", "play-btn small", "Start");
+    startBtn.type = "button";
+    cover.appendChild(coverText);
+    cover.appendChild(startBtn);
+    board.appendChild(cover);
+    wrap.appendChild(board);
+    var status = el("p", "echo-status");
+    status.setAttribute("aria-live", "polite");
+    wrap.appendChild(status);
+    wrap.appendChild(el("p", "mine-help", "Tap the triangles, or use the arrow keys. You have 3 seconds for each press."));
+    var bestEl = el("p", "mine-best");
+    wrap.appendChild(bestEl);
+    container.appendChild(wrap);
+
+    function best() { return load("best:echo", null); }
+    function showBest() {
+      var bb = best();
+      bestStat.textContent = bb ? bb.score : 0;
+      bestEl.textContent = bb ? "Best " + bb.score + (opts.fmtDate && bb.date ? ", " + opts.fmtDate(bb.date) : "") : "No best score yet";
+    }
+    function size() {
+      var w = Math.min(container.clientWidth || 400, 440);
+      var phone = root.innerWidth < 760;
+      var h = root.innerHeight - (phone ? 300 : 450);
+      var s = Math.floor(Math.max(220, Math.min(w, h)));
+      board.style.width = board.style.height = s + "px";
+    }
+
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; clearTimeout(timeout); }
+    function later(fn, s) { timers.push(setTimeout(fn, s * 1000)); }
+    function light(i, on) { pads[i].classList.toggle("lit", on); }
+    function flash(i, len) {
+      light(i, true);
+      K.tone(TONES[i], len, "triangle", 0.28);
+      later(function () { light(i, false); }, len);
+    }
+
+    function start() {
+      clearTimers();
+      game = new Game();
+      cover.hidden = true;
+      scoreEl.textContent = "0";
+      nextRound();
+    }
+    function nextRound() {
+      state = "showing";
+      game.grow();
+      count.textContent = game.seq.length;
+      status.textContent = "Watch";
+      board.classList.add("watching");
+      var len = lightFor(game.seq.length), t = NEXT;
+      game.seq.forEach(function (p) { later(function () { flash(p, len); }, t); t += len + GAP; });
+      later(function () {
+        state = "input";
+        board.classList.remove("watching");
+        status.textContent = "Your turn";
+        wait();
+      }, t);
+    }
+    function wait() {
+      clearTimeout(timeout);
+      timeout = setTimeout(function () { if (state === "input") lose("Too slow."); }, TIMEOUT * 1000);
+    }
+    function lose(why) {
+      state = "over";
+      clearTimers();
+      pads.forEach(function (p) { p.classList.remove("lit"); });
+      // show the one that was next
+      var want = game.seq[game.at];
+      K.tone(90, BUZZ, "sawtooth", 0.18);
+      var blinks = 0;
+      (function blink() {
+        if (blinks >= 6) return;
+        light(want, blinks % 2 === 0);
+        blinks++;
+        later(blink, 0.18);
+      })();
+      var bb = best(), isBest = game.score > 0 && (!bb || game.score > bb.score);
+      if (isBest) save("best:echo", { score: game.score, date: Date.now() });
+      showBest();
+      status.textContent = why + " Score " + game.score + ".";
+      later(function () {
+        coverText.textContent = "Score " + game.score + "." + (isBest ? " New best!" : bb ? " Best: " + bb.score + "." : "");
+        startBtn.textContent = "Play again";
+        cover.hidden = false;
+        startBtn.focus({ preventScroll: true });
+      }, 1.2);
+    }
+    function press(i) {
+      if (state !== "input") return;
+      var r = game.press(i);
+      if (r === "wrong") { lose("Wrong one."); return; }
+      if (r === "done") {
+        state = "showing";
+        clearTimeout(timeout);
+        scoreEl.textContent = game.score;
+        status.textContent = "Good";
+        later(nextRound, 0.1);
+      } else wait();
+    }
+
+    // a pad lights and sounds for as long as it's held
+    function down(i) {
+      if (state !== "input") return;
+      light(i, true);
+      if (stops[i]) stops[i]();
+      stops[i] = K.hold(TONES[i], "triangle", 0.28);
+      var t0 = performance.now();
+      press(i);
+      return function up() {
+        var held = performance.now() - t0;
+        setTimeout(function () {
+          if (state !== "showing" || !board.classList.contains("watching")) light(i, false);
+          if (stops[i]) { stops[i](); stops[i] = null; }
+        }, Math.max(0, 160 - held));
+      };
+    }
+    var ups = {};
+    board.addEventListener("pointerdown", function (e) {
+      var b = e.target.closest(".echo-pad");
+      if (!b) return;
+      e.preventDefault();
+      var i = +b.getAttribute("data-i");
+      var up = down(i);
+      if (up) ups["p" + e.pointerId] = up;
+    });
+    function release(e) { var u = ups["p" + e.pointerId]; if (u) { u(); delete ups["p" + e.pointerId]; } }
+    root.addEventListener("pointerup", release);
+    root.addEventListener("pointercancel", release);
+    // keyboard: arrows anywhere on the page while Echo is open; Enter/Space on a focused pad
+    var keyUps = {};
+    document.addEventListener("keydown", function (e) {
+      if (!active || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      var i = KEYS[e.key];
+      if (i === undefined && (e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("echo-pad")) i = +e.target.getAttribute("data-i");
+      if (i === undefined) return;
+      e.preventDefault();
+      if (state === "ready" || state === "over") { if (cover.hidden === false && e.key !== "Enter" && e.key !== " ") start(); return; }
+      var up = down(i);
+      if (up) keyUps[e.key] = up;
+    });
+    document.addEventListener("keyup", function (e) { var u = keyUps[e.key]; if (u) { u(); delete keyUps[e.key]; } });
+    startBtn.addEventListener("click", start);
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    return {
+      show: function () { active = true; size(); showBest(); },
+      hide: function () {
+        active = false;
+        if (state === "showing" || state === "input") { // leaving ends the round
+          clearTimers();
+          state = "over";
+          pads.forEach(function (p) { p.classList.remove("lit"); });
+          coverText.textContent = "Score " + game.score + ".";
+          startBtn.textContent = "Play again";
+          cover.hidden = false;
+        }
+      },
+      readColors: function () {},
+      frame: board,
+      start: start,
+      press: function (i) { var u = down(i); if (u) u(); },
+      padCentre: function (i) {
+        var r = board.getBoundingClientRect(), c = [[0.5, 0.18], [0.82, 0.5], [0.5, 0.82], [0.18, 0.5]][i];
+        return { x: r.left + r.width * c[0], y: r.top + r.height * c[1] };
+      },
+      get game() { return game; },
+      get state() { return state; },
+      best: best,
+    };
+  }
+
+  var api = { Game: Game, mount: mount, lightFor: lightFor, TONES: TONES };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Echo = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/* Bricks: knock out a wall of bricks with a ball and a paddle.
+ *
+ * Every level is a new random shape (a heart, a diamond, a ring, an arch, a
+ * wide block, a mirrored blob...) packed with bricks. Grey bricks break in
+ * one hit; black ones take two (they turn grey after the first). The ball
+ * leaves the paddle at an angle set by where it lands on it, and gets a
+ * little faster as you go. Three balls; clear the wall for a new shape.
+ *
+ * Points: 10 per hit, times the level; 200 x level for clearing a wall.
+ * Game is the rules and physics alone (no DOM), for Node tests.
+ */
+(function (root) {
+  "use strict";
+
+  var W = 360, H = 480, COLS = 12, ROWS = 10, TOP = 46, BH = 15, BW = W / COLS;
+  var R = 5, PY = H - 30, PH = 9, LIVES = 3;
+
+  function rng(seed) {
+    if (seed === undefined) return Math.random;
+    var s = seed >>> 0 || 1;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ---------- shapes: does a brick sit at column x, row y? ----------
+  // u, v run from -1 to 1 across the wall (v down); aspect makes circles round.
+  var SHAPES = {
+    block: function (u, v) { return Math.abs(u) < 0.92 && Math.abs(v) < 0.86; },
+    diamond: function (u, v) { return Math.abs(u) * 0.9 + Math.abs(v) < 1.02; },
+    circle: function (u, v) { return u * u + v * v < 0.98; },
+    ring: function (u, v) { var d = u * u + v * v; return d < 1 && d > 0.3; },
+    heart: function (u, v) { var x = u * 1.25, y = -v * 1.25 + 0.25, a = x * x + y * y - 1; return a * a * a - x * x * y * y * y < 0; },
+    pyramid: function (u, v) { return Math.abs(u) < (v + 1) / 2 + 0.06; },
+    funnel: function (u, v) { return Math.abs(u) < (1 - v) / 2 + 0.06; },
+    plus: function (u, v) { return (Math.abs(u) < 0.32 || Math.abs(v) < 0.3) && Math.abs(u) < 0.95 && Math.abs(v) < 0.95; },
+    hourglass: function (u, v) { return Math.abs(u) <= Math.abs(v) + 0.1 && Math.abs(v) < 0.95; },
+    arch: function (u, v) { return Math.abs(u) < 0.95 && v < 0.95 && !(Math.abs(u) < 0.45 && v > -0.15); },
+    stripes: function (u, v, x, y) { return y % 2 === 0 && Math.abs(u) < 0.98; },
+    wave: function (u, v) { var c = Math.sin(u * 3.2) * 0.45; return Math.abs(v - c) < 0.42; },
+    checker: function (u, v, x, y) { return (x + y) % 2 === 0 && Math.abs(u) < 0.98 && Math.abs(v) < 0.9; },
+  };
+  var SHAPE_NAMES = Object.keys(SHAPES);
+
+  // a mirrored random blob, smoothed a few times
+  function blob(random) {
+    var half = COLS / 2, g = [];
+    for (var y = 0; y < ROWS; y++) for (var x = 0; x < half; x++) g[y * half + x] = random() < 0.58;
+    for (var pass = 0; pass < 3; pass++) {
+      var n = g.slice();
+      for (y = 0; y < ROWS; y++) for (x = 0; x < half; x++) {
+        var c = 0;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var xx = x + dx, yy = y + dy;
+          if (xx >= half) xx = half - 1 - (xx - half); // the mirror edge
+          if (yy < 0 || yy >= ROWS || xx < 0) continue;
+          if (g[yy * half + xx]) c++;
+        }
+        n[y * half + x] = c >= 5;
+      }
+      g = n;
+    }
+    return function (u, v, x, y) { return g[y * half + (x < half ? x : COLS - 1 - x)]; };
+  }
+
+  // the wall for a level: hits left per brick (0 = none)
+  function wall(level, random) {
+    var shape = null, name = "", cells = null;
+    for (var tries = 0; tries < 30; tries++) {
+      name = random() < 0.2 ? "blob" : SHAPE_NAMES[Math.floor(random() * SHAPE_NAMES.length)];
+      shape = name === "blob" ? blob(random) : SHAPES[name];
+      cells = [];
+      var count = 0;
+      for (var y = 0; y < ROWS; y++) for (var x = 0; x < COLS; x++) {
+        var u = (x + 0.5) / COLS * 2 - 1, v = (y + 0.5) / ROWS * 2 - 1;
+        var on = shape(u, v, x, y) ? 1 : 0;
+        cells.push(on);
+        count += on;
+      }
+      if (count >= 34) break;
+    }
+    // some bricks take two hits: more of them as levels go on
+    var tough = Math.min(0.5, 0.12 + level * 0.06);
+    for (var i = 0; i < cells.length; i++) if (cells[i] && random() < tough) cells[i] = 2;
+    return { cells: cells, shape: name };
+  }
+
+  function Game(random) {
+    this.random = random || Math.random;
+    this.level = 1;
+    this.score = 0;
+    this.lives = LIVES;
+    this.over = false;
+    this.px = W / 2;
+    this.newWall();
+  }
+  Game.W = W; Game.H = H; Game.COLS = COLS; Game.ROWS = ROWS; Game.TOP = TOP; Game.BW = BW; Game.BH = BH; Game.R = R; Game.PY = PY; Game.PH = PH;
+  Game.prototype.newWall = function () {
+    var w = wall(this.level, this.random);
+    this.cells = w.cells;
+    this.shape = w.shape;
+    this.left = this.cells.filter(Boolean).length;
+    this.pw = Math.max(48, 70 - (this.level - 1) * 3);
+    this.speed = Math.min(520, 300 * Math.pow(1.07, this.level - 1));
+    this.boost = 1; // rises a little with each paddle hit, back to 1 on a new ball
+    this.serve();
+  };
+  Game.prototype.serve = function () {
+    this.stuck = true; // the ball sits on the paddle until launched
+    this.bx = this.px; this.by = PY - R - 1; this.vx = 0; this.vy = 0;
+    this.boost = 1;
+  };
+  Game.prototype.launch = function () {
+    if (!this.stuck || this.over) return;
+    this.stuck = false;
+    var a = (this.random() * 2 - 1) * 0.45;
+    var sp = this.speed;
+    this.vx = Math.sin(a) * sp; this.vy = -Math.cos(a) * sp;
+  };
+  Game.prototype.movePaddle = function (x) {
+    var h = this.pw / 2;
+    this.px = Math.max(h, Math.min(W - h, x));
+    if (this.stuck) this.bx = this.px;
+  };
+  // advance dt seconds; returns a list of events for sound and effects
+  Game.prototype.step = function (dt) {
+    var ev = [];
+    if (this.over || this.stuck) return ev;
+    var n = Math.ceil(dt / (1 / 480));
+    var h = dt / n;
+    for (var s = 0; s < n && !this.stuck && !this.over; s++) this.sub(h, ev);
+    return ev;
+  };
+  Game.prototype.sub = function (h, ev) {
+    this.bx += this.vx * h;
+    this.by += this.vy * h;
+    // walls
+    if (this.bx < R) { this.bx = R; this.vx = Math.abs(this.vx); ev.push({ t: "wall" }); }
+    if (this.bx > W - R) { this.bx = W - R; this.vx = -Math.abs(this.vx); ev.push({ t: "wall" }); }
+    if (this.by < R) { this.by = R; this.vy = Math.abs(this.vy); ev.push({ t: "wall" }); }
+    // paddle: where it lands sets the angle, up to 62 degrees from straight up
+    var half = this.pw / 2;
+    if (this.vy > 0 && this.by + R >= PY && this.by - R <= PY + PH && this.bx >= this.px - half - R && this.bx <= this.px + half + R) {
+      var rel = Math.max(-1, Math.min(1, (this.bx - this.px) / (half + R)));
+      var a = rel * 1.08;
+      // never straight up, or the ball can bounce up and down an empty column forever
+      if (Math.abs(a) < 0.16) a = (a < 0 || (a === 0 && this.random() < 0.5) ? -1 : 1) * 0.16;
+      this.boost = Math.min(1.3, this.boost + 0.012);
+      var sp = this.speed * this.boost;
+      this.vx = Math.sin(a) * sp; this.vy = -Math.cos(a) * sp;
+      this.by = PY - R;
+      ev.push({ t: "paddle" });
+    }
+    // bricks
+    var c0 = Math.max(0, Math.floor((this.bx - R) / BW)), c1 = Math.min(COLS - 1, Math.floor((this.bx + R) / BW));
+    var r0 = Math.max(0, Math.floor((this.by - R - TOP) / BH)), r1 = Math.min(ROWS - 1, Math.floor((this.by + R - TOP) / BH));
+    for (var row = r0; row <= r1; row++) for (var col = c0; col <= c1; col++) {
+      var i = row * COLS + col;
+      if (!this.cells[i]) continue;
+      var x0 = col * BW, y0 = TOP + row * BH, x1 = x0 + BW, y1 = y0 + BH;
+      var cx = Math.max(x0, Math.min(this.bx, x1)), cy = Math.max(y0, Math.min(this.by, y1));
+      var dx = this.bx - cx, dy = this.by - cy;
+      if (dx * dx + dy * dy > R * R) continue;
+      // bounce off the side it came in through
+      var penX = Math.min(this.bx + R - x0, x1 - (this.bx - R)), penY = Math.min(this.by + R - y0, y1 - (this.by - R));
+      if (penX < penY) { this.vx = this.bx < (x0 + x1) / 2 ? -Math.abs(this.vx) : Math.abs(this.vx); }
+      else { this.vy = this.by < (y0 + y1) / 2 ? -Math.abs(this.vy) : Math.abs(this.vy); }
+      this.cells[i]--;
+      this.score += 10 * this.level;
+      ev.push({ t: "brick", i: i, broke: !this.cells[i] });
+      if (!this.cells[i]) this.left--;
+      if (!this.left) {
+        this.score += 200 * this.level;
+        this.level++;
+        ev.push({ t: "clear" });
+        this.newWall();
+      }
+      return; // one brick per step keeps bounces clean
+    }
+    // missed
+    if (this.by - R > H) {
+      this.lives--;
+      ev.push({ t: "miss" });
+      if (this.lives <= 0) { this.over = true; ev.push({ t: "over" }); }
+      else this.serve();
+    }
+  };
+
+  // ---------------------------------------------------------------- screen
+  var K = root.ArcadeKit;
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var el = K.el;
+    var active = false, game = new Game(), colors = {}, scale = 1, raf = 0, last = 0, paused = false, keys = {}, fades = [], combo = 0;
+
+    var wrap = el("div", "brk");
+    var bar = el("div", "mine-bar brk-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var scoreEl = stat("Score"), levelEl = stat("Level"), livesEl = stat("Balls");
+    bar.appendChild(K.soundButton());
+    wrap.appendChild(bar);
+    var field = el("div", "brk-field");
+    var canvas = el("canvas", "brk-canvas");
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-label", "Bricks. Move the paddle with the mouse, a finger or the arrow keys; tap, click or press Space to launch.");
+    field.appendChild(canvas);
+    var note = el("div", "mine-note brk-note");
+    note.setAttribute("aria-live", "polite");
+    var noteText = el("p", "mine-note-text");
+    var noteBtn = el("button", "play-btn small", "Play again");
+    noteBtn.type = "button";
+    note.appendChild(noteText);
+    note.appendChild(noteBtn);
+    note.hidden = true;
+    field.appendChild(note);
+    wrap.appendChild(field);
+    wrap.appendChild(el("p", "mine-help", "Move the paddle with the mouse or by dragging a finger anywhere on the board, or with the arrow keys. Tap, click or press Space to launch the ball. P pauses."));
+    var bestEl = el("p", "mine-best");
+    wrap.appendChild(bestEl);
+    container.appendChild(wrap);
+
+    function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
+    function best() { return load("best:bricks", null); }
+    function showBest() {
+      var b = best();
+      bestEl.textContent = b ? "Best " + b.score.toLocaleString("en-US") + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
+    }
+    function size() {
+      var w = Math.min(container.clientWidth || 400, 460);
+      var phone = root.innerWidth < 760;
+      var h = root.innerHeight - (phone ? 250 : 430);
+      var cw = Math.floor(Math.max(240, Math.min(w, h * W / H)));
+      scale = cw / W;
+      K.fitCanvas(canvas, cw, Math.round(H * scale));
+      draw();
+    }
+
+    function draw() {
+      if (!colors.ink) readColors();
+      var g = canvas.getContext("2d"), dpr = root.devicePixelRatio || 1;
+      g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      g.fillStyle = colors.paper;
+      g.fillRect(0, 0, W, H);
+      var gap = 1.6;
+      for (var i = 0; i < game.cells.length; i++) {
+        var c = game.cells[i];
+        if (!c) continue;
+        var x = (i % COLS) * BW, y = TOP + Math.floor(i / COLS) * BH;
+        g.fillStyle = c >= 2 ? colors.ink : colors.grey;
+        g.fillRect(x + gap / 2, y + gap / 2, BW - gap, BH - gap);
+      }
+      // broken bricks step away
+      var now = performance.now();
+      fades = fades.filter(function (f) { return now - f.t < 180; });
+      fades.forEach(function (f) {
+        var k = Math.floor((now - f.t) / 60); // 3 steps
+        var x = (f.i % COLS) * BW, y = TOP + Math.floor(f.i / COLS) * BH;
+        g.strokeStyle = colors.ink;
+        g.lineWidth = 1.4;
+        var inset = 1 + k * 2.5;
+        g.strokeRect(x + inset, y + inset * 0.5, BW - inset * 2, BH - inset);
+      });
+      // paddle and ball
+      g.fillStyle = colors.ink;
+      var half = game.pw / 2;
+      roundRect(g, game.px - half, PY, game.pw, PH, PH / 2);
+      g.fill();
+      g.beginPath();
+      g.arc(game.bx, game.by, R, 0, Math.PI * 2);
+      g.fill();
+      if (game.stuck && !game.over && !paused) {
+        g.fillStyle = colors.muted;
+        g.font = "700 13px " + colors.font;
+        g.textAlign = "center";
+        g.fillText(matchMedia("(pointer: coarse)").matches ? "Tap to launch" : "Click or press Space to launch", W / 2, PY - 46);
+      }
+      scoreEl.textContent = game.score.toLocaleString("en-US");
+      levelEl.textContent = game.level;
+      livesEl.textContent = game.lives;
+    }
+    function roundRect(g, x, y, w, h, r) {
+      g.beginPath();
+      g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+      g.lineTo(x + r, y + h); g.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); g.closePath();
+    }
+
+    function loop(t) {
+      raf = 0;
+      if (!active || paused) return;
+      var dt = Math.min(0.033, (t - (last || t)) / 1000);
+      last = t;
+      var dir = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+      if (dir) game.movePaddle(game.px + dir * 430 * dt);
+      var ev = game.step(dt);
+      ev.forEach(function (e) {
+        if (e.t === "brick") {
+          combo++;
+          K.tone(Math.min(1400, 440 * Math.pow(1.06, combo)), 0.07, "square", 0.08);
+          if (e.broke) fades.push({ i: e.i, t: performance.now() });
+        } else if (e.t === "paddle") { combo = 0; K.tone(220, 0.06, "triangle", 0.18); }
+        else if (e.t === "wall") K.tone(160, 0.04, "triangle", 0.1);
+        else if (e.t === "clear") { K.tone(523, 0.12, "triangle", 0.2); K.tone(659, 0.12, "triangle", 0.2, 0.12); K.tone(784, 0.2, "triangle", 0.2, 0.24); fades = []; }
+        else if (e.t === "miss") { combo = 0; K.tone(110, 0.35, "sawtooth", 0.12); }
+      });
+      draw();
+      if (game.over) { finish(); return; }
+      raf = requestAnimationFrame(loop);
+    }
+    function run() { if (!raf && active && !paused && !game.over) { last = 0; raf = requestAnimationFrame(loop); } }
+
+    function finish() {
+      var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
+      if (isBest) save("best:bricks", { score: game.score, date: Date.now() });
+      noteText.textContent = "Score " + game.score.toLocaleString("en-US") + ", level " + game.level + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
+      noteBtn.textContent = "Play again";
+      note.hidden = false;
+      showBest();
+      noteBtn.focus({ preventScroll: true });
+    }
+    function newGame() { game = new Game(); note.hidden = true; paused = false; fades = []; combo = 0; draw(); run(); canvas.focus({ preventScroll: true }); }
+    function pause(on) {
+      if (game.over) return;
+      paused = on;
+      if (on) { noteText.textContent = "Paused"; noteBtn.textContent = "Resume"; note.hidden = false; }
+      else { note.hidden = true; run(); }
+      draw();
+    }
+
+    // ---------- controls ----------
+    function toField(e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
+    var drag = null;
+    canvas.addEventListener("pointerdown", function (e) {
+      if (paused || game.over) return;
+      e.preventDefault();
+      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, px0: game.px, moved: false, mouse: e.pointerType === "mouse" };
+      if (drag.mouse) game.movePaddle(toField(e).x);
+    });
+    canvas.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "mouse" && !paused) { game.movePaddle(toField(e).x); if (!raf) draw(); return; }
+      if (!drag || drag.id !== e.pointerId) return;
+      // a finger moves the paddle by as much as it moves, so it never hides under the finger
+      var dx = (e.clientX - drag.x0) / scale;
+      if (Math.abs(e.clientX - drag.x0) > 6) drag.moved = true;
+      game.movePaddle(drag.px0 + dx * 1.15);
+      if (!raf) draw();
+    });
+    function release(e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      var d = drag;
+      drag = null;
+      if (!d.moved || d.mouse) { if (game.stuck) { game.launch(); run(); } }
+    }
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", function () { drag = null; });
+    document.addEventListener("keydown", function (e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { keys[e.key] = true; e.preventDefault(); run(); }
+      else if (e.key === " " && !(e.target && e.target.tagName === "BUTTON")) { e.preventDefault(); if (paused) pause(false); else if (game.stuck) { game.launch(); run(); } }
+      else if (e.key === "p" || e.key === "P" || e.key === "Escape") { if (!game.over) pause(!paused); }
+    });
+    document.addEventListener("keyup", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") keys[e.key] = false; });
+    noteBtn.addEventListener("click", function () { if (paused && !game.over) { pause(false); canvas.focus({ preventScroll: true }); } else newGame(); });
+    root.addEventListener("resize", function () { if (active) size(); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden && active && !game.over && !game.stuck) pause(true); });
+
+    return {
+      show: function () { active = true; readColors(); size(); showBest(); run(); },
+      hide: function () { active = false; keys = {}; if (!game.over && !game.stuck && !paused) pause(true); },
+      readColors: function () { readColors(); draw(); },
+      frame: canvas,
+      get game() { return game; },
+      set game(g) { game = g; draw(); },
+      get paused() { return paused; },
+      newGame: newGame,
+      fieldToScreen: function (x, y) { var r = canvas.getBoundingClientRect(); return { x: r.left + x * scale, y: r.top + y * scale }; },
+      best: best,
+    };
+  }
+
+  var api = { Game: Game, wall: wall, SHAPES: SHAPE_NAMES, mount: mount, rng: rng };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Bricks = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/* Pegs: aim, shoot a ball into a field of pegs, and clear the black ones.
+ *
+ * The rules follow the classic peg game: every level has a few dozen pegs;
+ * about a quarter of them are targets (solid black) and the rest plain
+ * (rings). Each shot, one plain peg becomes a bonus peg (a ring with a dot).
+ * Pegs the ball touches light up and are cleared when the ball leaves the
+ * field. Clear every target with 10 balls to finish the level. A cup slides
+ * along the bottom: land the ball in it for a free ball.
+ *   Points: plain 10, target 100, bonus 500, times the multiplier, which
+ *   goes x2, x3, x5, x10 as 10, 15, 19 and 22 targets are cleared.
+ *   A free ball for 25,000, 75,000 and 125,000 points in one shot.
+ *   Hit the last target and the bottom turns into five buckets
+ *   (10,000 / 50,000 / 100,000 / 50,000 / 10,000); every ball left is
+ *   worth 10,000 more.
+ *   A ball that gets stuck clears the pegs it's resting on.
+ * Levels are random: arcs, rings, waves, spirals, chevrons and staggered
+ * blocks, often mirrored, so every level is new.
+ *
+ * Level and Shot are the rules and physics alone (no DOM), for Node tests.
+ */
+(function (root) {
+  "use strict";
+
+  var W = 400, H = 560, PR = 8, BR = 6, GRAV = 560, SPEED = 520, BOUNCE = 0.8, WALL = 0.8;
+  var LAUNCH = { x: W / 2, y: 26 };
+  var TOP = 96, BOTTOM = 470, SPACING = 25;
+  var CUP = { w: 66, h: 16, y: H - 16 };
+  var BUCKETS = [10000, 50000, 100000, 50000, 10000];
+  var BLUE = 0, ORANGE = 1, PURPLE = 2;
+  var POINTS = [10, 100, 500];
+  var BALLS = 10;
+
+  function rng(seed) {
+    if (seed === undefined) return Math.random;
+    var s = seed >>> 0 || 1;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      var t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function multiplier(orangeCleared) { return orangeCleared >= 22 ? 10 : orangeCleared >= 19 ? 5 : orangeCleared >= 15 ? 3 : orangeCleared >= 10 ? 2 : 1; }
+
+  // ---------- making a level ----------
+  // Each piece returns points; whole levels are a few pieces, often mirrored.
+  function arcPts(cx, cy, r, a0, a1) {
+    var out = [], n = Math.max(2, Math.round(Math.abs(a1 - a0) * r / SPACING));
+    for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+    return out;
+  }
+  var PIECES = {
+    arc: function (rd) { var r = 50 + rd() * 90, cx = 60 + rd() * 280, cy = TOP + 40 + rd() * 260, a = rd() * Math.PI * 2; return arcPts(cx, cy, r, a, a + 1.2 + rd() * 2.2); },
+    ring: function (rd) { var r = 34 + rd() * 46; return arcPts(80 + rd() * 240, TOP + 70 + rd() * 230, r, 0, Math.PI * 2 * (1 - 1 / Math.max(6, Math.round(Math.PI * 2 * r / SPACING)))); },
+    wave: function (rd) {
+      var y0 = TOP + 30 + rd() * 320, amp = 14 + rd() * 34, k = 0.012 + rd() * 0.02, ph = rd() * 6, out = [];
+      for (var x = 30; x <= W - 30; x += SPACING * 0.95) out.push([x, y0 + Math.sin(x * k + ph) * amp]);
+      return out;
+    },
+    spiral: function (rd) {
+      var cx = 100 + rd() * 200, cy = TOP + 110 + rd() * 170, out = [], a = rd() * 6, r = 14, dir = rd() < 0.5 ? 1 : -1;
+      while (r < 110) { out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); a += dir * SPACING / r; r += 2.6; }
+      return out;
+    },
+    chevron: function (rd) {
+      var cx = W / 2, y0 = TOP + 20 + rd() * 300, span = 110 + rd() * 70, drop = (rd() < 0.5 ? 1 : -1) * (30 + rd() * 60), out = [];
+      for (var t = -1; t <= 1.001; t += SPACING / span) out.push([cx + t * span, y0 + Math.abs(t) * drop]);
+      return out;
+    },
+    block: function (rd) {
+      var x0 = 40 + rd() * 160, y0 = TOP + 20 + rd() * 260, cols = 3 + Math.floor(rd() * 5), rows = 2 + Math.floor(rd() * 3), out = [];
+      for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) out.push([x0 + c * SPACING * 1.25 + (r % 2 ? SPACING * 0.62 : 0), y0 + r * SPACING * 1.05]);
+      return out;
+    },
+    smile: function (rd) { var cy = TOP + 60 + rd() * 260, up = rd() < 0.5; return arcPts(W / 2, up ? cy - 150 : cy + 150, 170, up ? Math.PI * 0.28 : -Math.PI * 0.72, up ? Math.PI * 0.72 : -Math.PI * 0.28); },
+  };
+  var PIECE_NAMES = Object.keys(PIECES);
+
+  function Level(random) {
+    random = random || Math.random;
+    var mirror = random() < 0.65, pegs = [], pieces = [];
+    function fits(x, y) {
+      if (x < 18 || x > W - 18 || y < TOP || y > BOTTOM) return false;
+      for (var i = 0; i < pegs.length; i++) { var dx = pegs[i].x - x, dy = pegs[i].y - y; if (dx * dx + dy * dy < (SPACING - 4) * (SPACING - 4)) return false; }
+      return true;
+    }
+    function add(x, y) { if (fits(x, y)) pegs.push({ x: x, y: y, kind: BLUE, hit: false, gone: false }); }
+    var guard = 0;
+    while (pegs.length < 64 && guard++ < 14) {
+      var name = PIECE_NAMES[Math.floor(random() * PIECE_NAMES.length)];
+      pieces.push(name);
+      PIECES[name](random).forEach(function (p) {
+        if (mirror) { if (p[0] <= W / 2 + 2) { add(p[0], p[1]); add(W - p[0], p[1]); } }
+        else add(p[0], p[1]);
+      });
+    }
+    // targets: a quarter of the pegs, up to 25
+    var n = Math.min(25, Math.round(pegs.length * 0.28)), order = pegs.map(function (_, i) { return i; });
+    for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(random() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
+    for (i = 0; i < n; i++) pegs[order[i]].kind = ORANGE;
+    this.pegs = pegs;
+    this.pieces = pieces;
+    this.orange = n;
+  }
+
+  // ---------- the game ----------
+  function Game(random) {
+    this.random = random || Math.random;
+    this.score = 0;
+    this.levelNo = 1;
+    this.newLevel();
+  }
+  Game.W = W; Game.H = H; Game.PR = PR; Game.BR = BR; Game.LAUNCH = LAUNCH; Game.CUP = CUP; Game.BUCKETS = BUCKETS; Game.BOTTOM = BOTTOM;
+  Game.prototype.newLevel = function () {
+    this.level = new Level(this.random);
+    this.balls = BALLS;
+    this.cleared = 0; // targets cleared
+    this.ball = null;
+    this.fever = false;
+    this.done = false; // level finished
+    this.over = false;
+    this.t = 0;
+    this.pickPurple();
+  };
+  Game.prototype.orangeLeft = function () { return this.level.pegs.filter(function (p) { return p.kind === ORANGE && !p.gone; }).length; };
+  Game.prototype.mult = function () { return multiplier(this.cleared + this.litOrange()); };
+  Game.prototype.litOrange = function () { return this.level.pegs.filter(function (p) { return p.kind === ORANGE && p.hit && !p.gone; }).length; };
+  Game.prototype.pickPurple = function () {
+    this.level.pegs.forEach(function (p) { if (p.kind === PURPLE && !p.gone) p.kind = BLUE; });
+    var blues = this.level.pegs.filter(function (p) { return p.kind === BLUE && !p.gone; });
+    if (blues.length) blues[Math.floor(this.random() * blues.length)].kind = PURPLE;
+  };
+  Game.prototype.cupX = function () { return W / 2 + Math.sin(this.t * 0.9) * (W / 2 - CUP.w / 2 - 6); };
+  // angle: 0 = straight down, positive = to the right (radians)
+  Game.prototype.shoot = function (angle) {
+    if (this.ball || this.done || this.over || this.balls <= 0) return false;
+    this.balls--;
+    this.ball = { x: LAUNCH.x + Math.sin(angle) * 22, y: LAUNCH.y + Math.cos(angle) * 22, vx: Math.sin(angle) * SPEED, vy: Math.cos(angle) * SPEED, hits: 0, shot: 0, still: 0, sx: 0, sy: 0, age: 0 };
+    return true;
+  };
+  Game.prototype.hitPeg = function (p, ev) {
+    if (p.hit) return;
+    p.hit = true;
+    var pts = POINTS[p.kind] * this.mult();
+    this.score += pts;
+    this.ball.shot += pts;
+    this.ball.hits++;
+    ev.push({ t: "peg", kind: p.kind, n: this.ball.hits, pts: pts, x: p.x, y: p.y });
+    if (p.kind === ORANGE && !this.fever && this.orangeLeft() === this.litOrange()) { this.fever = true; ev.push({ t: "fever" }); }
+  };
+  // Advance dt seconds. Returns events: peg, wall, cup, bucket, end (ball gone).
+  Game.prototype.step = function (dt) {
+    var ev = [];
+    this.t += dt;
+    if (!this.ball) return ev;
+    var n = Math.ceil(dt / (1 / 480)), h = dt / n;
+    for (var s = 0; s < n && this.ball; s++) this.sub(h, ev);
+    return ev;
+  };
+  Game.prototype.sub = function (h, ev) {
+    var b = this.ball, pegs = this.level.pegs;
+    b.age += h;
+    b.vy += GRAV * h;
+    b.x += b.vx * h;
+    b.y += b.vy * h;
+    if (b.x < BR) { b.x = BR; b.vx = Math.abs(b.vx) * WALL; ev.push({ t: "wall" }); }
+    if (b.x > W - BR) { b.x = W - BR; b.vx = -Math.abs(b.vx) * WALL; ev.push({ t: "wall" }); }
+    if (b.y < BR) { b.y = BR; b.vy = Math.abs(b.vy) * WALL; }
+    for (var i = 0; i < pegs.length; i++) {
+      var p = pegs[i];
+      if (p.gone) continue;
+      var dx = b.x - p.x, dy = b.y - p.y, d2 = dx * dx + dy * dy, rr = PR + BR;
+      if (d2 >= rr * rr) continue;
+      var d = Math.sqrt(d2) || 0.0001, nx = dx / d, ny = dy / d;
+      b.x = p.x + nx * rr; b.y = p.y + ny * rr; // push out
+      var vn = b.vx * nx + b.vy * ny;
+      if (vn < 0) {
+        b.vx -= (1 + BOUNCE) * vn * nx;
+        b.vy -= (1 + BOUNCE) * vn * ny;
+        // a touch of spin off the peg's side, so balls don't balance
+        b.vx += (this.random() - 0.5) * 6;
+      }
+      this.hitPeg(p, ev);
+    }
+    // stuck: barely moved for over a second; clear what it's resting on
+    b.still += h;
+    if (b.still > 0.3) {
+      var moved = Math.hypot(b.x - b.sx, b.y - b.sy);
+      if (moved > 12) { b.still = 0; b.sx = b.x; b.sy = b.y; }
+      else if (b.still > 0.9) {
+        for (i = 0; i < pegs.length; i++) {
+          var q = pegs[i];
+          if (!q.gone && Math.hypot(b.x - q.x, b.y - q.y) < PR + BR + 6) { this.hitPeg(q, ev); q.gone = true; if (q.kind === ORANGE) this.cleared++; ev.push({ t: "unstick", x: q.x, y: q.y }); }
+        }
+        b.still = 0; b.sx = b.x; b.sy = b.y;
+      }
+    }
+    // the bottom: the cup, or the buckets in fever
+    if (b.y > CUP.y - BR) {
+      if (this.fever) {
+        var k = Math.max(0, Math.min(4, Math.floor(b.x / (W / 5))));
+        this.score += BUCKETS[k];
+        ev.push({ t: "bucket", k: k, pts: BUCKETS[k] });
+        this.endShot(ev, false);
+        return;
+      }
+      var cx = this.cupX();
+      if (b.vy > 0 && Math.abs(b.x - cx) < CUP.w / 2 - BR * 0.5 && b.y < CUP.y + 8) {
+        ev.push({ t: "cup" });
+        this.endShot(ev, true);
+        return;
+      }
+      if (b.y > H + BR) this.endShot(ev, false);
+    }
+  };
+  Game.prototype.endShot = function (ev, caught) {
+    var shot = this.ball.shot, free = 0;
+    if (caught) free++;
+    [25000, 75000, 125000].forEach(function (t) { if (shot >= t) free++; });
+    this.balls += free;
+    this.ball = null;
+    var self = this, lit = [];
+    this.level.pegs.forEach(function (p) { if (p.hit && !p.gone) { p.gone = true; lit.push(p); if (p.kind === ORANGE) self.cleared++; } });
+    if (this.fever) {
+      this.done = true;
+      var left = this.balls;
+      this.score += left * 10000;
+      ev.push({ t: "end", lit: lit, free: free, shot: shot, done: true, bonus: left * 10000, all: this.level.pegs.every(function (p) { return p.gone; }) });
+      return;
+    }
+    if (this.balls <= 0) this.over = true;
+    else this.pickPurple();
+    ev.push({ t: "end", lit: lit, free: free, shot: shot, over: this.over });
+  };
+  Game.prototype.next = function () { if (!this.done) return; this.levelNo++; this.newLevel(); };
+
+  // the path a shot would take until it first touches a peg (for the aiming guide)
+  Game.prototype.guide = function (angle, maxT) {
+    var x = LAUNCH.x + Math.sin(angle) * 22, y = LAUNCH.y + Math.cos(angle) * 22, vx = Math.sin(angle) * SPEED, vy = Math.cos(angle) * SPEED;
+    var pts = [], h = 1 / 120, pegs = this.level.pegs;
+    for (var t = 0; t < (maxT || 0.9); t += h) {
+      vy += GRAV * h; x += vx * h; y += vy * h;
+      if (x < BR) { x = BR; vx = Math.abs(vx) * WALL; }
+      if (x > W - BR) { x = W - BR; vx = -Math.abs(vx) * WALL; }
+      pts.push([x, y]);
+      for (var i = 0; i < pegs.length; i++) { var p = pegs[i]; if (!p.gone && Math.hypot(x - p.x, y - p.y) < PR + BR) return pts; }
+      if (y > H) break;
+    }
+    return pts;
+  };
+
+  // ---------------------------------------------------------------- screen
+  var K = root.ArcadeKit;
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var el = K.el;
+    var active = false, game = new Game(), colors = {}, scale = 1, raf = 0, last = 0, angle = 0, pops = [], popping = false, floaters = [], banner = null, keys = {};
+
+    var wrap = el("div", "pegs");
+    var bar = el("div", "mine-bar pegs-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var scoreEl = stat("Score"), orangeEl = stat("Targets"), ballsEl = stat("Balls"), multEl = stat("Multiplier");
+    var tools = el("div", "pegs-tools");
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+    var field = el("div", "pegs-field");
+    var canvas = el("canvas", "pegs-canvas");
+    canvas.tabIndex = 0;
+    canvas.setAttribute("aria-label", "Pegs. Aim with the mouse, a finger or the left and right arrow keys; click, tap Shoot or press Space to shoot.");
+    field.appendChild(canvas);
+    var note = el("div", "mine-note pegs-note");
+    note.setAttribute("aria-live", "polite");
+    var noteText = el("p", "mine-note-text");
+    var noteBtn = el("button", "play-btn small", "Next level");
+    noteBtn.type = "button";
+    note.appendChild(noteText);
+    note.appendChild(noteBtn);
+    note.hidden = true;
+    field.appendChild(note);
+    wrap.appendChild(field);
+    var shootBtn = el("button", "play-btn small pegs-shoot", "Shoot");
+    shootBtn.type = "button";
+    tools.appendChild(shootBtn);
+    tools.appendChild(K.soundButton());
+    wrap.appendChild(el("p", "mine-help", "Aim with the mouse, by dragging a finger, or with the arrow keys (hold Shift for fine aim). Click, tap Shoot or press Space to shoot. Clear every black peg."));
+    var bestEl = el("p", "mine-best");
+    wrap.appendChild(bestEl);
+    container.appendChild(wrap);
+
+    function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), wash: K.css("--wash"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
+    function best() { return load("best:pegs", null); }
+    function keepBest() {
+      var b = best();
+      if (game.score > 0 && (!b || game.score > b.score)) { save("best:pegs", { score: game.score, date: Date.now() }); return true; }
+      return false;
+    }
+    function showBest() {
+      var b = best();
+      bestEl.textContent = b ? "Best " + b.score.toLocaleString("en-US") + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
+    }
+    function size() {
+      var w = Math.min(container.clientWidth || 400, 460);
+      var phone = root.innerWidth < 760;
+      var h = root.innerHeight - (phone ? 300 : 455);
+      var cw = Math.floor(Math.max(250, Math.min(w, h * W / H)));
+      scale = cw / W;
+      K.fitCanvas(canvas, cw, Math.round(H * scale));
+      draw();
+    }
+
+    function drawPeg(g, p, lit) {
+      g.beginPath();
+      g.arc(p.x, p.y, PR, 0, Math.PI * 2);
+      if (p.kind === ORANGE) { g.fillStyle = colors.ink; g.fill(); }
+      else { g.fillStyle = lit ? colors.grey : colors.paper; g.fill(); g.lineWidth = 2; g.strokeStyle = colors.ink; g.stroke(); }
+      if (p.kind === PURPLE) { g.beginPath(); g.arc(p.x, p.y, 3, 0, Math.PI * 2); g.fillStyle = colors.ink; g.fill(); }
+      if (lit) { g.beginPath(); g.arc(p.x, p.y, PR + 3.5, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = colors.ink; g.stroke(); }
+    }
+    function draw() {
+      if (!colors.ink) readColors();
+      var g = canvas.getContext("2d"), dpr = root.devicePixelRatio || 1;
+      g.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      g.fillStyle = colors.paper;
+      g.fillRect(0, 0, W, H);
+      // aiming guide: dots along the path to the first peg
+      if (!game.ball && !game.done && !game.over && !popping) {
+        var pts = game.guide(angle);
+        g.fillStyle = colors.muted;
+        for (var i = 0; i < pts.length; i += 4) { g.beginPath(); g.arc(pts[i][0], pts[i][1], 1.7, 0, Math.PI * 2); g.fill(); }
+      }
+      game.level.pegs.forEach(function (p) { if (!p.gone) drawPeg(g, p, p.hit); });
+      // pegs popping after a shot: a ring that steps outward
+      var now = performance.now();
+      pops = pops.filter(function (q) { return now - q.t < 200; });
+      pops.forEach(function (q) {
+        if (now < q.t) { drawPeg(g, q.p, true); return; }
+        var k = Math.floor((now - q.t) / 50);
+        g.beginPath(); g.arc(q.p.x, q.p.y, PR + 2 + k * 3, 0, Math.PI * 2); g.lineWidth = 1.4; g.strokeStyle = colors.ink; g.stroke();
+      });
+      // launcher: the mark's triangle, pointing where you aim
+      g.save();
+      g.translate(LAUNCH.x, LAUNCH.y);
+      g.rotate(-angle);
+      g.beginPath(); g.moveTo(-11, -8); g.lineTo(11, -8); g.lineTo(0, 16); g.closePath();
+      g.fillStyle = colors.paper; g.fill(); g.lineWidth = 2; g.strokeStyle = colors.ink; g.lineJoin = "round"; g.stroke();
+      g.restore();
+      g.beginPath(); g.arc(LAUNCH.x, LAUNCH.y, 4, 0, Math.PI * 2); g.fillStyle = colors.ink; g.fill();
+      // bottom: the cup, or the fever buckets
+      if (game.fever) {
+        g.lineWidth = 1.5; g.strokeStyle = colors.ink; g.fillStyle = colors.ink; g.textAlign = "center"; g.font = "700 12px " + colors.font;
+        for (var k = 0; k < 5; k++) {
+          var x0 = k * W / 5;
+          if (k) { g.beginPath(); g.moveTo(x0, H - 30); g.lineTo(x0, H); g.stroke(); }
+          g.fillText((BUCKETS[k] / 1000) + "K", x0 + W / 10, H - 10);
+        }
+        g.beginPath(); g.moveTo(0, H - 30); g.lineTo(W, H - 30); g.stroke();
+      } else {
+        var cx = game.cupX();
+        g.beginPath();
+        g.moveTo(cx - CUP.w / 2, CUP.y); g.lineTo(cx - CUP.w / 2 + 6, H); g.lineTo(cx + CUP.w / 2 - 6, H); g.lineTo(cx + CUP.w / 2, CUP.y);
+        g.lineWidth = 2.4; g.strokeStyle = colors.ink; g.lineJoin = "round"; g.stroke();
+      }
+      if (game.ball) { g.beginPath(); g.arc(game.ball.x, game.ball.y, BR, 0, Math.PI * 2); g.fillStyle = colors.ink; g.fill(); }
+      // points floating up from pegs
+      floaters = floaters.filter(function (f) { return now - f.t < 700; });
+      g.textAlign = "center";
+      floaters.forEach(function (f) {
+        var k = Math.floor((now - f.t) / 140);
+        g.font = "700 " + (f.big ? 15 : 11) + "px " + colors.font;
+        g.fillStyle = f.big ? colors.ink : colors.muted;
+        g.fillText(f.text, f.x, f.y - 12 - k * 5);
+      });
+      if (banner && now - banner.t < 1400) {
+        g.font = "700 30px " + colors.font; g.fillStyle = colors.ink; g.textAlign = "center";
+        g.fillText(banner.text, W / 2, 78);
+      }
+      scoreEl.textContent = game.score.toLocaleString("en-US");
+      orangeEl.textContent = game.orangeLeft() - (game.ball ? game.litOrange() : 0);
+      ballsEl.textContent = game.balls;
+      multEl.textContent = "\u00d7" + game.mult();
+      shootBtn.disabled = !!game.ball || popping || game.done || game.over;
+    }
+
+    function loop(t) {
+      raf = 0;
+      if (!active) return;
+      var dt = Math.min(0.033, (t - (last || t)) / 1000);
+      last = t;
+      var turn = (keys.ArrowRight ? -1 : 0) + (keys.ArrowLeft ? 1 : 0);
+      if (turn && !game.ball) setAngle(angle + turn * (keys.Shift ? 0.25 : 1.1) * dt);
+      var ev = game.step(dt);
+      ev.forEach(function (e) {
+        if (e.t === "peg") {
+          // each peg in a shot sounds a step higher, like a scale running up
+          var step = Math.min(e.n - 1, 21), scale5 = [0, 2, 4, 7, 9];
+          var semis = Math.floor(step / 5) * 12 + scale5[step % 5];
+          K.tone(392 * Math.pow(2, semis / 12), 0.12, "triangle", 0.18);
+          floaters.push({ x: e.x, y: e.y, text: String(e.pts), t: performance.now(), big: e.kind !== BLUE });
+        } else if (e.t === "fever") { banner = { text: "Last target!", t: performance.now() }; K.tone(784, 0.15, "triangle", 0.22); K.tone(988, 0.15, "triangle", 0.22, 0.15); K.tone(1175, 0.3, "triangle", 0.22, 0.3); }
+        else if (e.t === "cup") { banner = { text: "Free ball", t: performance.now() }; K.tone(660, 0.1, "triangle", 0.2); K.tone(880, 0.18, "triangle", 0.2, 0.1); }
+        else if (e.t === "bucket") floaters.push({ x: (e.k + 0.5) * W / 5, y: H - 40, text: "+" + e.pts.toLocaleString("en-US"), t: performance.now(), big: true });
+        else if (e.t === "end") endShot(e);
+      });
+      draw();
+      if (game.ball || popping || pops.length || floaters.length || (banner && performance.now() - banner.t < 1400) || !game.fever) raf = requestAnimationFrame(loop);
+    }
+    function run() { if (!raf && active) { last = 0; raf = requestAnimationFrame(loop); } }
+
+    function endShot(e) {
+      // lit pegs pop one after another
+      popping = true;
+      var t0 = performance.now();
+      e.lit.forEach(function (p, i) { pops.push({ p: p, t: t0 + i * 45 }); K.tone(520 + i * 12, 0.03, "square", 0.05, i * 0.045); });
+      var wait = e.lit.length * 45 + 220;
+      if (e.free) setTimeout(function () { floaters.push({ x: W / 2, y: H - 60, text: e.free > 1 ? e.free + " free balls" : "Free ball", t: performance.now(), big: true }); }, 50);
+      setTimeout(function () {
+        popping = false;
+        if (e.done) {
+          var isBest = keepBest();
+          noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
+          noteBtn.textContent = "Next level";
+          note.hidden = false;
+          showBest();
+          noteBtn.focus({ preventScroll: true });
+        } else if (e.over) {
+          var nb = keepBest(), b = best();
+          noteText.textContent = "Out of balls with " + game.orangeLeft() + " black peg" + (game.orangeLeft() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
+          noteBtn.textContent = "Play again";
+          note.hidden = false;
+          showBest();
+          noteBtn.focus({ preventScroll: true });
+        }
+        draw();
+      }, wait);
+    }
+
+    function setAngle(a) { angle = Math.max(-1.45, Math.min(1.45, a)); if (!raf) draw(); }
+    function aimAt(x, y) { setAngle(Math.atan2(x - LAUNCH.x, Math.max(4, y - LAUNCH.y))); }
+    function fire() { if (popping) return; if (game.shoot(angle)) { K.tone(300, 0.06, "triangle", 0.15); run(); } }
+
+    // ---------- controls ----------
+    function toField(e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
+    var touch = null;
+    canvas.addEventListener("pointermove", function (e) {
+      if (e.pointerType === "mouse") { var p = toField(e); aimAt(p.x, p.y); return; }
+      if (!touch || touch.id !== e.pointerId) return;
+      if (Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 8) touch.moved = true;
+      var q = toField(e);
+      aimAt(q.x, q.y);
+    });
+    canvas.addEventListener("pointerdown", function (e) {
+      if (e.button > 0) return;
+      e.preventDefault();
+      if (e.pointerType === "mouse") { var p = toField(e); aimAt(p.x, p.y); fire(); return; }
+      if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      touch = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, t: performance.now() };
+      var q = toField(e);
+      aimAt(q.x, q.y);
+    });
+    canvas.addEventListener("pointerup", function (e) {
+      if (!touch || touch.id !== e.pointerId) return;
+      var t = touch;
+      touch = null;
+      // a quick tap shoots where you tapped; a drag only aims (then tap Shoot)
+      if (!t.moved && performance.now() - t.t < 300) fire();
+    });
+    canvas.addEventListener("pointercancel", function () { touch = null; });
+    shootBtn.addEventListener("click", fire);
+    document.addEventListener("keydown", function (e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") { keys[e.key] = true; keys.Shift = e.shiftKey; e.preventDefault(); run(); }
+      else if ((e.key === " " || e.key === "Enter") && !(e.target && e.target.tagName === "BUTTON")) { e.preventDefault(); fire(); }
+    });
+    document.addEventListener("keyup", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") keys[e.key] = false; keys.Shift = e.shiftKey; });
+    noteBtn.addEventListener("click", function () {
+      if (game.done) { game.next(); }
+      else { game = new Game(); }
+      note.hidden = true; pops = []; floaters = []; banner = null; angle = 0;
+      draw(); run();
+      canvas.focus({ preventScroll: true });
+    });
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    return {
+      show: function () { active = true; readColors(); size(); showBest(); run(); },
+      hide: function () { active = false; keys = {}; },
+      readColors: function () { readColors(); draw(); },
+      frame: canvas,
+      get game() { return game; },
+      set game(g) { game = g; draw(); },
+      get angle() { return angle; },
+      get popping() { return popping; },
+      setAngle: setAngle,
+      fire: fire,
+      fieldToScreen: function (x, y) { var r = canvas.getBoundingClientRect(); return { x: r.left + x * scale, y: r.top + y * scale }; },
+      best: best,
+    };
+  }
+
+  var api = { Game: Game, Level: Level, multiplier: multiplier, mount: mount, rng: rng, ORANGE: ORANGE, BLUE: BLUE, PURPLE: PURPLE };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Pegs = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
 /* Generated by tools/build-words.mjs. Do not edit by hand.
    Word lists: SCOWL, Copyright 2000-2016 by Kevin Atkinson. Permission to use, copy, modify, distribute and sell these word lists,
    the associated scripts, the output created from the scripts, and its documentation for any purpose is hereby granted without fee,
@@ -7243,7 +8596,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -7441,7 +8794,7 @@ body::after {
   var SHELVES = {
     home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
-    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism"], art: "cabinet" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
   };
   var GAMES = {
@@ -7461,6 +8814,12 @@ body::after {
         return out.length ? "Best " + out.join(", ") : "";
       },
       open: function (from, kbd) { showArcade("sudokism", { from: from, kbd: kbd }); } },
+    echo: { name: "Echo", parent: "gameism", meta: function () { var b = load("best:echo", null); return b ? "Best " + b.score : ""; },
+      open: function (from, kbd) { showArcade("echo", { from: from, kbd: kbd }); } },
+    bricks: { name: "Bricks", parent: "gameism", meta: function () { var b = load("best:bricks", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
+      open: function (from, kbd) { showArcade("bricks", { from: from, kbd: kbd }); } },
+    pegs: { name: "Pegs", parent: "gameism", meta: function () { var b = load("best:pegs", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
+      open: function (from, kbd) { showArcade("pegs", { from: from, kbd: kbd }); } },
     guessism: { name: "Guess", parent: "wordism", meta: function () { var b = load("best:guessism", null); return b && b.streak ? "Best streak " + b.streak : ""; },
       open: function (from, kbd) { showArcade("guessism", { from: from, kbd: kbd }); } },
     huntism: { name: "Hunt", parent: "wordism", meta: function () { var b = load("best:huntism", null); return b ? "Best " + b.score : ""; },
@@ -7623,6 +8982,9 @@ body::after {
     guessism: { module: "Guessism", panel: "guessismPanel", desc: "Find the five-letter word in six tries. Every game is a new word.", ctl: null },
     huntism: { module: "Huntism", panel: "huntismPanel", desc: "Trace words through touching letters. You have three minutes.", ctl: null },
     sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "Fill the grid so every row, column and box has 1 to 9 once. Every puzzle is new and has one answer.", ctl: null },
+    echo: { module: "Echo", panel: "echoPanel", desc: "Watch the lights, then play them back. Each round adds one more, and it speeds up.", ctl: null },
+    bricks: { module: "Bricks", panel: "bricksPanel", desc: "Keep the ball up with the paddle and break every brick. Every wall is a new shape.", ctl: null },
+    pegs: { module: "Pegs", panel: "pegsPanel", desc: "Aim, shoot and clear every black peg with ten balls. Every level is new.", ctl: null },
   };
   function arcadeCtl(id) {
     var a = ARCADE[id];
@@ -8769,7 +10131,7 @@ body::after {
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");
