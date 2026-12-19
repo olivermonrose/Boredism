@@ -1355,7 +1355,7 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 8 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Sudoku|,Echo|,Bricks|,Pegs|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Sudoku, Echo, Bricks and Pegs " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 7 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Echo|,Bricks|,Pegs|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Echo, Bricks and Pegs (Sudoku moved to Logicism.) " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
@@ -1533,7 +1533,9 @@ await page.screenshot({ path: SHOTS + "48-blockism.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 hs = await hubState();
 check(/^Blocks\|Best \d/.test(hs.rows[3]) && hs.rows[2] === "Link|", "Blocks's row shows its best score; Link's stays blank " + JSON.stringify(hs.rows));
-// Sudoku
+// Sudoku (first in Logicism.)
+await page.click("#hubBack"); await sleep(1600);
+await page.click('#hubList .card[data-to="logicism"]'); await sleep(2600);
 await page.click('#hubList .card[data-to="sudokism"]');
 await sleep(1200);
 {
@@ -1581,7 +1583,9 @@ await sleep(1200);
 await page.screenshot({ path: SHOTS + "50-sudokism.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 hs = await hubState();
-check(/^Sudoku\|Best Standard \d+:\d\d$/.test(hs.rows[4]), "Sudoku's row shows its best time " + JSON.stringify(hs.rows[4]));
+check(hs.h1 === "Logicism." && /^Sudoku\|Best Standard \d+:\d\d$/.test(hs.rows[0]), "Sudoku's row, first in Logicism., shows its best time " + JSON.stringify(hs.rows[0]));
+await page.click("#hubBack"); await sleep(1600);
+await page.click('#hubList .card[data-to="gameism"]'); await sleep(1600);
 // back home: the cabinet folds back into the logo
 await page.click("#hubBack");
 await sleep(1400);
@@ -1716,6 +1720,7 @@ await page.click('#hubList .card[data-to="mineism"]'); await sleep(900);
 await page.screenshot({ path: SHOTS + "44-mineism-phone.png" });
 for (const id of ["linkism", "blockism", "sudokism"]) {
   await page.click("#arcadeBack"); await sleep(1300);
+  if (id === "sudokism") { await page.click("#hubBack"); await sleep(1600); await page.click('#hubList .card[data-to="logicism"]'); await sleep(2600); }
   await page.click(`#hubList .card[data-to="${id}"]`); await sleep(900);
   const ph = await page.evaluate((id) => {
     const f = document.querySelector(`#${id}Panel canvas`).getBoundingClientRect(), last = document.querySelector(id === "blockism" ? ".blk-tray" : id === "sudokism" ? ".sud-tools" : `#${id}Panel canvas`).getBoundingClientRect();
@@ -1755,7 +1760,7 @@ for (const [id, last] of [["guessism", ".gs-keys"], ["huntism", ".hs-found"]]) {
   await page.click("#arcadeBack"); await sleep(1300);
 }
 await page.click("#hubBack"); await sleep(1600);
-await page.click('#hubList .card[data-to="gameism"]'); await sleep(1300);
+await page.click('#hubList .card[data-to="logicism"]'); await sleep(2600);
 await page.click('#hubList .card[data-to="sudokism"]'); await sleep(900);
 // phones: Classic keeps the answer box and the globe in sight, even with the keyboard up
 await page.click("#arcadeBack"); await sleep(1300);
@@ -1893,7 +1898,7 @@ check(f.ok && !f.sideways, "Pegs fits the screen " + JSON.stringify(f));
 await page.screenshot({ path: SHOTS + "56-pegs.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 hs = await hubState();
-check(/^Echo\|Best 1$/.test(hs.rows[5]) && /^Bricks\|Best 120$/.test(hs.rows[6]) && /^Pegs\|Best \d/.test(hs.rows[7]), "the Echo, Bricks and Pegs rows show their bests " + JSON.stringify(hs.rows.slice(5)));
+check(/^Echo\|Best 1$/.test(hs.rows[4]) && /^Bricks\|Best 120$/.test(hs.rows[5]) && /^Pegs\|Best \d/.test(hs.rows[6]), "the Echo, Bricks and Pegs rows show their bests " + JSON.stringify(hs.rows.slice(4)));
 // phones, light and dark
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await sleep(400);
@@ -2019,7 +2024,7 @@ check(lg.moving && lg.grid !== "none", "picking Logicism. turns the mark's squar
 await sleep(2400);
 let hs = await hubState();
 lg = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), rows: document.querySelectorAll("#hubPix .px-r").length, sx: document.documentElement.scrollWidth - innerWidth, sy: document.documentElement.scrollHeight - innerHeight }));
-check(hs.h1 === "Logicism." && hs.rows.join() === "Picture|,Flip|,Merge|" && lg.art === "pix" && lg.rows === 12 && lg.sx <= 0 && lg.sy <= 0, "Logicism. lists Picture, Flip and Merge beside the pixel grid " + JSON.stringify({ rows: hs.rows, lg }));
+check(hs.h1 === "Logicism." && hs.rows.join() === "Sudoku|,Picture|,Flip|,Merge|" && lg.art === "pix" && lg.rows === 12 && lg.sx <= 0 && lg.sy <= 0, "Logicism. lists Sudoku, Picture, Flip and Merge beside the pixel grid " + JSON.stringify({ rows: hs.rows, lg }));
 await page.screenshot({ path: SHOTS + "80-logicism.png" });
 // Picture: solve a 5 x 5
 await page.click('#hubList .card[data-to="picture"]'); await sleep(1400);
@@ -2043,7 +2048,7 @@ pc = await page.evaluate(() => ({ labels: [...document.querySelectorAll("#pictur
 check(pc.labels === "Solved,New best" && pc.done === 10 && !pc.box && pc.best && pc.xs === 0, "filling the picture solves it with no box over it, and saves a best " + JSON.stringify(pc));
 await page.screenshot({ path: SHOTS + "81-picture.png" });
 await page.click("#arcadeBack"); await sleep(1300);
-check(/^Best 5\u00d75 \d:\d\d$/.test((await hubState()).rows[0].split("|")[1]), "Picture's row shows the best at the size played " + JSON.stringify((await hubState()).rows[0]));
+check(/^Best 5\u00d75 \d:\d\d$/.test((await hubState()).rows[1].split("|")[1]), "Picture's row shows the best at the size played " + JSON.stringify((await hubState()).rows[1]));
 // Flip: solve it in par
 await page.click('#hubList .card[data-to="flip"]'); await sleep(1400);
 const fb = await page.evaluate(() => ({ board: window.Boredism.flip.game.board.slice(), par: window.Boredism.flip.game.par, stats: [...document.querySelectorAll("#flipPanel .tet-stat-value")].map((e) => e.textContent).join() }));

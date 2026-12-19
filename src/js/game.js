@@ -341,12 +341,12 @@
   var SHELVES = {
     home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism", "recallism", "logicism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
-    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
     // Recallism.: name every one in a list from memory (js/recall.js)
     recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements"], art: "list" },
     // Logicism.: puzzles worked out by logic (js/picture.js, js/flip.js, js/merge.js)
-    logicism: { name: "Logicism.", title: "Logicism.", parent: "home", items: ["picture", "flip", "merge"], art: "pix" },
+    logicism: { name: "Logicism.", title: "Logicism.", parent: "home", items: ["sudokism", "picture", "flip", "merge"], art: "pix" },
   };
   function recallMeta(id) { return function () { var b = load("best:recall:" + id, null); return b ? "Best " + b.n + "/" + root.RECALL_SETS[id].items.length : ""; }; }
   var GAMES = {
@@ -366,7 +366,7 @@
     linkism: { name: "Link", parent: "gameism", meta: "", open: function (from, kbd) { showArcade("linkism", { from: from, kbd: kbd }); } },
     blockism: { name: "Blocks", parent: "gameism", meta: function () { var b = load("best:blockism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("blockism", { from: from, kbd: kbd }); } },
-    sudokism: { name: "Sudoku", parent: "gameism", meta: function () {
+    sudokism: { name: "Sudoku", parent: "logicism", meta: function () {
         var out = [];
         [["standard", "Standard"], ["hard", "Hard"]].forEach(function (m) { var b = load("best:sudokism:" + m[0], null); if (b) out.push(m[1] + " " + fmt(b.ms)); });
         return out.length ? "Best " + out.join(", ") : "";

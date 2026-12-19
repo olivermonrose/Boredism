@@ -1308,6 +1308,8 @@ body::after {
 /* Picture: numbers above and to the left, the grid ruled every five */
 .pic-board { display: grid; grid-template-columns: var(--clue) repeat(var(--n), var(--cell)); grid-template-rows: var(--clue-h, var(--clue)) repeat(var(--n), var(--cell)); outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
 .pic-board:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+.pic-board { position: relative; }
+.pic-frame { position: absolute; inset: 0; grid-column: 2 / -1; grid-row: 2 / -1; pointer-events: none; }
 .pic-clue { display: flex; gap: .45em; font-weight: 700; font-size: calc(var(--cell) * .42); font-variant-numeric: tabular-nums; line-height: 1.15; }
 .pic-col { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; gap: 1px; }
 .pic-row { justify-content: flex-end; align-items: center; padding-right: 6px; }

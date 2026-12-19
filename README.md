@@ -10,7 +10,6 @@ A home for quick games, grouped by genre. It opens on a launcher:
   - **Mines**: find 52 mines on an 18 by 14 board (`src/js/mineism.js`).
   - **Link**: join matching marks on a random grid (`src/js/linkism.js`).
   - **Blocks**: place pieces on an 8 by 8 board (`src/js/blockism.js`).
-  - **Sudoku**: random sudoku, Standard and Hard (`src/js/sudokism.js`).
   - **Echo**: watch the lights, play them back (`src/js/echo.js`).
   - **Bricks**: paddle and ball against a random wall of bricks (`src/js/bricks.js`).
   - **Pegs**: aim, shoot and clear the black pegs on random levels (`src/js/pegs.js`).
@@ -19,6 +18,7 @@ A home for quick games, grouped by genre. It opens on a launcher:
   - **Hunt**: trace words on a 4 by 4 letter grid in 3 minutes (`src/js/huntism.js`).
 - **Recallism.**: name everything in a list from memory (Presidents, Elements).
 - **Logicism.**: puzzles worked out by logic.
+  - **Sudoku**: random sudoku, Standard and Hard (`src/js/sudokism.js`).
   - **Picture**: picture logic, 5, 10 or 15 squares a side (`src/js/picture.js`).
   - **Flip**: clear a 5 by 5 board where each tap flips a plus shape (`src/js/flip.js`).
   - **Merge**: slide and join equal tiles on a 4 by 4 board (`src/js/merge.js`).
@@ -59,7 +59,7 @@ Every game is black and white with the same e-paper look. No instructions sit on
 
 **Blocks.** An 8 by 8 board and three random pieces at a time; drag one on (on touch screens it floats above your finger). Full rows and columns clear; the rows and columns a piece would clear are outlined before you drop it. 1 point per block, and 10 x (1 + 2 + ... + n) for n lines at once, times the streak of clears close together. The game ends when no piece fits; the best score is kept.
 
-**Sudoku.** A new 9 by 9 sudoku every time, with exactly one answer. A random solved grid has clues taken away in mirrored pairs while the puzzle keeps one solution and stays in its difficulty. Difficulty is graded by the hardest technique needed when always using the easiest one that works: Standard needs locked candidates or naked/hidden pairs and triples (at least 3 such steps) but nothing harder, like sudoku.com's Hard; Hard needs an X-wing, swordfish, jellyfish, XY-wing, XYZ-wing or quad, like sudoku.com's Master. Puzzles needing chains or guessing are thrown away. Notes, undo, erase, a clash underline, a best time per difficulty, and a half-done puzzle is saved.
+**Sudoku** (listed first in Logicism.). A new 9 by 9 sudoku every time, with exactly one answer. A random solved grid has clues taken away in mirrored pairs while the puzzle keeps one solution and stays in its difficulty. Difficulty is graded by the hardest technique needed when always using the easiest one that works: Standard needs locked candidates or naked/hidden pairs and triples (at least 3 such steps) but nothing harder, like sudoku.com's Hard; Hard needs an X-wing, swordfish, jellyfish, XY-wing, XYZ-wing or quad, like sudoku.com's Master. Puzzles needing chains or guessing are thrown away. Notes, undo, erase, a clash underline, a best time per difficulty, and a half-done puzzle is saved.
 
 **Echo.** The Boredism square cut corner to corner into four triangles. Each round lights one more, then you play the chain back by tap, click or arrow keys. Timing and tones follow the original 1978 electronic game: 0.42 s per light for rounds 1 to 5, 0.32 s to 13, then 0.22 s, with 0.05 s between, 0.8 s before each round, 3 s for each press, tones of 415, 310, 252 and 209 Hz and a low buzz on a mistake. Best chain kept.
 

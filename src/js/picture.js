@@ -208,7 +208,7 @@
     wrap.appendChild(field);
     container.appendChild(wrap);
 
-    var cells = [], rowClues = [], colClues = [];
+    var cells = [], rowClues = [], colClues = [], frameEl = null;
     function build() {
       board.textContent = "";
       board.style.setProperty("--n", N);
@@ -217,6 +217,9 @@
       rowClues = [];
       colClues = [];
       board.appendChild(el("div", "pic-corner"));
+      // the squares' own area (not the numbers), for the screen change to grow from
+      frameEl = el("div", "pic-frame");
+      board.appendChild(frameEl);
       for (var c = 0; c < N; c++) {
         var cc = el("div", "pic-clue pic-col");
         puzzle.clues.cols[c].forEach(function (n) { cc.appendChild(el("span", "", String(n))); });
@@ -401,7 +404,7 @@
       },
       hide: function () { active = false; stop(); },
       readColors: function () {},
-      frame: board,
+      get frame() { return frameEl || board; },
       newPuzzle: newPuzzle,
       set: function (r, c, v) { set(r, c, v); after(); },
       get puzzle() { return puzzle; },

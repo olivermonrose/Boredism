@@ -1317,6 +1317,8 @@ body::after {
 /* Picture: numbers above and to the left, the grid ruled every five */
 .pic-board { display: grid; grid-template-columns: var(--clue) repeat(var(--n), var(--cell)); grid-template-rows: var(--clue-h, var(--clue)) repeat(var(--n), var(--cell)); outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
 .pic-board:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+.pic-board { position: relative; }
+.pic-frame { position: absolute; inset: 0; grid-column: 2 / -1; grid-row: 2 / -1; pointer-events: none; }
 .pic-clue { display: flex; gap: .45em; font-weight: 700; font-size: calc(var(--cell) * .42); font-variant-numeric: tabular-nums; line-height: 1.15; }
 .pic-col { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 4px; gap: 1px; }
 .pic-row { justify-content: flex-end; align-items: center; padding-right: 6px; }
@@ -9350,7 +9352,7 @@ body::after {
     wrap.appendChild(field);
     container.appendChild(wrap);
 
-    var cells = [], rowClues = [], colClues = [];
+    var cells = [], rowClues = [], colClues = [], frameEl = null;
     function build() {
       board.textContent = "";
       board.style.setProperty("--n", N);
@@ -9359,6 +9361,9 @@ body::after {
       rowClues = [];
       colClues = [];
       board.appendChild(el("div", "pic-corner"));
+      // the squares' own area (not the numbers), for the screen change to grow from
+      frameEl = el("div", "pic-frame");
+      board.appendChild(frameEl);
       for (var c = 0; c < N; c++) {
         var cc = el("div", "pic-clue pic-col");
         puzzle.clues.cols[c].forEach(function (n) { cc.appendChild(el("span", "", String(n))); });
@@ -9543,7 +9548,7 @@ body::after {
       },
       hide: function () { active = false; stop(); },
       readColors: function () {},
-      frame: board,
+      get frame() { return frameEl || board; },
       newPuzzle: newPuzzle,
       set: function (r, c, v) { set(r, c, v); after(); },
       get puzzle() { return puzzle; },
@@ -10378,12 +10383,12 @@ body::after {
   var SHELVES = {
     home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism", "recallism", "logicism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
-    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism", "echo", "bricks", "pegs"], art: "cabinet" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "echo", "bricks", "pegs"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
     // Recallism.: name every one in a list from memory (js/recall.js)
     recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements"], art: "list" },
     // Logicism.: puzzles worked out by logic (js/picture.js, js/flip.js, js/merge.js)
-    logicism: { name: "Logicism.", title: "Logicism.", parent: "home", items: ["picture", "flip", "merge"], art: "pix" },
+    logicism: { name: "Logicism.", title: "Logicism.", parent: "home", items: ["sudokism", "picture", "flip", "merge"], art: "pix" },
   };
   function recallMeta(id) { return function () { var b = load("best:recall:" + id, null); return b ? "Best " + b.n + "/" + root.RECALL_SETS[id].items.length : ""; }; }
   var GAMES = {
@@ -10403,7 +10408,7 @@ body::after {
     linkism: { name: "Link", parent: "gameism", meta: "", open: function (from, kbd) { showArcade("linkism", { from: from, kbd: kbd }); } },
     blockism: { name: "Blocks", parent: "gameism", meta: function () { var b = load("best:blockism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("blockism", { from: from, kbd: kbd }); } },
-    sudokism: { name: "Sudoku", parent: "gameism", meta: function () {
+    sudokism: { name: "Sudoku", parent: "logicism", meta: function () {
         var out = [];
         [["standard", "Standard"], ["hard", "Hard"]].forEach(function (m) { var b = load("best:sudokism:" + m[0], null); if (b) out.push(m[1] + " " + fmt(b.ms)); });
         return out.length ? "Best " + out.join(", ") : "";
