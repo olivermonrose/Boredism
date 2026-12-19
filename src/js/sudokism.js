@@ -433,7 +433,7 @@
     wrap.appendChild(tools);
     wrap.appendChild(el("p", "mine-help sud-help", "Pick a square, then a number. Numbers that clash with another in the same row, column or box are underlined. Keys: arrows move, 1 to 9 fill, N notes, Backspace erases, Z undoes."));
     var bestEl = el("p", "mine-best");
-    wrap.appendChild(bestEl);
+    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function readColors() {

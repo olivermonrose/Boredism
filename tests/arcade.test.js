@@ -369,31 +369,30 @@ test("Pegs: one bonus peg a shot, multipliers, and hit pegs clear when the ball 
   assert.ok(ends[0].lit.length > 0, "a straight-down shot hits something");
   assert.ok(ends[0].lit.every((p) => p.gone));
   assert.ok(g.score > 0);
-  assert.equal(g.balls, 14 + ends[0].free);
+  assert.equal(g.balls, 9 + ends[0].free);
   assert.equal(g.level.pegs.filter((p) => p.kind === Pegs.PURPLE && !p.gone).length, 1);
 });
 
-test("Pegs: every peg has to go; the last one opens the buckets and finishes the level with a bonus per ball", () => {
+test("Pegs: only the solid pegs have to go; the last one opens the buckets and finishes the level", () => {
   const g = new Pegs.Game(Pegs.rng(9));
-  const pegs = g.level.pegs;
-  // all the black pegs gone is not enough
-  pegs.filter((p) => p.kind === Pegs.ORANGE).forEach((p) => { p.gone = true; });
-  assert.ok(g.left() > 0 && !g.fever);
-  const last = pegs.find((p) => p.kind !== Pegs.ORANGE);
-  pegs.forEach((p) => { p.gone = p !== last; });
+  const targets = g.level.pegs.filter((p) => p.kind === Pegs.ORANGE);
+  targets.slice(1).forEach((p) => { p.gone = true; });
+  g.cleared = targets.length - 1;
+  const last = targets[0];
   g.shoot(0);
   g.ball.x = last.x; g.ball.y = last.y - 20; g.ball.vx = 0; g.ball.vy = 200;
   let t = 0, ev = [];
   while (g.ball && t < 60) { ev.push(...g.step(1 / 60)); t += 1 / 60; }
   assert.ok(ev.some((e) => e.t === "fever"));
-  assert.equal(g.left(), 0);
+  assert.equal(g.orangeLeft(), 0);
+  assert.ok(g.left() > 0, "plain pegs can stay");
   assert.ok(ev.some((e) => e.t === "bucket"));
   const end = ev.find((e) => e.t === "end");
   assert.ok(end.done && g.done);
   assert.equal(end.bonus, g.balls * 10000);
   g.next();
   assert.equal(g.levelNo, 2);
-  assert.equal(g.balls, 15);
+  assert.equal(g.balls, 10);
 });
 
 test("Pegs: random shots never hang, and a stuck ball is freed", () => {

@@ -206,7 +206,7 @@
     });
     wrap.appendChild(tray);
     var bestEl = el("p", "mine-best");
-    wrap.appendChild(bestEl);
+    // (no best line under the game: Oliver; bests show on the game lists)
     wrap.appendChild(el("p", "mine-help", "Drag a piece onto the board. Fill a row or column to clear it. The game ends when none of your pieces fit."));
     container.appendChild(wrap);
 

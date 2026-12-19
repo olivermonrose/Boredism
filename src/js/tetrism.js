@@ -339,7 +339,7 @@
     var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines");
     left.appendChild(stats);
     var bestEl = el("div", "tet-best");
-    left.appendChild(bestEl);
+    // (no best line under the game: Oliver; bests show on the game lists)
 
     var well = el("div", "tet-well");
     var wellC = el("canvas", "tet-canvas");

@@ -1777,7 +1777,7 @@ check(f.ok && !f.sideways, "Pegs fits the screen " + JSON.stringify(f));
   const p0 = await P();
   await page.mouse.click(a.x, a.y); await sleep(60);
   const p1 = await P();
-  check(p0.angle > 0.3 && p1.ball && p1.balls === 14, "the mouse aims Pegs and a click shoots " + JSON.stringify([p0, p1]));
+  check(p0.angle > 0.3 && p1.ball && p1.balls === 9, "the mouse aims Pegs and a click shoots " + JSON.stringify([p0, p1]));
   check(await waitFor(() => { const c = window.Boredism.pegs; return !c.game.ball && !c.popping; }, null, 45000), "the ball falls out and the lit pegs clear");
   await page.keyboard.down("ArrowLeft"); await sleep(250); await page.keyboard.up("ArrowLeft");
   const p2 = await P();

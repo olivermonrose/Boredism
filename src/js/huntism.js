@@ -206,7 +206,7 @@
     var help = el("p", "mine-help", "Drag through letters that touch, sideways or corner to corner, then let go. Or type the word and press Enter. Each square once per word, 3 letters or more.");
     wrap.appendChild(help);
     var bestEl = el("p", "mine-best");
-    wrap.appendChild(bestEl);
+    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function best() { return load("best:huntism", null); }

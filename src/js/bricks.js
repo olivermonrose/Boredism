@@ -210,7 +210,7 @@
       bar.appendChild(s);
       return v;
     }
-    var scoreEl = stat("Score"), levelEl = stat("Level"), livesEl = stat("Balls");
+    var scoreEl = stat("Score"), levelEl = stat("Level"), livesEl = stat("Balls"), bestStat = stat("Best");
     bar.appendChild(K.soundButton());
     wrap.appendChild(bar);
     var field = el("div", "brk-field");
@@ -230,7 +230,7 @@
     wrap.appendChild(field);
     wrap.appendChild(el("p", "mine-help", "Move the paddle with the mouse or by dragging a finger anywhere on the board, or with the arrow keys. Tap, click or press Space to launch the ball. P pauses."));
     var bestEl = el("p", "mine-best");
-    wrap.appendChild(bestEl);
+    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
@@ -238,11 +238,12 @@
     function showBest() {
       var b = best();
       bestEl.textContent = b ? "Best " + b.score.toLocaleString("en-US") + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
+      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "0";
     }
     function size() {
       var w = Math.min(container.clientWidth || 400, 460);
       var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 250 : 430);
+      var h = root.innerHeight - (phone ? 250 : 400);
       var cw = Math.floor(Math.max(240, Math.min(w, h * W / H)));
       scale = cw / W;
       K.fitCanvas(canvas, cw, Math.round(H * scale));

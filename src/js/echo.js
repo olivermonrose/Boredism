@@ -101,7 +101,7 @@
     wrap.appendChild(status);
     wrap.appendChild(el("p", "mine-help", "Tap the triangles, or use the arrow keys. You have 3 seconds for each press."));
     var bestEl = el("p", "mine-best");
-    wrap.appendChild(bestEl);
+    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function best() { return load("best:echo", null); }
@@ -113,7 +113,7 @@
     function size() {
       var w = Math.min(container.clientWidth || 400, 440);
       var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 300 : 450);
+      var h = root.innerHeight - (phone ? 300 : 420);
       var s = Math.floor(Math.max(220, Math.min(w, h)));
       board.style.width = board.style.height = s + "px";
     }

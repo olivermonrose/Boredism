@@ -199,7 +199,7 @@
     var help = el("p", "mine-help", "Click to dig. Right-click, long-press or switch on Flag to mark a mine. Click a number to open the squares around it once its mines are flagged.");
     wrap.appendChild(help);
     var bestEl = el("p", "mine-best");
-    wrap.appendChild(bestEl);
+    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function readColors() {

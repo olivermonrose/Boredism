@@ -498,7 +498,7 @@
     sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "Fill the grid so every row, column and box has 1 to 9 once. Every puzzle is new and has one answer.", ctl: null },
     echo: { module: "Echo", panel: "echoPanel", desc: "Watch the lights, then play them back. Each round adds one more, and it speeds up.", ctl: null },
     bricks: { module: "Bricks", panel: "bricksPanel", desc: "Keep the ball up with the paddle and break every brick. Every wall is a new shape.", ctl: null },
-    pegs: { module: "Pegs", panel: "pegsPanel", desc: "Aim, shoot and clear every peg with fifteen balls. Black pegs are worth more. Every level is new.", ctl: null },
+    pegs: { module: "Pegs", panel: "pegsPanel", desc: "Clear all the solid pegs to advance. You have ten balls, and every level is new.", ctl: null },
   };
   function arcadeCtl(id) {
     var a = ARCADE[id];
