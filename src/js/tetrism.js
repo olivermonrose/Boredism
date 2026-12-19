@@ -343,7 +343,7 @@
 
     var well = el("div", "tet-well");
     var wellC = el("canvas", "tet-canvas");
-    wellC.setAttribute("aria-label", "Tetrism well");
+    wellC.setAttribute("aria-label", "Stack well");
     well.appendChild(wellC);
     var callout = el("div", "tet-callout");
     callout.setAttribute("aria-live", "polite");
@@ -497,7 +497,7 @@
       over.hidden = s === "playing";
       pauseBtn.textContent = s === "paused" ? "Resume" : "Pause";
       pauseBtn.disabled = s === "ready" || s === "over";
-      if (s === "ready") { overTitle.textContent = "Tetrism"; overText.textContent = "Fill rows to clear them. Don't let the blocks reach the top."; playBtn.textContent = "Play"; }
+      if (s === "ready") { overTitle.textContent = "Stack"; overText.textContent = "Fill rows to clear them. Don't let the blocks reach the top."; playBtn.textContent = "Play"; }
       if (s === "paused") { overTitle.textContent = "Paused"; overText.textContent = ""; playBtn.textContent = "Resume"; }
     }
     function start() {

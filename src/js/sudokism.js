@@ -393,7 +393,7 @@
     var field = el("div", "sud-field");
     var canvas = el("canvas", "sud-canvas");
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "Sudokism grid. Arrow keys move, number keys fill a square, N switches notes.");
+    canvas.setAttribute("aria-label", "Sudoku grid. Arrow keys move, number keys fill a square, N switches notes.");
     field.appendChild(canvas);
     var note = el("div", "mine-note");
     note.setAttribute("aria-live", "polite");

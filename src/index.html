@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Boredism</title>
-  <meta name="claude:search" content="Boredism is a geography quiz game where you name all 197 countries of the world against a timer. Play on a spinning, zoomable globe that fills in as you go, from memory in alphabetical columns, or by clicking a country and typing its name. A second quiz, Americanism., asks for all 50 U.S. states on the same globe. Gameism. has four arcade games: Tetrism, a falling-blocks puzzle; Mineism, a mine-finding puzzle; Linkism, a line-joining puzzle; and Blockism, a block-placing puzzle. A country- and state-naming trivia game with typing answers, shortcuts and personal bests.">
+  <meta name="claude:search" content="Boredism is a collection of games. Gameism.: Stack, a falling-blocks puzzle; Mines, a mine-finding puzzle; Link, a line-joining puzzle; Blocks, a block-placing puzzle; and Sudoku in two difficulties. Wordism.: Guess, a five-letter word guessing game with unlimited words, and Hunt, a letter-grid word hunt. Geographism.: Globe., name all 197 countries on a spinning globe, and America., all 50 U.S. states, in Classic, Blind, Location and Flags modes.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -106,24 +106,24 @@
         <div class="menu-text">
           <button id="menuBack" class="link-btn back-link" type="button">&larr; Geographism.</button>
           <div class="hero">
-            <h1 id="menuTitle">Globeism.</h1>
+            <h1 id="menuTitle">Globe.</h1>
             <p id="menuSub" class="hero-sub">Name Every Country On Earth.</p>
           </div>
           <div class="cards">
             <button class="card" type="button" data-mode="map">
-              <h2>Default Mode</h2>
+              <h2>Classic</h2>
               <div class="card-best" data-best="map"></div>
             </button>
             <button class="card" type="button" data-mode="list">
-              <h2>Blind Mode</h2>
+              <h2>Blind</h2>
               <div class="card-best" data-best="list"></div>
             </button>
             <button class="card" type="button" data-mode="click">
-              <h2>Location Mode</h2>
+              <h2>Location</h2>
               <div class="card-best" data-best="click"></div>
             </button>
             <button class="card" type="button" data-mode="flag">
-              <h2>Flag Mode</h2>
+              <h2>Flags</h2>
               <div class="card-best" data-best="flag"></div>
             </button>
           </div>
@@ -135,8 +135,8 @@
     <!-- Game -->
     <section id="game" class="screen" hidden>
       <div class="game-head">
-        <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globeism.</button>
-        <h1 id="gameTitle">Default Mode</h1>
+        <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globe.</button>
+        <h1 id="gameTitle">Classic</h1>
         <p id="gameDesc"></p>
       </div>
 
@@ -228,7 +228,7 @@
     <section id="arcade" class="screen" hidden>
       <div class="game-head">
         <button id="arcadeBack" class="link-btn back-link" type="button">&larr; Gameism.</button>
-        <h1 id="arcadeTitle">Tetrism</h1>
+        <h1 id="arcadeTitle">Stack</h1>
         <p id="arcadeDesc"></p>
       </div>
       <div id="tetrismPanel" class="arcade-panel" hidden></div>

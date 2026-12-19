@@ -23,7 +23,7 @@
   var QUIZZES = {
     globeism: {
       id: "globeism",
-      name: "Globeism.",
+      name: "Globe.",
       sub: "Name Every Country On Earth.",
       items: root.GEO_COUNTRIES,
       meta: root.GEO_GLOBE.meta,
@@ -44,7 +44,7 @@
     // out (the "us-globe" class in the CSS).
     americanism: {
       id: "americanism",
-      name: "Americanism.",
+      name: "America.",
       sub: "Name All 50 States.",
       items: root.GEO_STATES,
       meta: root.GEO_US && root.GEO_US.meta,
@@ -69,26 +69,26 @@
   // {one} and {many} are filled in with the quiz's words (country, states...).
   var MODES = {
     map: {
-      title: "Default Mode",
+      title: "Classic",
       desc: "Type the name of any {one}. Each one fills in on the globe.",
       board: "map",
       selectable: false,
     },
     list: {
-      title: "Blind Mode",
+      title: "Blind",
       desc: "Name every {one} from memory. Each one drops into its alphabetical slot.",
       board: "list",
       selectable: false,
     },
     click: {
-      title: "Location Mode",
+      title: "Location",
       desc: "Type the name of the highlighted {one}. After each one, a new random {one} lights up. Click any {one} to pick it yourself.",
       board: "map",
       selectable: true,
     },
     // Flag Mode: every flag in a random order that stays put for the game.
     flag: {
-      title: "Flag Mode",
+      title: "Flags",
       desc: "Name each {one}'s flag. Skip any you don't know; every flag keeps its number, so you can go back to it.",
       board: "map",
       flags: true,
@@ -306,31 +306,31 @@
   // To add a genre or a game, add it here (and give a new game an opener).
   // art: what sits beside a shelf's list, the Boredism mark or the world map.
   var SHELVES = {
-    home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism", "wordism"], art: "mark" },
+    home: { name: "Boredism", title: "Pick Something To Play.", items: ["gameism", "wordism", "geographism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "sudokism"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
   };
   var GAMES = {
-    globeism: { name: "Globeism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
-    americanism: { name: "Americanism.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
-    tetrism: { name: "Tetrism", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
+    globeism: { name: "Globe.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
+    americanism: { name: "America.", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
+    tetrism: { name: "Stack", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
-    mineism: { name: "Mineism", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },
+    mineism: { name: "Mines", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },
       open: function (from, kbd) { showArcade("mineism", { from: from, kbd: kbd }); } },
     // random levels, so no timer or records (Oliver)
-    linkism: { name: "Linkism", parent: "gameism", meta: "", open: function (from, kbd) { showArcade("linkism", { from: from, kbd: kbd }); } },
-    blockism: { name: "Blockism", parent: "gameism", meta: function () { var b = load("best:blockism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
+    linkism: { name: "Link", parent: "gameism", meta: "", open: function (from, kbd) { showArcade("linkism", { from: from, kbd: kbd }); } },
+    blockism: { name: "Blocks", parent: "gameism", meta: function () { var b = load("best:blockism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("blockism", { from: from, kbd: kbd }); } },
-    sudokism: { name: "Sudokism", parent: "gameism", meta: function () {
+    sudokism: { name: "Sudoku", parent: "gameism", meta: function () {
         var out = [];
         [["standard", "Standard"], ["hard", "Hard"]].forEach(function (m) { var b = load("best:sudokism:" + m[0], null); if (b) out.push(m[1] + " " + fmt(b.ms)); });
         return out.length ? "Best " + out.join(", ") : "";
       },
       open: function (from, kbd) { showArcade("sudokism", { from: from, kbd: kbd }); } },
-    guessism: { name: "Guessism", parent: "wordism", meta: function () { var b = load("best:guessism", null); return b && b.streak ? "Best streak " + b.streak : ""; },
+    guessism: { name: "Guess", parent: "wordism", meta: function () { var b = load("best:guessism", null); return b && b.streak ? "Best streak " + b.streak : ""; },
       open: function (from, kbd) { showArcade("guessism", { from: from, kbd: kbd }); } },
-    huntism: { name: "Huntism", parent: "wordism", meta: function () { var b = load("best:huntism", null); return b ? "Best " + b.score : ""; },
+    huntism: { name: "Hunt", parent: "wordism", meta: function () { var b = load("best:huntism", null); return b ? "Best " + b.score : ""; },
       open: function (from, kbd) { showArcade("huntism", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"

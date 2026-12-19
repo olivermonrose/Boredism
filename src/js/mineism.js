@@ -184,7 +184,7 @@
     var field = el("div", "mine-field");
     var canvas = el("canvas", "mine-canvas");
     canvas.tabIndex = 0;
-    canvas.setAttribute("aria-label", "Mineism board, 18 by 14, 52 mines. Arrow keys move, Space digs, F flags.");
+    canvas.setAttribute("aria-label", "Mines board, 18 by 14, 52 mines. Arrow keys move, Space digs, F flags.");
     field.appendChild(canvas);
     var note = el("div", "mine-note");
     note.setAttribute("aria-live", "polite");

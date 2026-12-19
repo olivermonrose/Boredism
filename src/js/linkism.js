@@ -201,7 +201,7 @@
 
     var field = el("div", "link-field");
     var canvas = el("canvas", "link-canvas");
-    canvas.setAttribute("aria-label", "Linkism grid. Drag from a mark to its match.");
+    canvas.setAttribute("aria-label", "Link grid. Drag from a mark to its match.");
     field.appendChild(canvas);
     var note = el("div", "mine-note link-note");
     note.setAttribute("aria-live", "polite");

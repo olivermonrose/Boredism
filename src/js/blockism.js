@@ -183,7 +183,7 @@
 
     var field = el("div", "blk-field");
     var canvas = el("canvas", "blk-canvas");
-    canvas.setAttribute("aria-label", "Blockism board, 8 by 8");
+    canvas.setAttribute("aria-label", "Blocks board, 8 by 8");
     field.appendChild(canvas);
     var note = el("div", "mine-note");
     note.setAttribute("aria-live", "polite");
