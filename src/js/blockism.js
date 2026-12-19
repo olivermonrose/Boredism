@@ -146,6 +146,25 @@
     g.fillStyle = ink;
     g.fillRect(x + gap, y + gap, s - 2 * gap, s - 2 * gap);
   }
+  // A whole piece. Blocks that meet only at a corner (the diagonal pieces)
+  // get a small diamond over that corner, so the piece reads as one shape
+  // instead of a jagged staircase.
+  function piece(g, b, ox, oy, s, ink) {
+    b.forEach(function (q) { block(g, ox + q[0] * s, oy + q[1] * s, s, ink); });
+    var has = {};
+    b.forEach(function (q) { has[q[0] + "," + q[1]] = 1; });
+    g.fillStyle = ink;
+    b.forEach(function (q) {
+      [[1, 1], [-1, 1]].forEach(function (d) {
+        var x2 = q[0] + d[0], y2 = q[1] + d[1];
+        if (!has[x2 + "," + y2] || has[x2 + "," + q[1]] || has[q[0] + "," + y2]) return;
+        var cx = ox + Math.max(q[0], x2) * s, cy = oy + y2 * s, r = s * 0.3;
+        g.beginPath();
+        g.moveTo(cx, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx, cy + r); g.lineTo(cx - r, cy);
+        g.closePath(); g.fill();
+      });
+    });
+  }
   function extent(b) {
     return { w: 1 + Math.max.apply(null, b.map(function (c) { return c[0]; })), h: 1 + Math.max.apply(null, b.map(function (c) { return c[1]; })) };
   }
@@ -261,10 +280,7 @@
         if (game.board[i]) block(g, x * cell, y * cell, cell, mark[i] ? colors.muted : colors.ink);
         if (flash && flash.cells[i] && flashOn) { g.fillStyle = colors.ink; g.fillRect(x * cell, y * cell, cell, cell); }
       }
-      if (land) land.forEach(function (c) {
-        var x = c % N, y = (c - x) / N;
-        g.save(); g.globalAlpha = 0.35; block(g, x * cell, y * cell, cell, colors.ink); g.restore();
-      });
+      if (land) { g.save(); g.globalAlpha = 0.35; piece(g, game.hand[drag.slot], drag.x * cell, drag.y * cell, cell, colors.ink); g.restore(); }
       // lines this piece would clear: a bold outline around each
       if (lines) {
         g.strokeStyle = colors.ink; g.lineWidth = 2.5;
@@ -278,7 +294,7 @@
         if (!b || (drag && drag.slot === s)) return;
         var e = extent(b), ok = game.fitsAnywhere(b);
         var ox = (mini * 5 - e.w * mini) / 2, oy = (mini * 5 - e.h * mini) / 2;
-        b.forEach(function (q) { block(sg, ox + q[0] * mini, oy + q[1] * mini, mini, ok ? colors.ink : colors.faint); });
+        piece(sg, b, ox, oy, mini, ok ? colors.ink : colors.faint);
       });
       scoreEl.textContent = num(game.score);
       streakEl.textContent = game.streak ? "\u00d7" + game.streak : "\u2013";
@@ -323,7 +339,7 @@
       e.preventDefault();
       drag = { slot: s, x: null, y: null, id: e.pointerId };
       var ext = extent(b), fg = fit(floatC, ext.w * cell, ext.h * cell);
-      b.forEach(function (q) { block(fg, q[0] * cell, q[1] * cell, cell, colors.ink); });
+      piece(fg, b, 0, 0, cell, colors.ink);
       floatC.hidden = false;
       updateDrag(e);
     });

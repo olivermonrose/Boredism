@@ -958,3 +958,7 @@ body::after {
   #arcade .mine-help { display: none; }
   .blk-bar .tet-stat-value { font-size: 28px; }
 }
+
+/* Every control in the bold cut, to sit with the bold headings (the regular
+   cut looked thin on buttons). Body copy stays regular. */
+.ghost-btn, .link-size, .look-switch button, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }
