@@ -599,14 +599,15 @@
   // The mark's triangle shrinks into the A of the word on the bottom row as
   // the square and globe step away; then the letter squares draw in around
   // it and the guesses start filling in. Going back runs it the other way.
-  var WD_TRI = "translate(111.44px, 174.44px) scale(0.0713)";
-  var WD_STROKE = 45;
+  var WD_TRI = "translate(111.96px, 174.1px) scale(0.06753)"; // over the A's own outline
+  var WD_STROKE = 44;
   var wdTimer = 0;
   function wordParts() {
     return {
       away: els.hubMark.querySelectorAll(".mk-only:not(#hubTri), #hubSquare"),
       lines: els.hubMark.querySelectorAll("#hubWordGrid .wd-line"),
-      rest: els.hubMark.querySelectorAll("#hubWords .wd-r, #hubWords .wd-bar"),
+      rest: els.hubMark.querySelectorAll("#hubWords .wd-r"),
+      letter: els.hubMark.querySelectorAll("#hubA"),
     };
   }
   function wordsIn() {
@@ -616,6 +617,9 @@
     fadeAll(p.rest, 0, 0, CAB_MS * 0.45 + 520);
     els.hubTri.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: WD_TRI, strokeWidth: WD_STROKE }],
       { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    // once it's the A's size and place, the triangle steps over into the letter
+    fadeAll([els.hubTri], 1, 0, DEVELOP_MS, CAB_MS);
+    fadeAll(p.letter, 0, 1, DEVELOP_MS, CAB_MS);
     drawLines(p.lines, 1, 0, 520, CAB_MS * 0.45);
     clearTimeout(wdTimer);
     wdTimer = setTimeout(settleArt, CAB_MS * 0.45 + 520 + 20 * 22 + 40);
@@ -624,6 +628,8 @@
     var p = wordParts();
     els.hubMark.classList.add("wd-out");
     fadeAll(p.rest, 1, 0, DEVELOP_MS);
+    fadeAll(p.letter, 1, 0, DEVELOP_MS);
+    fadeAll([els.hubTri], 0, 1, DEVELOP_MS);
     drawLines(p.lines, 0, 1, 420, 60);
     els.hubTri.animate([{ transform: WD_TRI, strokeWidth: WD_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
       { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });

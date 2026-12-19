@@ -768,41 +768,42 @@ body::after {
   .hub-mark .cab-t-top, .hub-mark .cab-t-stem { transform: translateY(72px); }
 }
 
-/* Wordism.: the triangle shrinks into the A of the bottom word; the letter
-   squares draw in around it, then guesses fill in row by row. */
+/* Wordism.: the triangle shrinks to the size and place of the A in the
+   bottom word and becomes that letter; the letter squares draw in around it,
+   then guesses fill in row by row. */
 #hubTri { transform-box: view-box; transform-origin: 0 0; }
 .hub-mark .wd { display: none; }
 .hub-mark[data-art="words"] .wd, .hub-mark.wd-out .wd { display: inline; }
-.hub-mark[data-art="words"] .mk-only:not(#hubTri), .hub-mark[data-art="words"] #hubSquare { display: none; }
-.hub-mark.wd-in .mk-only, .hub-mark.wd-in #hubSquare { display: inline; }
-.hub-mark[data-art="words"] #hubTri { transform: translate(111.44px, 174.44px) scale(.0713); stroke-width: 45; }
+.hub-mark[data-art="words"] .mk-only, .hub-mark[data-art="words"] #hubSquare { display: none; }
+.hub-mark.wd-in .mk-only, .hub-mark.wd-in #hubSquare, .hub-mark.wd-out #hubTri { display: inline; }
+.hub-mark[data-art="words"] #hubTri { transform: translate(111.96px, 174.1px) scale(.06753); stroke-width: 44; }
 .hub-mark .wd-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
 .hub-mark .wd rect.wd-right { fill: var(--fg); stroke: none; }
-.hub-mark .wd rect.wd-moved { fill: var(--mine-b); stroke: none; }
+.hub-mark .wd rect.wd-moved { fill: none; stroke: var(--fg); stroke-width: 3.2; }
 .hub-mark .wd text { font: 700 22px var(--font); text-anchor: middle; dominant-baseline: central; stroke: none; }
 .hub-mark .wd text.wd-right { fill: var(--bg); }
 .hub-mark .wd text.wd-moved { fill: var(--fg); }
 .hub-mark .wd text.wd-out { fill: var(--faint); }
-.hub-mark .wd-bar { stroke: var(--fg); stroke-width: 3.2; fill: none; }
+.hub-mark .wd text.wd-a { fill: var(--fg); }
 .hub-mark .wd-refresh { fill: var(--fg); stroke: none; opacity: 0; }
 /* one 6 s loop in hard steps: a row of guesses at a time, then the answer */
-.hub-mark[data-art="words"] .wd-r, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-bar, .hub-mark[data-art="words"] #hubTri { animation: 6s step-end infinite; }
+.hub-mark[data-art="words"] .wd-r, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation: 6s step-end infinite; }
 .hub-mark[data-art="words"] .wd-r1 { animation-name: wd-r1; }
 .hub-mark[data-art="words"] .wd-r2 { animation-name: wd-r2; }
 .hub-mark[data-art="words"] .wd-r3 { animation-name: wd-r3; }
 .hub-mark[data-art="words"] .wd-r4 { animation-name: wd-r4; }
-.hub-mark[data-art="words"] .wd-bar, .hub-mark[data-art="words"] #hubTri { animation-name: wd-a; }
+.hub-mark[data-art="words"] .wd-a { animation-name: wd-a; }
 .hub-mark[data-art="words"] .wd-refresh { animation-name: wd-refresh; }
 @keyframes wd-r1 { 0% { opacity: 0; } 10% { opacity: 1; } 90%, 100% { opacity: 0; } }
 @keyframes wd-r2 { 0% { opacity: 0; } 28% { opacity: 1; } 90%, 100% { opacity: 0; } }
 @keyframes wd-r3 { 0% { opacity: 0; } 46% { opacity: 1; } 90%, 100% { opacity: 0; } }
 @keyframes wd-r4 { 0% { opacity: 0; } 64% { opacity: 1; } 90%, 100% { opacity: 0; } }
-@keyframes wd-a { 0% { stroke: var(--fg); } 64% { stroke: var(--bg); } 90%, 100% { stroke: var(--fg); } }
+@keyframes wd-a { 0% { fill: var(--fg); } 64% { fill: var(--bg); } 90%, 100% { fill: var(--fg); } }
 @keyframes wd-refresh { 0% { opacity: 0; } 90% { opacity: 1; } 94%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .hub-mark[data-art="words"] .wd-r, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-bar, .hub-mark[data-art="words"] #hubTri { animation: none; }
+  .hub-mark[data-art="words"] .wd-r, .hub-mark[data-art="words"] .wd-refresh, .hub-mark[data-art="words"] .wd-a { animation: none; }
   .hub-mark[data-art="words"] .wd-r { opacity: 1; }
-  .hub-mark[data-art="words"] .wd-bar, .hub-mark[data-art="words"] #hubTri { stroke: var(--bg); }
+  .hub-mark .wd text.wd-a { fill: var(--bg); }
 }
 
 /* the screen growing into a game's board */
@@ -1002,10 +1003,16 @@ body::after {
 .gs-board { display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; }
 .gs-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .gs-tile { width: var(--gs-tile, 58px); height: var(--gs-tile, 58px); display: grid; place-items: center; border: 1.6px solid var(--rule); font-size: calc(var(--gs-tile, 58px) * .5); font-weight: 700; line-height: 1; text-transform: uppercase; user-select: none; -webkit-user-select: none; }
+.gs-tile.now { border-color: var(--faint); cursor: text; }
 .gs-tile.filled { border-color: var(--fg); }
+.gs-tile.cur { border-color: var(--fg); box-shadow: inset 0 -5px 0 var(--fg); }
 .gs-tile.right { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.gs-tile.moved { background: var(--mine-b); color: var(--fg); border-color: var(--mine-b); }
-.gs-tile.out { background: none; color: var(--faint); border-color: var(--rule); }
+.gs-tile.moved { background: none; color: var(--fg); border-color: var(--fg); box-shadow: inset 0 0 0 3.5px var(--fg); }
+.gs-tile.out { background: var(--wash); color: var(--faint); border-color: var(--wash); }
+.gs-legend { display: flex; gap: 6px 18px; flex-wrap: wrap; justify-content: center; font-size: 13px; color: var(--muted); }
+.gs-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.gs-tile.gs-mini { width: 20px; height: 20px; font-size: 11px; border-width: 1px; }
+.gs-tile.gs-mini.moved { box-shadow: inset 0 0 0 1.5px var(--fg); }
 .gs-msg { margin: 0; min-height: 20px; font-size: 15px; font-weight: 700; }
 .gs-keys { display: flex; flex-direction: column; gap: 6px; width: min(100%, 500px); user-select: none; -webkit-user-select: none; }
 .gs-key-row { display: flex; gap: 5px; justify-content: center; }
@@ -1014,7 +1021,7 @@ body::after {
 .gs-key:hover { border-color: var(--fg); }
 .gs-key:active { background: var(--wash); }
 .gs-key.right { background: var(--fg); color: var(--bg); border-color: var(--fg); }
-.gs-key.moved { background: var(--mine-b); border-color: var(--mine-b); }
+.gs-key.moved { border-color: var(--fg); box-shadow: inset 0 0 0 2.5px var(--fg); }
 .gs-key.out { color: var(--faint); border-color: transparent; background: var(--wash); }
 .gs-stats { text-align: center; }
 
@@ -1140,8 +1147,8 @@ body::after {
                  rows of guesses fill in until the word is found (js/game.js) -->
             <g id="hubWords" class="wd">
               <g id="hubWordGrid"><rect class="wd-line" pathLength="1" x="18" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="39" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="81" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="123" width="36" height="36"/><rect class="wd-line" pathLength="1" x="18" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="60" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="102" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="144" y="165" width="36" height="36"/><rect class="wd-line" pathLength="1" x="186" y="165" width="36" height="36"/></g>
-              <g class="wd-r wd-r1"><text class="wd-out" x="36.0" y="58.0">C</text><text class="wd-out" x="78.0" y="58.0">R</text><rect class="wd-right" x="102" y="39" width="36" height="36"/><text class="wd-right" x="120.0" y="58.0">A</text><text class="wd-out" x="162.0" y="58.0">N</text><text class="wd-out" x="204.0" y="58.0">E</text></g><g class="wd-r wd-r2"><rect class="wd-moved" x="18" y="81" width="36" height="36"/><text class="wd-moved" x="36.0" y="100.0">L</text><rect class="wd-moved" x="60" y="81" width="36" height="36"/><text class="wd-moved" x="78.0" y="100.0">A</text><rect class="wd-moved" x="102" y="81" width="36" height="36"/><text class="wd-moved" x="120.0" y="100.0">P</text><rect class="wd-moved" x="144" y="81" width="36" height="36"/><text class="wd-moved" x="162.0" y="100.0">S</text><text class="wd-out" x="204.0" y="100.0">E</text></g><g class="wd-r wd-r3"><rect class="wd-right" x="18" y="123" width="36" height="36"/><text class="wd-right" x="36.0" y="142.0">P</text><rect class="wd-right" x="60" y="123" width="36" height="36"/><text class="wd-right" x="78.0" y="142.0">L</text><rect class="wd-right" x="102" y="123" width="36" height="36"/><text class="wd-right" x="120.0" y="142.0">A</text><text class="wd-out" x="162.0" y="142.0">T</text><rect class="wd-right" x="186" y="123" width="36" height="36"/><text class="wd-right" x="204.0" y="142.0">S</text></g><g class="wd-r wd-r4"><rect class="wd-right" x="18" y="165" width="36" height="36"/><text class="wd-right" x="36.0" y="184.0">P</text><rect class="wd-right" x="60" y="165" width="36" height="36"/><text class="wd-right" x="78.0" y="184.0">L</text><rect class="wd-right" x="102" y="165" width="36" height="36"/><rect class="wd-right" x="144" y="165" width="36" height="36"/><text class="wd-right" x="162.0" y="184.0">Y</text><rect class="wd-right" x="186" y="165" width="36" height="36"/><text class="wd-right" x="204.0" y="184.0">S</text></g>
-              <path class="wd-bar" d="M114.35 185.8H125.65"/>
+              <g class="wd-r wd-r1"><text class="wd-out" x="36.0" y="58.0">C</text><text class="wd-out" x="78.0" y="58.0">R</text><rect class="wd-right" x="102" y="39" width="36" height="36"/><text class="wd-right" x="120.0" y="58.0">A</text><text class="wd-out" x="162.0" y="58.0">N</text><text class="wd-out" x="204.0" y="58.0">E</text></g><g class="wd-r wd-r2"><rect class="wd-moved" x="20.5" y="83.5" width="31" height="31"/><text class="wd-moved" x="36.0" y="100.0">L</text><rect class="wd-moved" x="62.5" y="83.5" width="31" height="31"/><text class="wd-moved" x="78.0" y="100.0">A</text><rect class="wd-moved" x="104.5" y="83.5" width="31" height="31"/><text class="wd-moved" x="120.0" y="100.0">P</text><rect class="wd-moved" x="146.5" y="83.5" width="31" height="31"/><text class="wd-moved" x="162.0" y="100.0">S</text><text class="wd-out" x="204.0" y="100.0">E</text></g><g class="wd-r wd-r3"><rect class="wd-right" x="18" y="123" width="36" height="36"/><text class="wd-right" x="36.0" y="142.0">P</text><rect class="wd-right" x="60" y="123" width="36" height="36"/><text class="wd-right" x="78.0" y="142.0">L</text><rect class="wd-right" x="102" y="123" width="36" height="36"/><text class="wd-right" x="120.0" y="142.0">A</text><text class="wd-out" x="162.0" y="142.0">T</text><rect class="wd-right" x="186" y="123" width="36" height="36"/><text class="wd-right" x="204.0" y="142.0">S</text></g><g class="wd-r wd-r4"><rect class="wd-right" x="18" y="165" width="36" height="36"/><text class="wd-right" x="36.0" y="184.0">P</text><rect class="wd-right" x="60" y="165" width="36" height="36"/><text class="wd-right" x="78.0" y="184.0">L</text><rect class="wd-right" x="102" y="165" width="36" height="36"/><rect class="wd-right" x="144" y="165" width="36" height="36"/><text class="wd-right" x="162.0" y="184.0">Y</text><rect class="wd-right" x="186" y="165" width="36" height="36"/><text class="wd-right" x="204.0" y="184.0">S</text></g>
+              <text id="hubA" class="wd-a" x="120" y="184">A</text>
               <rect class="wd-refresh" x="16" y="37" width="208" height="166"/>
             </g>
             <path id="hubTri" class="mk-only" d="M120 .8 239.2 239.2H.8Z" stroke-linejoin="round"/>
@@ -6271,8 +6278,12 @@ body::after {
  *
  * After each guess every letter is marked:
  *   right   in the word, in that spot      solid ink square, paper letter
- *   moved   in the word, somewhere else    grey square, ink letter
- *   out     not in the word (any more)     paper square, faint letter
+ *   moved   in the word, somewhere else    thick ink ring, ink letter
+ *   out     not in the word (any more)     washed-out square, faint letter
+ * Three different shapes, not just shades, so they read in the dark look too
+ * (Oliver couldn't tell grey from ink there); a key under the keyboard.
+ * Typing: tap any square of the row you're on to type there, so you can
+ * leave gaps (M _ _ E R) while you think. Arrows move, Backspace clears.
  * Repeated letters count properly: a letter is only marked right or moved as
  * many times as it's in the word.
  *
@@ -6347,7 +6358,11 @@ body::after {
     opts = opts || {};
     function load(k, f) { return opts.load ? opts.load(k, f) : f; }
     function save(k, v) { if (opts.save) opts.save(k, v); }
-    var active = false, words = null, game = null, typed = "", busy = false;
+    var active = false, words = null, game = null, busy = false;
+    // the row being typed: a letter or "" per square, and the square that's next
+    // (tap any square in the row to type there, and leave gaps while you think)
+    var typed = ["", "", "", "", ""], cur = 0;
+    function blank() { typed = ["", "", "", "", ""]; cur = 0; }
     var stats = load("guessism:stats", null) || { played: 0, won: 0, streak: 0, best: 0, bestDate: 0 };
 
     var wrap = el("div", "gs");
@@ -6399,6 +6414,15 @@ body::after {
       kb.appendChild(kr);
     });
     wrap.appendChild(kb);
+    var key = el("div", "gs-legend");
+    key.setAttribute("aria-label", "What the marks mean");
+    [["right", "Right spot"], ["moved", "Wrong spot"], ["out", "Not in the word"]].forEach(function (k) {
+      var item = el("span", "gs-legend-item");
+      item.appendChild(el("span", "gs-tile gs-mini " + k[0], "A"));
+      item.appendChild(document.createTextNode(k[1]));
+      key.appendChild(item);
+    });
+    wrap.appendChild(key);
     var statsEl = el("p", "mine-best gs-stats");
     wrap.appendChild(statsEl);
     container.appendChild(wrap);
@@ -6422,9 +6446,10 @@ body::after {
       if (!game) return;
       for (var r = 0; r < TRIES; r++) for (var c = 0; c < LEN; c++) {
         var t = tiles[r][c], rowData = game.rows[r];
-        var ch = rowData ? rowData.word[c] : r === game.rows.length ? typed[c] || "" : "";
+        var now = r === game.rows.length && game.status === "playing";
+        var ch = rowData ? rowData.word[c] : now ? typed[c] : "";
         t.textContent = ch ? ch.toUpperCase() : "";
-        t.className = "gs-tile" + (ch ? " filled" : "");
+        t.className = "gs-tile" + (ch ? " filled" : "") + (now ? " now" : "") + (now && c === cur && revealRow === undefined ? " cur" : "");
         if (rowData && r !== revealRow) t.classList.add(MARK_CLASS[rowData.marks[c]]);
       }
     }
@@ -6441,7 +6466,7 @@ body::after {
     function begin(answer, rows) {
       game = new Game(words, answer);
       (rows || []).forEach(function (w) { game.guess(w); });
-      typed = ""; busy = false;
+      blank(); busy = false;
       note.hidden = true;
       msg.textContent = "";
       paint();
@@ -6463,11 +6488,11 @@ body::after {
 
     function enter() {
       if (busy || !game || game.status !== "playing") return;
-      if (typed.length < LEN) { say("Not enough letters"); shake(); return; }
-      var res = game.guess(typed);
+      if (typed.indexOf("") >= 0) { say("Not enough letters"); shake(); return; }
+      var res = game.guess(typed.join(""));
       if (res === "unknown") { say("Not in the word list"); shake(); return; }
       var r = game.rows.length - 1;
-      typed = "";
+      blank();
       persist();
       // letters turn one at a time, in e-paper steps
       busy = true;
@@ -6510,8 +6535,25 @@ body::after {
       if (!game || busy) return;
       if (game.status !== "playing") { if (k === "Enter") begin(); return; }
       if (k === "Enter") enter();
-      else if (k === "Backspace") { typed = typed.slice(0, -1); paint(); }
-      else if (/^[a-z]$/.test(k) && typed.length < LEN) { typed += k; paint(); var t = tiles[game.rows.length][typed.length - 1]; if (t.animate) t.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 90, easing: "steps(2, end)" }); }
+      else if (k === "Backspace") {
+        // clear this square, or if it's empty, step back and clear that one
+        if (!typed[cur] && cur > 0) cur--;
+        typed[cur] = "";
+        paint();
+      } else if (k === "Delete") { typed[cur] = ""; paint(); }
+      else if (k === "ArrowLeft") { cur = Math.max(0, cur - 1); paint(); }
+      else if (k === "ArrowRight") { cur = Math.min(LEN - 1, cur + 1); paint(); }
+      else if (/^[a-z]$/.test(k)) {
+        var at = cur;
+        typed[at] = k;
+        // on to the next empty square to the right (or just the next square)
+        var next = -1;
+        for (var i = at + 1; i < LEN; i++) if (!typed[i]) { next = i; break; }
+        cur = next >= 0 ? next : Math.min(LEN - 1, at + 1);
+        paint();
+        var t = tiles[game.rows.length][at];
+        if (t.animate) t.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 90, easing: "steps(2, end)" });
+      }
     }
 
     function onKey(e) {
@@ -6520,7 +6562,7 @@ body::after {
       var k = e.key;
       // Enter on a button you've tabbed to presses it (a button left focused but now hidden doesn't count)
       if (k === "Enter" && e.target && e.target.tagName === "BUTTON" && !e.target.classList.contains("gs-key") && e.target.offsetParent && e.target !== document.body) return;
-      if (k === "Enter" || k === "Backspace") { e.preventDefault(); press(k); }
+      if (k === "Enter" || k === "Backspace" || k === "Delete" || k === "ArrowLeft" || k === "ArrowRight") { e.preventDefault(); press(k); }
       else if (/^[a-zA-Z]$/.test(k)) { e.preventDefault(); press(k.toLowerCase()); }
     }
     document.addEventListener("keydown", onKey);
@@ -6531,6 +6573,16 @@ body::after {
       if (e.detail > 0) b.blur(); // so Enter on a real keyboard sends the guess, not the last key again
     });
     nextBtn.addEventListener("click", function () { begin(); });
+    // tap a square in the row you're on to type there
+    board.addEventListener("pointerdown", function (e) {
+      var t = e.target.closest(".gs-tile");
+      if (!t || !game || busy || game.status !== "playing") return;
+      var r = game.rows.length, c = tiles[r] ? tiles[r].indexOf(t) : -1;
+      if (c < 0) return;
+      e.preventDefault();
+      cur = c;
+      paint();
+    });
 
     function ready() {
       if (words) return Promise.resolve(words);
@@ -6554,6 +6606,9 @@ body::after {
       frame: board,
       press: press,
       type: function (w) { w.split("").forEach(press); },
+      tapSquare: function (c) { var t = tiles[game.rows.length][c], r = t.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; },
+      get typed() { return typed.slice(); },
+      get cur() { return cur; },
       get game() { return game; },
       get busy() { return busy; },
       get stats() { return stats; },
@@ -7584,14 +7639,15 @@ body::after {
   // The mark's triangle shrinks into the A of the word on the bottom row as
   // the square and globe step away; then the letter squares draw in around
   // it and the guesses start filling in. Going back runs it the other way.
-  var WD_TRI = "translate(111.44px, 174.44px) scale(0.0713)";
-  var WD_STROKE = 45;
+  var WD_TRI = "translate(111.96px, 174.1px) scale(0.06753)"; // over the A's own outline
+  var WD_STROKE = 44;
   var wdTimer = 0;
   function wordParts() {
     return {
       away: els.hubMark.querySelectorAll(".mk-only:not(#hubTri), #hubSquare"),
       lines: els.hubMark.querySelectorAll("#hubWordGrid .wd-line"),
-      rest: els.hubMark.querySelectorAll("#hubWords .wd-r, #hubWords .wd-bar"),
+      rest: els.hubMark.querySelectorAll("#hubWords .wd-r"),
+      letter: els.hubMark.querySelectorAll("#hubA"),
     };
   }
   function wordsIn() {
@@ -7601,6 +7657,9 @@ body::after {
     fadeAll(p.rest, 0, 0, CAB_MS * 0.45 + 520);
     els.hubTri.animate([{ transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }, { transform: WD_TRI, strokeWidth: WD_STROKE }],
       { duration: CAB_MS, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });
+    // once it's the A's size and place, the triangle steps over into the letter
+    fadeAll([els.hubTri], 1, 0, DEVELOP_MS, CAB_MS);
+    fadeAll(p.letter, 0, 1, DEVELOP_MS, CAB_MS);
     drawLines(p.lines, 1, 0, 520, CAB_MS * 0.45);
     clearTimeout(wdTimer);
     wdTimer = setTimeout(settleArt, CAB_MS * 0.45 + 520 + 20 * 22 + 40);
@@ -7609,6 +7668,8 @@ body::after {
     var p = wordParts();
     els.hubMark.classList.add("wd-out");
     fadeAll(p.rest, 1, 0, DEVELOP_MS);
+    fadeAll(p.letter, 1, 0, DEVELOP_MS);
+    fadeAll([els.hubTri], 0, 1, DEVELOP_MS);
     drawLines(p.lines, 0, 1, 420, 60);
     els.hubTri.animate([{ transform: WD_TRI, strokeWidth: WD_STROKE }, { transform: "translate(0px, 0px) scale(1)", strokeWidth: 1.6 }],
       { duration: CAB_MS, delay: 300, easing: "cubic-bezier(.45,0,.2,1)", fill: "both" });

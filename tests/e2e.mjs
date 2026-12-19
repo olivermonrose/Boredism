@@ -1511,6 +1511,24 @@ await page.waitForFunction(() => window.Boredism.guessism && window.Boredism.gue
   const bad = await page.evaluate(() => ({ rows: window.Boredism.guessism.game.rows.length, msg: document.querySelector(".gs-msg").textContent }));
   for (let i = 0; i < 5; i++) await page.keyboard.press("Backspace");
   check(bad.rows === 1 && /word list/.test(bad.msg), "a guess that isn't a word is refused " + JSON.stringify(bad));
+  // tap a square to type there, leaving gaps (M _ _ E R)
+  {
+    const sq3 = await page.evaluate(() => window.Boredism.guessism.tapSquare(3));
+    await page.mouse.click(sq3.x, sq3.y);
+    await page.keyboard.type("er");
+    const sq0 = await page.evaluate(() => window.Boredism.guessism.tapSquare(0));
+    await page.mouse.click(sq0.x, sq0.y);
+    await page.keyboard.type("m");
+    const gap = await page.evaluate(() => ({ typed: window.Boredism.guessism.typed.join("."), cur: window.Boredism.guessism.cur, shown: [...document.querySelectorAll(".gs-row:nth-child(2) .gs-tile")].map((t) => t.textContent || "_").join("") }));
+    await page.keyboard.press("Enter"); await sleep(50);
+    const refused = await page.evaluate(() => ({ rows: window.Boredism.guessism.game.rows.length, msg: document.querySelector(".gs-msg").textContent }));
+    await page.keyboard.press("Backspace"); // the cursor sits on an empty square: steps back and clears M
+    const back = await page.evaluate(() => window.Boredism.guessism.typed.join("."));
+    for (let i = 0; i < 5; i++) { await page.keyboard.press("ArrowRight"); }
+    for (let i = 0; i < 5; i++) await page.keyboard.press("Backspace");
+    const cleared = await page.evaluate(() => window.Boredism.guessism.typed.join(""));
+    check(gap.typed === "m...e.r" && gap.shown === "M__ER" && gap.cur === 1 && refused.rows === 1 && /enough/.test(refused.msg) && back === "...e.r" && cleared === "", "Guessism: tap a square to type there and leave gaps; a row with gaps can't be sent " + JSON.stringify({ gap, refused, back, cleared }));
+  }
   // on-screen keys
   for (const k of ["l", "a", "p", "s", "e", "Enter"]) await page.click(`.gs-key[data-k="${k}"]`);
   await sleep(800);

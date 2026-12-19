@@ -3,8 +3,12 @@
  *
  * After each guess every letter is marked:
  *   right   in the word, in that spot      solid ink square, paper letter
- *   moved   in the word, somewhere else    grey square, ink letter
- *   out     not in the word (any more)     paper square, faint letter
+ *   moved   in the word, somewhere else    thick ink ring, ink letter
+ *   out     not in the word (any more)     washed-out square, faint letter
+ * Three different shapes, not just shades, so they read in the dark look too
+ * (Oliver couldn't tell grey from ink there); a key under the keyboard.
+ * Typing: tap any square of the row you're on to type there, so you can
+ * leave gaps (M _ _ E R) while you think. Arrows move, Backspace clears.
  * Repeated letters count properly: a letter is only marked right or moved as
  * many times as it's in the word.
  *
@@ -79,7 +83,11 @@
     opts = opts || {};
     function load(k, f) { return opts.load ? opts.load(k, f) : f; }
     function save(k, v) { if (opts.save) opts.save(k, v); }
-    var active = false, words = null, game = null, typed = "", busy = false;
+    var active = false, words = null, game = null, busy = false;
+    // the row being typed: a letter or "" per square, and the square that's next
+    // (tap any square in the row to type there, and leave gaps while you think)
+    var typed = ["", "", "", "", ""], cur = 0;
+    function blank() { typed = ["", "", "", "", ""]; cur = 0; }
     var stats = load("guessism:stats", null) || { played: 0, won: 0, streak: 0, best: 0, bestDate: 0 };
 
     var wrap = el("div", "gs");
@@ -131,6 +139,15 @@
       kb.appendChild(kr);
     });
     wrap.appendChild(kb);
+    var key = el("div", "gs-legend");
+    key.setAttribute("aria-label", "What the marks mean");
+    [["right", "Right spot"], ["moved", "Wrong spot"], ["out", "Not in the word"]].forEach(function (k) {
+      var item = el("span", "gs-legend-item");
+      item.appendChild(el("span", "gs-tile gs-mini " + k[0], "A"));
+      item.appendChild(document.createTextNode(k[1]));
+      key.appendChild(item);
+    });
+    wrap.appendChild(key);
     var statsEl = el("p", "mine-best gs-stats");
     wrap.appendChild(statsEl);
     container.appendChild(wrap);
@@ -154,9 +171,10 @@
       if (!game) return;
       for (var r = 0; r < TRIES; r++) for (var c = 0; c < LEN; c++) {
         var t = tiles[r][c], rowData = game.rows[r];
-        var ch = rowData ? rowData.word[c] : r === game.rows.length ? typed[c] || "" : "";
+        var now = r === game.rows.length && game.status === "playing";
+        var ch = rowData ? rowData.word[c] : now ? typed[c] : "";
         t.textContent = ch ? ch.toUpperCase() : "";
-        t.className = "gs-tile" + (ch ? " filled" : "");
+        t.className = "gs-tile" + (ch ? " filled" : "") + (now ? " now" : "") + (now && c === cur && revealRow === undefined ? " cur" : "");
         if (rowData && r !== revealRow) t.classList.add(MARK_CLASS[rowData.marks[c]]);
       }
     }
@@ -173,7 +191,7 @@
     function begin(answer, rows) {
       game = new Game(words, answer);
       (rows || []).forEach(function (w) { game.guess(w); });
-      typed = ""; busy = false;
+      blank(); busy = false;
       note.hidden = true;
       msg.textContent = "";
       paint();
@@ -195,11 +213,11 @@
 
     function enter() {
       if (busy || !game || game.status !== "playing") return;
-      if (typed.length < LEN) { say("Not enough letters"); shake(); return; }
-      var res = game.guess(typed);
+      if (typed.indexOf("") >= 0) { say("Not enough letters"); shake(); return; }
+      var res = game.guess(typed.join(""));
       if (res === "unknown") { say("Not in the word list"); shake(); return; }
       var r = game.rows.length - 1;
-      typed = "";
+      blank();
       persist();
       // letters turn one at a time, in e-paper steps
       busy = true;
@@ -242,8 +260,25 @@
       if (!game || busy) return;
       if (game.status !== "playing") { if (k === "Enter") begin(); return; }
       if (k === "Enter") enter();
-      else if (k === "Backspace") { typed = typed.slice(0, -1); paint(); }
-      else if (/^[a-z]$/.test(k) && typed.length < LEN) { typed += k; paint(); var t = tiles[game.rows.length][typed.length - 1]; if (t.animate) t.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 90, easing: "steps(2, end)" }); }
+      else if (k === "Backspace") {
+        // clear this square, or if it's empty, step back and clear that one
+        if (!typed[cur] && cur > 0) cur--;
+        typed[cur] = "";
+        paint();
+      } else if (k === "Delete") { typed[cur] = ""; paint(); }
+      else if (k === "ArrowLeft") { cur = Math.max(0, cur - 1); paint(); }
+      else if (k === "ArrowRight") { cur = Math.min(LEN - 1, cur + 1); paint(); }
+      else if (/^[a-z]$/.test(k)) {
+        var at = cur;
+        typed[at] = k;
+        // on to the next empty square to the right (or just the next square)
+        var next = -1;
+        for (var i = at + 1; i < LEN; i++) if (!typed[i]) { next = i; break; }
+        cur = next >= 0 ? next : Math.min(LEN - 1, at + 1);
+        paint();
+        var t = tiles[game.rows.length][at];
+        if (t.animate) t.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 90, easing: "steps(2, end)" });
+      }
     }
 
     function onKey(e) {
@@ -252,7 +287,7 @@
       var k = e.key;
       // Enter on a button you've tabbed to presses it (a button left focused but now hidden doesn't count)
       if (k === "Enter" && e.target && e.target.tagName === "BUTTON" && !e.target.classList.contains("gs-key") && e.target.offsetParent && e.target !== document.body) return;
-      if (k === "Enter" || k === "Backspace") { e.preventDefault(); press(k); }
+      if (k === "Enter" || k === "Backspace" || k === "Delete" || k === "ArrowLeft" || k === "ArrowRight") { e.preventDefault(); press(k); }
       else if (/^[a-zA-Z]$/.test(k)) { e.preventDefault(); press(k.toLowerCase()); }
     }
     document.addEventListener("keydown", onKey);
@@ -263,6 +298,16 @@
       if (e.detail > 0) b.blur(); // so Enter on a real keyboard sends the guess, not the last key again
     });
     nextBtn.addEventListener("click", function () { begin(); });
+    // tap a square in the row you're on to type there
+    board.addEventListener("pointerdown", function (e) {
+      var t = e.target.closest(".gs-tile");
+      if (!t || !game || busy || game.status !== "playing") return;
+      var r = game.rows.length, c = tiles[r] ? tiles[r].indexOf(t) : -1;
+      if (c < 0) return;
+      e.preventDefault();
+      cur = c;
+      paint();
+    });
 
     function ready() {
       if (words) return Promise.resolve(words);
@@ -286,6 +331,9 @@
       frame: board,
       press: press,
       type: function (w) { w.split("").forEach(press); },
+      tapSquare: function (c) { var t = tiles[game.rows.length][c], r = t.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; },
+      get typed() { return typed.slice(); },
+      get cur() { return cur; },
       get game() { return game; },
       get busy() { return busy; },
       get stats() { return stats; },
