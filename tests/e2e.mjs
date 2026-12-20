@@ -1654,11 +1654,11 @@ check(/^Guess\|Best streak 1$/.test(hs.rows[0]), "Guess's row shows the best str
 await page.click('#hubList .card[data-to="huntism"]');
 await sleep(1200);
 {
-  const h0 = await page.evaluate(() => ({ cover: !document.querySelector(".hs-cover").hidden, letters: [...document.querySelectorAll(".hs-sq")].map((s) => s.textContent).join("") }));
-  await page.click(".hs-cover .play-btn");
+  await page.waitForFunction(() => window.Boredism.huntism.status === "playing", { timeout: 5000 });
+  const h0 = await page.evaluate(() => ({ cover: !document.querySelector(".hs-cover").hidden }));
   await page.waitForFunction(() => window.Boredism.huntism.status === "playing", { timeout: 5000 });
   const h1 = await page.evaluate(() => { const b = window.Boredism.huntism.board; return { letters: [...document.querySelectorAll(".hs-sq")].map((s) => s.textContent).join("").length, common: b.total() }; });
-  check(h0.cover && h0.letters === "" && h1.letters >= 16 && h1.common >= 40, "Hunt hides the letters until Start, then deals a grid with at least 40 common words " + JSON.stringify({ h0, h1 }));
+  check(!h0.cover && h1.letters >= 16 && h1.common >= 40, "Hunt starts as soon as it opens, with no box first, and deals a grid with at least 40 common words " + JSON.stringify({ h0, h1 }));
   // drag a word
   const w = await page.evaluate(() => { const b = window.Boredism.huntism.board; return Object.keys(b.all).filter((x) => b.all[x] === 1 && x.length >= 4).sort((a, c) => c.length - a.length)[0]; });
   const pts = await page.evaluate((w) => window.Boredism.huntism.pathFor(w).map((i) => window.Boredism.huntism.squareCentre(i)), w);

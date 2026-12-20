@@ -184,6 +184,7 @@
     startBtn.type = "button";
     cover.appendChild(coverText);
     cover.appendChild(startBtn);
+    cover.hidden = true; // no box before the round (Oliver): it starts as soon as the game opens
     field.appendChild(cover);
     wrap.appendChild(field);
 
@@ -386,7 +387,8 @@
         active = true; size(); showBest(); stats();
         letters();
         if (status === "playing") run();
-        ready();
+        // the round starts right away, with no box to tap first (Oliver)
+        ready().then(function () { if (active && status === "ready") start(); });
       },
       hide: function () {
         active = false;
