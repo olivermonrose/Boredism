@@ -1355,7 +1355,7 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 9 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Pegs|,Echo|,Bricks|,Snake|,Chess|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Pegs, Echo, Bricks, Snake and Chess " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 10 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Pegs|,Echo|,Bricks|,Snake|,Chess|,Pool|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Pegs, Echo, Bricks, Snake, Chess and Pool " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
@@ -2193,7 +2193,7 @@ await page.click("#hubBack"); await sleep(2200);
 // Snake
 await page.click('#hubList .card[data-to="gameism"]'); await sleep(2600);
 hs = await hubState();
-check(hs.rows.map((r) => r.split("|")[0]).join() === "Stack,Mines,Link,Blocks,Pegs,Echo,Bricks,Snake,Chess", "Gameism. ends with Snake and Chess " + JSON.stringify(hs.rows));
+check(hs.rows.map((r) => r.split("|")[0]).join() === "Stack,Mines,Link,Blocks,Pegs,Echo,Bricks,Snake,Chess,Pool", "Gameism. ends with Snake, Chess and Pool " + JSON.stringify(hs.rows));
 await page.click('#hubList .card[data-to="snake"]'); await sleep(1500);
 let sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent, best: [...document.querySelectorAll("#snakePanel .tet-stat-value")].pop().textContent }));
 check(sn.status === "ready" && sn.btn === "Play" && sn.best === "\u2013", "Snake waits for the first turn, with no box " + JSON.stringify(sn));
@@ -2268,13 +2268,66 @@ check(ch.status === "won" && ch.msg === "Checkmate. You win.", "a quick mate aga
 await page.click("#arcadeBack"); await sleep(1300);
 f = await hubState();
 check(f.rows[8] === "Chess|Beat 2200", "the Chess row shows the strongest computer beaten " + JSON.stringify(f.rows[8]));
+// Pool
+await page.click('#hubList .card[data-to="pool"]'); await sleep(1500);
+let pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, turn: window.Boredism.pool.rules.turn, brk: window.Boredism.pool.rules.isBreak, balls: [...window.Boredism.pool.table.on].reduce((a, b) => a + b), modes: [...document.querySelectorAll("#poolPanel .link-size")].map((b) => b.textContent + (b.getAttribute("aria-pressed") === "true" ? "*" : "")).join(), msg: document.querySelector("#poolPanel .pool-msg").textContent, stats: [...document.querySelectorAll("#poolPanel .tet-stat-value")].map((e) => e.textContent).join() }));
+check(pl.phase === "aim" && pl.turn === "p" && pl.brk && pl.balls === 16 && pl.modes === "Normal*,Hard" && pl.msg === "Your break." && pl.stats === "7,7,0,\u2013", "Pool opens racked for your break, Normal by default, no box " + JSON.stringify(pl));
+// break: pull the power bar down and let go
+let pw = await page.evaluate(() => { const e = document.querySelector("#poolPanel .pool-power").getBoundingClientRect(); return { x: e.left + e.width / 2, y: e.top + 3, y2: e.bottom - 3 }; });
+await page.mouse.move(pw.x, pw.y); await page.mouse.down(); await page.mouse.move(pw.x, pw.y2, { steps: 6 }); await page.mouse.up();
+await sleep(200);
+pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, moving: window.Boredism.pool.table.moving() }));
+check(pl.phase === "roll" && pl.moving, "letting go of the bar breaks " + JSON.stringify(pl));
+await page.waitForFunction(() => window.Boredism.pool.phase !== "roll" && window.Boredism.pool.phase !== "settled", { timeout: 15000 }).catch(() => {});
+pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, brk: window.Boredism.pool.rules.isBreak, spread: (() => { const t = window.Boredism.pool.table; let n = 0; for (let i = 1; i < 16; i++) if (!t.on[i] || Math.abs(t.x[i] - 58.5) > 5) n++; return n; })() }));
+check(!pl.brk && (pl.phase === "aim" || pl.phase === "cpu") && pl.spread >= 5, "the break spreads the rack and the next turn starts " + JSON.stringify(pl));
+// a straight pot keeps your turn and gives you the group
+await page.evaluate(() => { const L = 78, d = Math.SQRT1_2; window.Boredism.pool.setup([[11, L - 8, 8], [0, L - 8 - d * 12, 8 + d * 12], [3, 20, 30], [8, 30, 25]], "p"); });
+await sleep(100);
+await page.evaluate(() => window.Boredism.pool.shoot(Math.atan2(-Math.SQRT1_2, Math.SQRT1_2), 0.35));
+await page.waitForFunction(() => window.Boredism.pool.phase === "aim" || window.Boredism.pool.phase === "cpu", { timeout: 10000 }).catch(() => {});
+pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, g: window.Boredism.pool.rules.groups.p, msg: document.querySelector("#poolPanel .pool-msg").textContent, icon: !!document.querySelector("#poolPanel .tet-stat-value .pool-g-stripe"), stats: [...document.querySelectorAll("#poolPanel .tet-stat-value")].map((e) => e.textContent).join() }));
+check(pl.phase === "aim" && pl.g === "stripe" && pl.msg === "You have stripes." && pl.icon && pl.stats.startsWith("0,1,"), "potting the 11 gives you stripes and another shot; the stat row shows the groups " + JSON.stringify(pl));
+// a foul: the computer gets ball in hand, places the cue ball and shoots
+await page.evaluate(() => window.Boredism.pool.setup([[0, 20, 20], [3, 60, 30], [12, 40, 10], [8, 50, 20]], "p", "stripe"));
+await page.evaluate(() => window.Boredism.pool.shoot(Math.atan2(10, 40), 0.3));
+await page.waitForFunction(() => window.Boredism.pool.phase === "cpu", { timeout: 10000 }).catch(() => {});
+pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, inHand: window.Boredism.pool.rules.inHand, msg: document.querySelector("#poolPanel .pool-msg").textContent }));
+check(pl.phase === "cpu" && pl.inHand && pl.msg === "Foul: you hit the wrong ball first. Computer's ball in hand.", "hitting a solid first is a foul, ball in hand for the computer " + JSON.stringify(pl));
+await page.waitForFunction(() => window.Boredism.pool.phase === "roll", { timeout: 10000 }).catch(() => {});
+pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, inHand: window.Boredism.pool.rules.inHand }));
+check(pl.phase === "roll" && !pl.inHand, "the computer places the cue ball and shoots " + JSON.stringify(pl));
+await page.waitForFunction(() => window.Boredism.pool.phase === "aim" || window.Boredism.pool.phase === "over", { timeout: 20000 }).catch(() => {});
+// ball in hand for you: drag the cue ball
+await page.evaluate(() => { const c = window.Boredism.pool; c.setup([[0, 20, 20], [9, 60, 30], [4, 40, 10], [8, 50, 20]], "p", "stripe"); c.rules.inHand = true; });
+let cb = await page.evaluate(() => window.Boredism.pool.toScreen(20, 20)), to = await page.evaluate(() => window.Boredism.pool.toScreen(40, 30));
+await page.mouse.move(cb.x, cb.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up();
+pl = await page.evaluate(() => ({ x: Math.round(window.Boredism.pool.table.x[0]), y: Math.round(window.Boredism.pool.table.y[0]), phase: window.Boredism.pool.phase }));
+check(pl.x === 40 && pl.y === 30 && pl.phase === "aim", "with ball in hand you drag the cue ball anywhere " + JSON.stringify(pl));
+// tapping the table aims at that point
+to = await page.evaluate(() => window.Boredism.pool.toScreen(60, 30)); await page.mouse.click(to.x, to.y);
+pl = await page.evaluate(() => Math.abs(window.Boredism.pool.aim) < 0.03);
+check(pl, "tapping on the table aims the cue there");
+// the 8 after your group wins: New best and Play again
+await page.evaluate(() => { const L = 78, d = Math.SQRT1_2; window.Boredism.pool.setup([[8, L - 8, 8], [0, L - 8 - d * 12, 8 + d * 12], [3, 20, 30]], "p", "stripe"); });
+await page.evaluate(() => window.Boredism.pool.shoot(Math.atan2(-Math.SQRT1_2, Math.SQRT1_2), 0.35));
+await page.waitForFunction(() => window.Boredism.pool.phase === "over", { timeout: 10000 }).catch(() => {});
+pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, msg: document.querySelector("#poolPanel .pool-msg").textContent, btn: document.querySelector("#poolPanel .mine-tools .ghost-btn").textContent, again: document.querySelector("#poolPanel .mine-tools .ghost-btn").classList.contains("is-again"), label: [...document.querySelectorAll("#poolPanel .tet-stat-label")].pop().textContent, best: JSON.parse(localStorage.getItem("boredism:best:pool") || "{}").normal }));
+check(pl.phase === "over" && pl.msg === "You potted the 8. You win." && pl.btn === "Play again" && pl.again && pl.label === "New best" && pl.best === 1, "potting the 8 after your group wins: New best, Play again, no box " + JSON.stringify(pl));
+await page.screenshot({ path: SHOTS + "94-pool.png" });
+await page.click('#poolPanel .link-size[data-mode="hard"]'); await sleep(200);
+pl = await page.evaluate(() => ({ mode: window.Boredism.pool.mode, brk: window.Boredism.pool.rules.isBreak, best: [...document.querySelectorAll("#poolPanel .tet-stat-value")].pop().textContent }));
+check(pl.mode === "hard" && pl.brk && pl.best === "\u2013", "Hard starts a new game with its own best " + JSON.stringify(pl));
+await page.click("#arcadeBack"); await sleep(1300);
+f = await hubState();
+check(f.rows[9] === "Pool|Best streak 1", "the Pool row shows the best streak " + JSON.stringify(f.rows[9]));
 // phones, light and dark
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await sleep(400);
 for (const look of ["paper", "slate"]) {
   await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
   await sleep(300);
-  for (const [shelf, id, sel] of [["gameism", "snake", ".snk-pad"], ["gameism", "chess", ".chs-board"], ["wordism", "ladder", ".gs-keys"], ["wordism", "hangman", ".gs-keys"]]) {
+  for (const [shelf, id, sel] of [["gameism", "snake", ".snk-pad"], ["gameism", "chess", ".chs-board"], ["gameism", "pool", ".pool-field"], ["wordism", "ladder", ".gs-keys"], ["wordism", "hangman", ".gs-keys"]]) {
     if ((await page.evaluate(() => window.Boredism.place)) !== shelf) {
       await page.goto("file://" + FILE); await sleep(900);
       await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);

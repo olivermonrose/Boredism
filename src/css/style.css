@@ -1529,3 +1529,23 @@ body::after {
   .chs-sq.sel { box-shadow: inset 0 0 0 3px var(--fg); }
 }
 @media (prefers-reduced-motion: reduce) { .chs-pc { transition: none; } }
+/* Pool (Gameism.) */
+.pool { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.pool-field { display: flex; align-items: flex-start; gap: 10px; }
+.pool-canvas { display: block; touch-action: none; }
+.pool-side { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px; }
+.pool-spin { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1.6px solid var(--fg); background: var(--cp-w); cursor: pointer; touch-action: none; box-sizing: border-box; }
+.pool-spin-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--cp-b); transition: left .12s ease, top .12s ease; }
+.pool-power { position: relative; width: 26px; border: 1.6px solid var(--fg); border-radius: 6px; cursor: ns-resize; touch-action: none; overflow: hidden; box-sizing: border-box; opacity: .4; transition: opacity .2s ease; }
+.pool-yours .pool-power { opacity: 1; }
+.pool-power-fill { position: absolute; left: 0; right: 0; top: 0; height: 0; background: var(--fg); }
+.pool-g { display: inline-block; width: .52em; height: .52em; border-radius: 50%; margin-right: .18em; vertical-align: .08em; border: 2px solid var(--fg); box-sizing: border-box; }
+.pool-g-solid { background: var(--fg); }
+.pool-g-stripe { background: linear-gradient(var(--bg) 0 28%, var(--fg) 28% 72%, var(--bg) 72%); }
+.pool-msg { text-align: center; min-height: 22px; }
+@media (max-width: 760px) {
+  .pool { gap: 8px; }
+  .pool-field { gap: 6px; }
+  .pool-spin { width: 38px; height: 38px; }
+  .pool-power { width: 24px; }
+}
