@@ -1355,7 +1355,7 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 7 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Pegs|,Echo|,Bricks|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Pegs, Echo and Bricks " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 8 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Pegs|,Echo|,Bricks|,Snake|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Pegs, Echo, Bricks and Snake " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
@@ -1598,7 +1598,7 @@ const wdMid = await page.evaluate(() => ({ anims: document.getElementById("hubTr
 await sleep(1500);
 hs = await hubState();
 const wd = await page.evaluate(() => { const t = document.getElementById("hubTri").getBoundingClientRect(), g = document.getElementById("hubWordGrid").getBoundingClientRect(), sq = getComputedStyle(document.getElementById("hubSquare")).display; return { tri: Math.round(t.width), grid: Math.round(g.width), sq, words: getComputedStyle(document.getElementById("hubWords")).display }; });
-check(wdMid.anims > 0 && wdMid.art === "words" && hs.place === "wordism" && hs.h1 === "Wordism." && hs.rows.join() === "Guess|,Hunt|" && wd.sq === "none" && wd.words !== "none" && wd.tri < wd.grid / 6, "Wordism. lists Guess and Hunt; the mark's triangle shrinks into a letter on the board of squares " + JSON.stringify({ wdMid, wd, rows: hs.rows }));
+check(wdMid.anims > 0 && wdMid.art === "words" && hs.place === "wordism" && hs.h1 === "Wordism." && hs.rows.join() === "Guess|,Hunt|,Ladder|,Hangman|" && wd.sq === "none" && wd.words !== "none" && wd.tri < wd.grid / 6, "Wordism. lists Guess, Hunt, Ladder and Hangman; the mark's triangle shrinks into a letter on the board of squares " + JSON.stringify({ wdMid, wd, rows: hs.rows }));
 // Guess
 await page.click('#hubList .card[data-to="guessism"]');
 await page.waitForFunction(() => window.Boredism.guessism && window.Boredism.guessism.game, { timeout: 5000 });
@@ -2137,6 +2137,99 @@ for (const look of ["paper", "slate"]) {
     f = await page.evaluate((id, sel) => { const r = document.querySelector(`#${id}Panel ${sel}`).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; }, id, sel);
     check(f.sx <= 0 && f.left >= 0 && f.right <= 390 && f.bottom <= 844, `on a phone (${look === "paper" ? "light" : "dark"}) ${id}${id === "picture" ? " at 15\u00d715" : ""} fits the screen ` + JSON.stringify(f));
     if (id === "picture" && look === "slate") await page.screenshot({ path: SHOTS + "84-picture-phone.png" });
+    await page.click("#arcadeBack"); await sleep(1300);
+  }
+}
+await page.evaluate(() => document.querySelector("#lookSwitch [data-look=paper]").click());
+await page.setViewport({ width: 1366, height: 900 });
+await page.evaluate(() => localStorage.clear());
+}
+
+// ---------------------------------------------------------------- Ladder, Hangman, Snake
+console.log("Wordism.: Ladder and Hangman; Gameism.: Snake");
+{
+await page.setViewport({ width: 1280, height: 800 });
+await page.goto("file://" + FILE); await sleep(900);
+await page.evaluate(() => localStorage.clear());
+await page.click('#hubList .card[data-to="wordism"]'); await sleep(2600);
+let hs = await hubState();
+check(hs.rows.join() === "Guess|,Hunt|,Ladder|,Hangman|", "Wordism. lists Guess, Hunt, Ladder and Hangman " + JSON.stringify(hs.rows));
+// Ladder: wrong steps are refused, the shortest way wins in par
+await page.click('#hubList .card[data-to="ladder"]'); await sleep(1500);
+await page.evaluate(() => window.Boredism.ladder.newLadder({ start: "cold", target: "warm", par: 4 }));
+await page.keyboard.type("wxrm"); await page.keyboard.press("Enter"); await sleep(100);
+let ld = await page.evaluate(() => ({ steps: window.Boredism.ladder.game.steps.length, msg: document.querySelector("#ladderPanel .gs-msg").textContent }));
+check(ld.steps === 0 && ld.msg === "Change one letter", "a step that changes more than one letter is refused " + JSON.stringify(ld));
+for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
+for (const w of ["cord", "card", "ward", "warm"]) { await page.keyboard.type(w); await page.keyboard.press("Enter"); await sleep(120); }
+ld = await page.evaluate(() => ({ status: window.Boredism.ladder.game.status, rows: document.querySelectorAll("#ladderPanel .ld-row").length, reached: !!document.querySelector("#ladderPanel .ld-reached"), btn: document.querySelector("#ladderPanel .mine-tools .ghost-btn").textContent, again: document.querySelector("#ladderPanel .mine-tools .ghost-btn").classList.contains("is-again"), stats: [...document.querySelectorAll("#ladderPanel .tet-stat-value")].map((e) => e.textContent).join(), label: [...document.querySelectorAll("#ladderPanel .tet-stat-label")].pop().textContent, right: document.querySelectorAll("#ladderPanel .ld-step .gs-tile.right").length, box: !!document.querySelector("#ladderPanel .mine-note:not([hidden])") }));
+check(ld.status === "won" && ld.rows === 5 && ld.reached && ld.btn === "Next ladder" && ld.again && ld.stats === "4,4,1,1" && ld.label === "New best" && ld.right > 0 && !ld.box, "COLD > CORD > CARD > WARD > WARM wins in par, with no box: the stat row says New best and the button Next ladder " + JSON.stringify(ld));
+await page.screenshot({ path: SHOTS + "90-ladder.png" });
+await page.click("#ladderPanel .mine-tools .ghost-btn"); await sleep(200);
+ld = await page.evaluate(() => { const g = window.Boredism.ladder.game; return { status: g.status, par: g.par, path: g.path.length }; });
+check(ld.status === "playing" && (ld.par === 4 || ld.par === 5) && ld.path === ld.par + 1, "Next ladder makes a new one of par 4 or 5 " + JSON.stringify(ld));
+await page.click("#ladderPanel .mine-tools .ghost-btn"); await sleep(200);
+ld = await page.evaluate(() => ({ status: window.Boredism.ladder.game.status, shown: document.querySelectorAll("#ladderPanel .ld-shown").length, par: window.Boredism.ladder.game.par, streak: [...document.querySelectorAll("#ladderPanel .tet-stat-value")][2].textContent }));
+check(ld.status === "lost" && ld.shown === ld.par - 1 && ld.streak === "0", "Give up shows the shortest way down and ends the streak " + JSON.stringify(ld));
+await page.click("#arcadeBack"); await sleep(1300);
+// Hangman: letters fill in, misses draw, a win counts
+await page.click('#hubList .card[data-to="hangman"]'); await sleep(1500);
+await page.evaluate(() => window.Boredism.hangman.newWord("planet"));
+for (const c of "pzq") { await page.keyboard.press(c); await sleep(80); }
+let hm = await page.evaluate(() => ({ slots: [...document.querySelectorAll("#hangmanPanel .hm-slot")].map((e) => e.textContent).join(""), parts: document.querySelectorAll("#hangmanPanel .hm-part.on").length, misses: document.querySelector("#hangmanPanel .tet-stat-value").textContent, keyP: document.querySelector('#hangmanPanel .gs-key[data-k="p"]').className, keyZ: document.querySelector('#hangmanPanel .gs-key[data-k="z"]').className }));
+check(hm.slots === "P" && hm.parts === 2 && hm.misses === "2/6" && /right/.test(hm.keyP) && /out/.test(hm.keyZ), "a right letter fills in, a wrong one draws a stroke and both keys are marked " + JSON.stringify(hm));
+await page.click('#hangmanPanel .gs-key[data-k="l"]'); await sleep(80);
+for (const c of "anet") { await page.keyboard.press(c); await sleep(80); }
+hm = await page.evaluate(() => ({ status: window.Boredism.hangman.game.status, again: !document.querySelector("#hangmanPanel .is-again").hidden, label: [...document.querySelectorAll("#hangmanPanel .tet-stat-label")].pop().textContent, stats: [...document.querySelectorAll("#hangmanPanel .tet-stat-value")].map((e) => e.textContent).join() }));
+check(hm.status === "won" && hm.again && hm.label === "New best" && hm.stats === "2/6,1,1", "tapping and typing the rest wins: New best, Play again " + JSON.stringify(hm));
+await page.screenshot({ path: SHOTS + "91-hangman.png" });
+await page.click("#hangmanPanel .is-again"); await sleep(150);
+await page.evaluate(() => window.Boredism.hangman.newWord("rhythm"));
+for (const c of "aeioux") { await page.keyboard.press(c); await sleep(60); }
+hm = await page.evaluate(() => ({ status: window.Boredism.hangman.game.status, missed: [...document.querySelectorAll("#hangmanPanel .hm-slot.hm-missed")].map((e) => e.textContent).join(""), parts: document.querySelectorAll("#hangmanPanel .hm-part.on").length, streak: [...document.querySelectorAll("#hangmanPanel .tet-stat-value")][1].textContent }));
+check(hm.status === "lost" && hm.missed === "RHYTHM" && hm.parts === 6 && hm.streak === "0", "six misses finish the drawing and show the word, nothing over it " + JSON.stringify(hm));
+await page.click("#arcadeBack"); await sleep(1300);
+await page.click("#hubBack"); await sleep(2200);
+// Snake
+await page.click('#hubList .card[data-to="gameism"]'); await sleep(2600);
+hs = await hubState();
+check(hs.rows.map((r) => r.split("|")[0]).join() === "Stack,Mines,Link,Blocks,Pegs,Echo,Bricks,Snake", "Gameism. ends with Snake " + JSON.stringify(hs.rows));
+await page.click('#hubList .card[data-to="snake"]'); await sleep(1500);
+let sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent, best: [...document.querySelectorAll("#snakePanel .tet-stat-value")].pop().textContent }));
+check(sn.status === "ready" && sn.btn === "Play" && sn.best === "\u2013", "Snake waits for the first turn, with no box " + JSON.stringify(sn));
+await page.keyboard.press("ArrowUp"); await sleep(600);
+sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, head: window.Boredism.snake.game.cells[0].join(), btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent }));
+check(sn.status === "playing" && sn.btn === "Pause" && +sn.head.split(",")[1] < 8, "the first arrow starts it moving that way " + JSON.stringify(sn));
+await page.keyboard.press(" "); await sleep(250);
+sn = await page.evaluate(() => ({ paused: window.Boredism.snake.paused, dim: document.querySelector("#snakePanel canvas").classList.contains("snk-dim"), btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent }));
+check(sn.paused && sn.dim && sn.btn === "Resume", "Space pauses and dims the board " + JSON.stringify(sn));
+await page.evaluate(() => { const c = window.Boredism.snake; c.act(); const g = c.game; g.food = [g.cells[0][0], g.cells[0][1] - 1]; });
+await sleep(900);
+sn = await page.evaluate(() => ({ score: window.Boredism.snake.game.score, len: window.Boredism.snake.game.cells.length }));
+check(sn.score === 1 && sn.len === 4, "eating a ring scores and grows " + JSON.stringify(sn));
+await sleep(3000);
+sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent, label: [...document.querySelectorAll("#snakePanel .tet-stat-label")].pop().textContent, best: localStorage.getItem("boredism:best:snake") }));
+check(sn.status === "over" && sn.btn === "Play again" && sn.label === "New best" && sn.best && JSON.parse(sn.best).score === 1, "hitting the wall ends it: New best, Play again " + JSON.stringify(sn));
+await page.screenshot({ path: SHOTS + "92-snake.png" });
+await page.click("#snakePanel .mine-tools .ghost-btn"); await sleep(200);
+sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, len: window.Boredism.snake.game.cells.length }));
+check(sn.status === "playing" && sn.len === 3, "Play again starts a new snake " + JSON.stringify(sn));
+await page.click("#arcadeBack"); await sleep(1300);
+// phones, light and dark
+await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+await sleep(400);
+for (const look of ["paper", "slate"]) {
+  await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
+  await sleep(300);
+  for (const [shelf, id, sel] of [["gameism", "snake", ".snk-pad"], ["wordism", "ladder", ".gs-keys"], ["wordism", "hangman", ".gs-keys"]]) {
+    if ((await page.evaluate(() => window.Boredism.place)) !== shelf) {
+      await page.goto("file://" + FILE); await sleep(900);
+      await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
+      await page.click(`#hubList .card[data-to="${shelf}"]`); await sleep(2600);
+    }
+    await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1500);
+    f = await page.evaluate((id, sel) => { const r = document.querySelector(`#${id}Panel ${sel}`).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; }, id, sel);
+    check(f.sx <= 0 && f.left >= 0 && f.right <= 390 && f.bottom <= 844, `on a phone (${look === "paper" ? "light" : "dark"}) ${id} fits the screen ` + JSON.stringify(f));
     await page.click("#arcadeBack"); await sleep(1300);
   }
 }

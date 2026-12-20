@@ -1463,6 +1463,36 @@ body::after {
   .rc-groups.rc-clued .rc-board { columns: 1; }
   .rc-groups .rc-cell { font-size: 13px; padding: 1px 4px; }
 }
+/* Ladder (Wordism.) */
+.ld-board { display: flex; flex-direction: column; gap: 6px; grid-template-rows: none; }
+.ld-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ld-start .gs-tile, .ld-end .gs-tile { border-color: var(--fg); border-width: 2.4px; }
+.ld-end:not(.ld-reached) .gs-tile { color: var(--fg); }
+.ld-reached .gs-tile { background: var(--fg); color: var(--bg); }
+.ld-step .gs-tile { border-color: var(--fg); }
+.ld-empty .gs-tile { border-color: var(--faint); opacity: .55; }
+.ld-shown .gs-tile { border-color: var(--rule); font-weight: 400; }
+.ld-shown .gs-tile.right { background: none; color: var(--fg); border-color: var(--fg); }
+/* Hangman (Wordism.) */
+.hm-field { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.hm-art { width: auto; height: 170px; aspect-ratio: 160 / 150; overflow: visible; }
+.hm-art path { fill: none; stroke: var(--fg); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.hm-frame path { stroke: var(--faint); }
+.hm-part { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .4s cubic-bezier(.25,.1,.25,1); }
+.hm-part.on { stroke-dashoffset: 0; }
+.hm-word { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
+.hm-slot { border-width: 0 0 2.4px; border-color: var(--fg); }
+.hm-slot.hm-missed { color: var(--faint); font-weight: 400; }
+.gs-key:disabled { cursor: default; }
+.gs-key.right:disabled { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hm-part { transition: none; } }
+/* Snake (Gameism.) */
+.snk { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.snk-canvas { display: block; transition: opacity .2s ease; touch-action: none; }
+.snk-canvas.snk-dim { opacity: .12; }
+.snk-pad { grid-template-areas: ". up ." "left down right"; margin-top: 0; }
+.snk-pad-up { grid-area: up; } .snk-pad-left { grid-area: left; } .snk-pad-down { grid-area: down; } .snk-pad-right { grid-area: right; }
+@media (max-width: 760px) { .snk { gap: 10px; } }
 </style>
 </head>
 <body>
@@ -1735,6 +1765,9 @@ body::after {
       <div id="pegsPanel" class="arcade-panel" hidden></div>
       <div id="guessismPanel" class="arcade-panel" hidden></div>
       <div id="huntismPanel" class="arcade-panel" hidden></div>
+      <div id="ladderPanel" class="arcade-panel" hidden></div>
+      <div id="hangmanPanel" class="arcade-panel" hidden></div>
+      <div id="snakePanel" class="arcade-panel" hidden></div>
       <div id="presidentsPanel" class="arcade-panel" hidden></div>
       <div id="elementsPanel" class="arcade-panel" hidden></div>
       <div id="biblePanel" class="arcade-panel" hidden></div>
@@ -8960,6 +8993,928 @@ body::after {
 </script>
   <script>
 /*
+ * Ladder (Wordism.): turn the top word into the bottom word one letter at a
+ * time. Every step must be a real 4-letter word. Par is the fewest steps
+ * through everyday words; any dictionary word counts as a step, so beating
+ * par is possible. Letters already where the bottom word has them are solid.
+ * Records: "ladder:stats" { played, par, streak, best, bestDate } and
+ * "best:ladder" { streak, date } (ladders in a row finished in par).
+ */
+(function (root) {
+  "use strict";
+  var LEN = 4;
+  var KEY_ROWS = ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"];
+
+  // ---------------------------------------------------------------- rules
+  function fourOf(list) { return list.filter(function (w) { return w.length === LEN; }); }
+  function Words(words) {
+    var common = fourOf(words.common), all = new Set(common.concat(fourOf(words.extra)));
+    var cset = new Set(common), every = new Set(words.common);
+    // everyday words only for the ends: no plurals or -ed forms
+    this.ends = common.filter(function (w) {
+      if (/s$/.test(w) && !/ss$/.test(w) && (every.has(w.slice(0, -1)) || every.has(w.slice(0, -2)))) return false;
+      if (/ed$/.test(w) && (every.has(w.slice(0, -2)) || every.has(w.slice(0, -1)))) return false;
+      return true;
+    });
+    this.common = common;
+    this.cset = cset;
+    this.all = all;
+    // pattern buckets ("_old") for neighbours through everyday words
+    var b = this.buckets = new Map();
+    common.forEach(function (w) {
+      for (var i = 0; i < LEN; i++) {
+        var k = w.slice(0, i) + "_" + w.slice(i + 1);
+        if (!b.has(k)) b.set(k, []);
+        b.get(k).push(w);
+      }
+    });
+  }
+  Words.prototype.near = function (w) {
+    var out = [];
+    for (var i = 0; i < LEN; i++) {
+      var list = this.buckets.get(w.slice(0, i) + "_" + w.slice(i + 1)) || [];
+      for (var j = 0; j < list.length; j++) if (list[j] !== w) out.push(list[j]);
+    }
+    return out;
+  };
+  // shortest path from a to b through everyday words, or null
+  Words.prototype.path = function (a, b) {
+    var prev = new Map([[a, null]]), q = [a];
+    for (var h = 0; h < q.length; h++) {
+      var w = q[h];
+      if (w === b) break;
+      var n = this.near(w);
+      for (var i = 0; i < n.length; i++) if (!prev.has(n[i])) { prev.set(n[i], w); q.push(n[i]); }
+    }
+    if (!prev.has(b)) return null;
+    var out = [];
+    for (var x = b; x !== null; x = prev.get(x)) out.unshift(x);
+    return out;
+  };
+  // a random ladder whose par is 4 or 5 steps
+  Words.prototype.make = function (rnd) {
+    rnd = rnd || Math.random;
+    var ends = this.ends, endSet = new Set(ends);
+    for (var tries = 0; tries < 400; tries++) {
+      var a = ends[Math.floor(rnd() * ends.length)];
+      // breadth-first from a, keeping words 4 and 5 steps away
+      var dist = new Map([[a, 0]]), q = [a], far = [];
+      for (var h = 0; h < q.length; h++) {
+        var w = q[h], d = dist.get(w);
+        if (d >= 4 && endSet.has(w)) far.push(w);
+        if (d >= 5) continue;
+        var n = this.near(w);
+        for (var i = 0; i < n.length; i++) if (!dist.has(n[i])) { dist.set(n[i], d + 1); q.push(n[i]); }
+      }
+      if (!far.length) continue;
+      var b = far[Math.floor(rnd() * far.length)];
+      return { start: a, target: b, par: dist.get(b), path: this.path(a, b) };
+    }
+    return { start: "cold", target: "warm", par: 4, path: this.path("cold", "warm") };
+  };
+  Words.prototype.isWord = function (w) { return this.all.has(w); };
+  function diff(a, b) {
+    var n = 0;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) n++;
+    return n;
+  }
+
+  function Game(words, puzzle) {
+    this.words = words;
+    this.start = puzzle.start;
+    this.target = puzzle.target;
+    this.par = puzzle.par;
+    this.path = puzzle.path || words.path(puzzle.start, puzzle.target);
+    this.steps = []; // words played after the start (the last is the target once won)
+    this.status = "playing";
+  }
+  Game.prototype.last = function () { return this.steps.length ? this.steps[this.steps.length - 1] : this.start; };
+  // "short", "same" (not one letter), "used", "unknown", or "ok"/"won"
+  Game.prototype.play = function (w) {
+    if (this.status !== "playing") return "over";
+    if (w.length !== LEN) return "short";
+    if (diff(w, this.last()) !== 1) return "same";
+    if (w === this.start || this.steps.indexOf(w) >= 0) return "used";
+    if (!this.words.isWord(w) && w !== this.target) return "unknown";
+    this.steps.push(w);
+    if (w === this.target) { this.status = "won"; return "won"; }
+    return "ok";
+  };
+  Game.prototype.undo = function () { if (this.status === "playing" && this.steps.length) this.steps.pop(); };
+  Game.prototype.giveUp = function () { if (this.status === "playing") this.status = "lost"; };
+
+  // ---------------------------------------------------------------- screen
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var active = false, words = null, game = null, typed = "";
+    var stats = load("ladder:stats", null) || { played: 0, par: 0, streak: 0, best: 0, bestDate: 0 };
+
+    var wrap = el("div", "gs ld");
+    var bar = el("div", "mine-bar gs-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var stepsEl = stat("Steps"), parEl = stat("Par"), streakEl = stat("Streak"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var actBtn = el("button", "ghost-btn", "Give up"); // "Next ladder" once it's over
+    actBtn.type = "button";
+    tools.appendChild(actBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+
+    var board = el("div", "gs-board ld-board");
+    board.setAttribute("aria-label", "Ladder");
+    var field = el("div", "gs-field ld-field");
+    field.appendChild(board);
+    wrap.appendChild(field);
+    var msg = el("p", "gs-msg");
+    msg.setAttribute("aria-live", "polite");
+    wrap.appendChild(msg);
+
+    var kb = el("div", "gs-keys");
+    kb.setAttribute("aria-label", "Keyboard");
+    KEY_ROWS.forEach(function (line) {
+      var kr = el("div", "gs-key-row");
+      line.split("").forEach(function (ch) {
+        var b = el("button", "gs-key");
+        b.type = "button";
+        if (ch === "+") { b.textContent = "Enter"; b.classList.add("wide"); b.setAttribute("data-k", "Enter"); }
+        else if (ch === "-") {
+          b.classList.add("wide");
+          b.setAttribute("data-k", "Backspace");
+          b.setAttribute("aria-label", "Delete");
+          b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></svg>';
+        } else { b.textContent = ch.toUpperCase(); b.setAttribute("data-k", ch); }
+        kr.appendChild(b);
+      });
+      kb.appendChild(kr);
+    });
+    wrap.appendChild(kb);
+    container.appendChild(wrap);
+
+    function rowCount() {
+      // start, the words so far, the row you're typing, empty rungs up to par, then the bottom word
+      if (!game) return 0;
+      var middle = game.status === "won" ? game.steps.length - 1 : game.status === "lost" ? game.path.length - 2 : Math.max(game.par - 1, game.steps.length + 1);
+      return middle + 2;
+    }
+    function size() {
+      var phone = root.innerWidth < 760;
+      var rows = Math.max(6, rowCount());
+      var w = Math.min(container.clientWidth || 400, 360);
+      var h = root.innerHeight - (phone ? 440 : 490);
+      var t = Math.floor(Math.max(28, Math.min(58, (w - 24) / LEN, (h - 6 * rows) / rows)));
+      board.style.setProperty("--gs-tile", t + "px");
+    }
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    function showStats() {
+      stepsEl.textContent = game ? (game.status === "lost" ? "\u2013" : game.steps.length) : 0;
+      parEl.textContent = game ? game.par : "\u2013";
+      streakEl.textContent = stats.streak;
+      bestStat.textContent = stats.best || "\u2013";
+    }
+
+    function row(word, cls, cursor) {
+      var r = el("div", "gs-row ld-row " + (cls || ""));
+      for (var c = 0; c < LEN; c++) {
+        var ch = word ? word[c] || "" : "";
+        var t = el("div", "gs-tile");
+        t.textContent = ch ? ch.toUpperCase() : "";
+        if (ch) t.classList.add("filled");
+        // a letter already where the bottom word has it is solid
+        if (ch && cls !== "ld-now" && cls !== "ld-end" && game && ch === game.target[c]) t.classList.add("right");
+        if (cls === "ld-now") { t.classList.add("now"); if (c === cursor) t.classList.add("cur"); }
+        if (cls === "ld-shown") t.classList.add("ld-shown-t");
+        r.appendChild(t);
+      }
+      return r;
+    }
+    function paint() {
+      board.textContent = "";
+      if (!game) return;
+      board.appendChild(row(game.start, "ld-start"));
+      if (game.status === "lost") {
+        // the way through, in plain letters: nothing covers the ladder
+        game.path.slice(1, -1).forEach(function (w) { board.appendChild(row(w, "ld-shown")); });
+      } else {
+        var mids = game.status === "won" ? game.steps.slice(0, -1) : game.steps;
+        mids.forEach(function (w) { board.appendChild(row(w, "ld-step")); });
+        if (game.status === "playing") {
+          board.appendChild(row(typed, "ld-now", typed.length < LEN ? typed.length : LEN - 1));
+          for (var i = game.steps.length + 1; i < game.par - 1; i++) board.appendChild(row("", "ld-empty"));
+        }
+      }
+      board.appendChild(row(game.target, "ld-end" + (game.status === "won" ? " ld-reached" : "")));
+      size();
+      showStats();
+    }
+    function say(text) {
+      msg.textContent = text;
+      clearTimeout(say.t);
+      say.t = setTimeout(function () { if (msg.textContent === text) msg.textContent = ""; }, 1800);
+    }
+    function shake() {
+      var r = board.querySelector(".ld-now");
+      if (r && r.animate) r.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(0)" }], { duration: 280, easing: "ease-in-out" });
+    }
+
+    function persist() {
+      if (game) save("ladder:game", { start: game.start, target: game.target, par: game.par, steps: game.steps, status: game.status });
+    }
+    function begin(saved) {
+      var p = saved && words.isWord(saved.start) && words.isWord(saved.target) ? saved : words.make();
+      game = new Game(words, p);
+      if (saved && p === saved) (saved.steps || []).forEach(function (w) { game.play(w); });
+      typed = "";
+      msg.textContent = "";
+      actBtn.textContent = "Give up";
+      actBtn.classList.remove("is-again");
+      bestLabel.textContent = "Best";
+      paint();
+      persist();
+    }
+    function finish() {
+      stats.played++;
+      var newBest = false;
+      if (game.status === "won" && game.steps.length <= game.par) {
+        stats.par++;
+        stats.streak++;
+        if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); newBest = true; }
+      } else stats.streak = 0;
+      save("ladder:stats", stats);
+      if (stats.best) save("best:ladder", { streak: stats.best, date: stats.bestDate });
+      bestLabel.textContent = newBest ? "New best" : "Best";
+      actBtn.textContent = "Next ladder";
+      actBtn.classList.add("is-again");
+      persist();
+      paint();
+      if (game.status === "won") {
+        var d = game.steps.length - game.par;
+        msg.textContent = d < 0 ? "Under par!" : d === 0 ? "In par." : d + " over par.";
+      }
+    }
+    function enter() {
+      if (!game || game.status !== "playing") return;
+      var res = game.play(typed);
+      if (res === "short") { say("Not enough letters"); shake(); return; }
+      if (res === "same") { say("Change one letter"); shake(); return; }
+      if (res === "used") { say("Already on the ladder"); shake(); return; }
+      if (res === "unknown") { say("Not in the dictionary"); shake(); return; }
+      typed = "";
+      persist();
+      if (res === "won") return finish();
+      paint();
+    }
+    function press(k) {
+      if (!game) return;
+      if (game.status !== "playing") { if (k === "Enter") begin(); return; }
+      if (k === "Enter") enter();
+      else if (k === "Backspace") {
+        // an empty row steps back up the ladder
+        if (typed) typed = typed.slice(0, -1);
+        else { game.undo(); persist(); }
+        paint();
+      } else if (/^[a-z]$/.test(k) && typed.length < LEN) {
+        typed += k;
+        paint();
+      }
+    }
+    function onKey(e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      var k = e.key;
+      if (k === "Enter" && e.target && e.target.tagName === "BUTTON" && !e.target.classList.contains("gs-key") && e.target.offsetParent) return;
+      if (k === "Enter" || k === "Backspace") { e.preventDefault(); press(k); }
+      else if (/^[a-zA-Z]$/.test(k)) { e.preventDefault(); press(k.toLowerCase()); }
+    }
+    document.addEventListener("keydown", onKey);
+    kb.addEventListener("click", function (e) {
+      var b = e.target.closest(".gs-key");
+      if (!b) return;
+      press(b.getAttribute("data-k"));
+      if (e.detail > 0) b.blur();
+    });
+    actBtn.addEventListener("click", function () {
+      if (game && game.status === "playing") { game.giveUp(); finish(); }
+      else begin();
+    });
+
+    function ready() {
+      if (words) return Promise.resolve(words);
+      return (opts.words || Promise.reject(new Error("no words"))).then(function (w) { words = new Words(w); return words; });
+    }
+    return {
+      show: function () {
+        active = true;
+        showStats();
+        ready().then(function () {
+          if (game) { paint(); return; }
+          var g = load("ladder:game", null);
+          begin(g && g.status === "playing" ? g : null);
+        });
+      },
+      hide: function () { active = false; },
+      readColors: function () {},
+      get frame() { return board; },
+      press: press,
+      type: function (w) { w.split("").forEach(press); },
+      get game() { return game; },
+      get stats() { return stats; },
+      get words() { return words; },
+      newLadder: function (p) { begin(p); },
+    };
+  }
+
+  var api = { Words: Words, Game: Game, mount: mount, diff: diff };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Ladder = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/*
+ * Hangman (Wordism.): guess the hidden word a letter at a time. Six wrong
+ * letters and the drawing is finished and the round is lost. Words are
+ * everyday words of 6 to 9 letters (no plurals or -ed forms), a new one
+ * every round. Records: "hangman:stats" { played, won, streak, best,
+ * bestDate } and "best:hangman" { streak, date }.
+ */
+(function (root) {
+  "use strict";
+  var MISSES = 6;
+  var KEY_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+
+  // ---------------------------------------------------------------- rules
+  function pool(words) {
+    var every = new Set(words.common);
+    return words.common.filter(function (w) {
+      if (w.length < 6 || w.length > 9) return false;
+      if (/s$/.test(w) && !/ss$/.test(w) && (every.has(w.slice(0, -1)) || every.has(w.slice(0, -2)))) return false;
+      if (/ed$/.test(w) && (every.has(w.slice(0, -2)) || every.has(w.slice(0, -1)))) return false;
+      if (/ing$/.test(w) && (every.has(w.slice(0, -3)) || every.has(w.slice(0, -3) + "e"))) return false;
+      return true;
+    });
+  }
+  function Game(word) {
+    this.word = word;
+    this.tried = []; // letters in the order guessed
+    this.status = "playing";
+  }
+  Game.prototype.misses = function () {
+    var w = this.word;
+    return this.tried.filter(function (c) { return w.indexOf(c) < 0; }).length;
+  };
+  Game.prototype.shown = function () {
+    var t = this.tried;
+    return this.word.split("").map(function (c) { return t.indexOf(c) >= 0 ? c : ""; });
+  };
+  // "used", "hit", "miss", "won", "lost"
+  Game.prototype.guess = function (c) {
+    if (this.status !== "playing") return "over";
+    if (this.tried.indexOf(c) >= 0) return "used";
+    this.tried.push(c);
+    if (this.word.indexOf(c) < 0) {
+      if (this.misses() >= MISSES) { this.status = "lost"; return "lost"; }
+      return "miss";
+    }
+    if (this.shown().indexOf("") < 0) { this.status = "won"; return "won"; }
+    return "hit";
+  };
+
+  // ---------------------------------------------------------------- screen
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  var SVG = "http://www.w3.org/2000/svg";
+  function line(d) {
+    var p = document.createElementNS(SVG, "path");
+    p.setAttribute("d", d);
+    return p;
+  }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var active = false, words = null, game = null;
+    var stats = load("hangman:stats", null) || { played: 0, won: 0, streak: 0, best: 0, bestDate: 0 };
+
+    var wrap = el("div", "gs hm");
+    var bar = el("div", "mine-bar gs-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var missEl = stat("Misses"), streakEl = stat("Streak"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var againBtn = el("button", "ghost-btn is-again", "Play again");
+    againBtn.type = "button";
+    againBtn.hidden = true;
+    tools.appendChild(againBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+
+    // the drawing: a frame that's always there, and six strokes that draw in
+    var art = document.createElementNS(SVG, "svg");
+    art.setAttribute("viewBox", "0 0 160 150");
+    art.setAttribute("class", "hm-art");
+    art.setAttribute("aria-hidden", "true");
+    var frame = document.createElementNS(SVG, "g");
+    frame.setAttribute("class", "hm-frame");
+    ["M20 142H100", "M44 142V10", "M44 10H112", "M112 10V30", "M44 36L70 10"].forEach(function (d) { frame.appendChild(line(d)); });
+    art.appendChild(frame);
+    var parts = [
+      "M112 30a13 13 0 1 1 0 26a13 13 0 1 1 0-26", // head
+      "M112 56V98", "M112 66L92 84", "M112 66L132 84", "M112 98L96 124", "M112 98L128 124",
+    ].map(function (d) {
+      var p = line(d);
+      p.setAttribute("class", "hm-part");
+      p.setAttribute("pathLength", "1");
+      art.appendChild(p);
+      return p;
+    });
+    var field = el("div", "gs-field hm-field");
+    field.appendChild(art);
+    var slots = el("div", "hm-word");
+    slots.setAttribute("aria-live", "polite");
+    field.appendChild(slots);
+    wrap.appendChild(field);
+
+    var kb = el("div", "gs-keys");
+    kb.setAttribute("aria-label", "Keyboard");
+    var keyEls = {};
+    KEY_ROWS.forEach(function (lineKeys) {
+      var kr = el("div", "gs-key-row");
+      lineKeys.split("").forEach(function (ch) {
+        var b = el("button", "gs-key", ch.toUpperCase());
+        b.type = "button";
+        b.setAttribute("data-k", ch);
+        keyEls[ch] = b;
+        kr.appendChild(b);
+      });
+      kb.appendChild(kr);
+    });
+    wrap.appendChild(kb);
+    container.appendChild(wrap);
+
+    function showStats() {
+      missEl.textContent = (game ? game.misses() : 0) + "/" + MISSES;
+      streakEl.textContent = stats.streak;
+      bestStat.textContent = stats.best || "\u2013";
+    }
+    function size() {
+      var phone = root.innerWidth < 760;
+      var n = game ? game.word.length : 8;
+      var w = Math.min(container.clientWidth || 400, 520);
+      var t = Math.floor(Math.max(28, Math.min(54, (w - 8 * (n - 1)) / n)));
+      slots.style.setProperty("--gs-tile", t + "px");
+      art.style.height = (phone ? Math.max(110, Math.min(170, root.innerHeight - 560)) : 170) + "px";
+    }
+    root.addEventListener("resize", function () { if (active) size(); });
+
+    function paint(drawn) {
+      if (!game) return;
+      var shown = game.shown(), over = game.status !== "playing";
+      slots.textContent = "";
+      game.word.split("").forEach(function (c, i) {
+        var t = el("div", "gs-tile hm-slot");
+        if (shown[i]) { t.textContent = c.toUpperCase(); t.classList.add("filled"); }
+        else if (over) { t.textContent = c.toUpperCase(); t.classList.add("hm-missed"); } // the letters you didn't get, plain
+        slots.appendChild(t);
+      });
+      slots.setAttribute("aria-label", shown.map(function (c) { return c ? c.toUpperCase() : "blank"; }).join(" "));
+      var m = game.misses();
+      parts.forEach(function (p, i) {
+        var on = i < m;
+        if (on && drawn === i) {
+          p.classList.remove("on");
+          void p.getBoundingClientRect();
+        }
+        p.classList.toggle("on", on);
+      });
+      for (var ch in keyEls) {
+        var k = keyEls[ch], used = game.tried.indexOf(ch) >= 0;
+        k.className = "gs-key" + (used ? (game.word.indexOf(ch) >= 0 ? " right" : " out") : "");
+        k.disabled = over || used;
+      }
+      showStats();
+    }
+    function persist() { if (game) save("hangman:game", { word: game.word, tried: game.tried, status: game.status }); }
+    function begin(saved) {
+      game = new Game(saved ? saved.word : words[Math.floor(Math.random() * words.length)]);
+      if (saved) saved.tried.forEach(function (c) { game.guess(c); });
+      againBtn.hidden = true;
+      bestLabel.textContent = "Best";
+      size();
+      paint();
+      persist();
+    }
+    function finish() {
+      stats.played++;
+      var newBest = false;
+      if (game.status === "won") {
+        stats.won++;
+        stats.streak++;
+        if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); newBest = true; }
+      } else stats.streak = 0;
+      save("hangman:stats", stats);
+      if (stats.best) save("best:hangman", { streak: stats.best, date: stats.bestDate });
+      bestLabel.textContent = newBest ? "New best" : "Best";
+      againBtn.hidden = false;
+      againBtn.focus({ preventScroll: true });
+      persist();
+      showStats();
+    }
+    function press(c) {
+      if (!game) return;
+      if (game.status !== "playing") { if (c === "Enter") begin(); return; }
+      if (!/^[a-z]$/.test(c)) return;
+      var before = game.misses(), res = game.guess(c);
+      if (res === "used" || res === "over") return;
+      paint(game.misses() > before ? before : undefined);
+      persist();
+      if (res === "won" || res === "lost") { paint(); finish(); }
+    }
+    function onKey(e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === "Enter" && e.target && e.target.tagName === "BUTTON" && e.target.offsetParent) return;
+      if (e.key === "Enter") { e.preventDefault(); press("Enter"); }
+      else if (/^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); press(e.key.toLowerCase()); }
+    }
+    document.addEventListener("keydown", onKey);
+    kb.addEventListener("click", function (e) {
+      var b = e.target.closest(".gs-key");
+      if (!b) return;
+      press(b.getAttribute("data-k"));
+      if (e.detail > 0) b.blur();
+    });
+    againBtn.addEventListener("click", function () { begin(); });
+
+    function ready() {
+      if (words) return Promise.resolve(words);
+      return (opts.words || Promise.reject(new Error("no words"))).then(function (w) { words = pool(w); return words; });
+    }
+    return {
+      show: function () {
+        active = true;
+        showStats();
+        ready().then(function () {
+          if (game) { size(); paint(); return; }
+          var g = load("hangman:game", null);
+          begin(g && g.status === "playing" && g.word ? g : null);
+        });
+      },
+      hide: function () { active = false; },
+      readColors: function () {},
+      get frame() { return field; },
+      press: press,
+      get game() { return game; },
+      get stats() { return stats; },
+      newWord: function (w) { begin({ word: w, tried: [] }); },
+    };
+  }
+
+  var api = { Game: Game, pool: pool, mount: mount, MISSES: MISSES };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Hangman = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/*
+ * Snake (Gameism.): steer a growing line around an 18 by 18 board, eat the
+ * rings, and don't hit a wall or yourself. It speeds up as it grows. The
+ * line glides between squares (drawn between ticks), never jumping.
+ * Arrows/WASD, a swipe on the board or the arrow pad; the first turn starts.
+ * Record: "best:snake" { score, date }.
+ */
+(function (root) {
+  "use strict";
+  var N = 18, START_MS = 150, MIN_MS = 72, STEP_MS = 3;
+  var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+  // ---------------------------------------------------------------- rules
+  function Game(rnd) {
+    this.rnd = rnd || Math.random;
+    var y = Math.floor(N / 2);
+    this.cells = [[6, y], [5, y], [4, y]]; // head first
+    this.dir = "right";
+    this.queue = []; // turns waiting for the next ticks (two quick turns both count)
+    this.score = 0;
+    this.status = "ready";
+    this.lastTail = null;
+    this.grew = false;
+    this.place();
+  }
+  Game.prototype.place = function () {
+    var free = [];
+    var taken = new Set(this.cells.map(function (c) { return c[0] + "," + c[1]; }));
+    for (var x = 0; x < N; x++) for (var y = 0; y < N; y++) if (!taken.has(x + "," + y)) free.push([x, y]);
+    this.food = free.length ? free[Math.floor(this.rnd() * free.length)] : null;
+  };
+  Game.prototype.turn = function (d) {
+    var last = this.queue.length ? this.queue[this.queue.length - 1] : this.dir;
+    var a = DIRS[d], b = DIRS[last];
+    if (!a || (a[0] === -b[0] && a[1] === -b[1]) || d === last) return false;
+    if (this.queue.length < 2) this.queue.push(d);
+    return true;
+  };
+  Game.prototype.speed = function () { return Math.max(MIN_MS, START_MS - this.score * STEP_MS); };
+  // one step: "move", "eat", "dead"
+  Game.prototype.tick = function () {
+    if (this.queue.length) this.dir = this.queue.shift();
+    var d = DIRS[this.dir], h = this.cells[0], nx = h[0] + d[0], ny = h[1] + d[1];
+    var eat = this.food && nx === this.food[0] && ny === this.food[1];
+    // moving into the square the tail is leaving is fine
+    var body = eat ? this.cells : this.cells.slice(0, -1);
+    if (nx < 0 || ny < 0 || nx >= N || ny >= N || body.some(function (c) { return c[0] === nx && c[1] === ny; })) {
+      this.status = "over";
+      return "dead";
+    }
+    this.cells.unshift([nx, ny]);
+    this.grew = eat;
+    this.lastTail = eat ? null : this.cells.pop();
+    if (eat) { this.score++; this.place(); if (!this.food) { this.status = "over"; } return "eat"; }
+    return "move";
+  };
+
+  // ---------------------------------------------------------------- screen
+  var K = root.ArcadeKit;
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function fit(c, w, h) {
+    var dpr = root.devicePixelRatio || 1;
+    c.style.width = w + "px"; c.style.height = h + "px";
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    var g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return g;
+  }
+
+  function mount(container, opts) {
+    opts = opts || {};
+    function load(k, f) { return opts.load ? opts.load(k, f) : f; }
+    function save(k, v) { if (opts.save) opts.save(k, v); }
+    var BEST = "best:snake";
+    var active = false, game = new Game(), cell = 24, g = null, colors = {}, raf = 0, last = 0, acc = 0, paused = false, flash = 0;
+
+    var wrap = el("div", "snk");
+    var bar = el("div", "mine-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var scoreEl = stat("Score"), lenEl = stat("Length"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var actBtn = el("button", "ghost-btn is-again", "Play"); // Play / Pause / Resume / Play again
+    actBtn.type = "button";
+    tools.appendChild(actBtn);
+    bar.appendChild(tools);
+    wrap.appendChild(bar);
+    var canvas = el("canvas", "snk-canvas");
+    canvas.setAttribute("aria-label", "Snake board");
+    canvas.setAttribute("role", "img");
+    wrap.appendChild(canvas);
+    var ICONS = { up: '<path d="M6 15l6-6 6 6"/>', left: '<path d="M15 6 9 12l6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>' };
+    var pad = el("div", "tet-pad snk-pad");
+    [["up", "Up"], ["left", "Left"], ["down", "Down"], ["right", "Right"]].forEach(function (b) {
+      var btn = el("button", "tet-pad-btn snk-pad-" + b[0]);
+      btn.type = "button";
+      btn.setAttribute("data-dir", b[0]);
+      btn.setAttribute("aria-label", b[1]);
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[b[0]] + "</svg>";
+      pad.appendChild(btn);
+    });
+    wrap.appendChild(pad);
+    container.appendChild(wrap);
+
+    function readColors() { colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint") }; }
+    function size() {
+      var phone = root.innerWidth < 760;
+      var w = Math.min(container.clientWidth || 500, 560);
+      var h = root.innerHeight - (phone ? 400 : 420);
+      cell = Math.max(14, Math.floor(Math.min(w / N, Math.max(h, 250) / N)));
+      g = fit(canvas, cell * N, cell * N);
+      draw(0);
+    }
+    root.addEventListener("resize", function () { if (active) size(); });
+    function best() { return load(BEST, null); }
+    function showStats() {
+      scoreEl.textContent = game.score;
+      lenEl.textContent = game.cells.length;
+      var b = best();
+      bestStat.textContent = b ? b.score : "\u2013";
+    }
+    function setAct() {
+      var s = paused ? "paused" : game.status;
+      actBtn.textContent = { ready: "Play", playing: "Pause", paused: "Resume", over: "Play again" }[s];
+      actBtn.classList.toggle("is-again", s === "ready" || s === "over");
+      canvas.classList.toggle("snk-dim", s === "paused");
+    }
+
+    function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+    function draw(t) {
+      if (!g) return;
+      if (!colors.ink) readColors();
+      var W = cell * N;
+      g.clearRect(0, 0, W, W);
+      // the board: a fine grid of dots at the corners, framed
+      g.fillStyle = colors.rule;
+      for (var x = 1; x < N; x++) for (var y = 1; y < N; y++) g.fillRect(x * cell - 1, y * cell - 1, 2, 2);
+      g.strokeStyle = colors.ink;
+      g.lineWidth = 2;
+      g.strokeRect(1, 1, W - 2, W - 2);
+      // food: an ink ring
+      if (game.food) {
+        g.lineWidth = Math.max(2, cell * 0.14);
+        g.beginPath();
+        g.arc((game.food[0] + 0.5) * cell, (game.food[1] + 0.5) * cell, cell * 0.3, 0, Math.PI * 2);
+        g.stroke();
+      }
+      // the snake: one thick line through the squares, gliding between ticks
+      var c = game.cells, moving = game.status === "playing" && !paused, p = moving ? t : 1;
+      var pts = [];
+      pts.push(c.length > 1 ? lerp(c[1], c[0], p) : c[0]);
+      for (var i = 1; i < c.length; i++) pts.push(c[i]);
+      if (game.lastTail && moving) pts.push(lerp(game.lastTail, c[c.length - 1], p));
+      g.strokeStyle = colors.ink;
+      g.lineWidth = cell * 0.72;
+      g.lineCap = "square";
+      g.lineJoin = "miter";
+      g.beginPath();
+      pts.forEach(function (q, k) {
+        var X = (q[0] + 0.5) * cell, Y = (q[1] + 0.5) * cell;
+        if (k) g.lineTo(X, Y); else g.moveTo(X, Y);
+      });
+      if (pts.length === 1) g.lineTo((pts[0][0] + 0.5) * cell + 0.01, (pts[0][1] + 0.5) * cell);
+      g.stroke();
+      // an eye on the head, facing the way it's going
+      var hd = pts[0], d = DIRS[game.dir];
+      g.fillStyle = colors.paper;
+      g.beginPath();
+      g.arc((hd[0] + 0.5 + d[0] * 0.12) * cell, (hd[1] + 0.5 + d[1] * 0.12) * cell, cell * 0.1, 0, Math.PI * 2);
+      g.fill();
+      // a crash fades out over the board
+      if (flash > 0) {
+        g.globalAlpha = flash * 0.5;
+        g.fillStyle = colors.ink;
+        g.fillRect(0, 0, W, W);
+        g.globalAlpha = 1;
+      }
+    }
+
+    function loop(now) {
+      raf = 0;
+      if (!active) return;
+      var dt = Math.min(100, now - (last || now));
+      last = now;
+      if (game.status === "playing" && !paused) {
+        acc += dt;
+        var ms = game.speed();
+        while (acc >= ms && game.status === "playing") {
+          acc -= ms;
+          var r = game.tick();
+          if (r === "eat") K && K.tone(660 + game.score * 6, 0.05, "triangle", 0.15);
+          if (r === "dead") { over(); break; }
+          showStats();
+        }
+        draw(game.status === "playing" ? Math.min(1, acc / game.speed()) : 1);
+      } else {
+        if (flash > 0) flash = Math.max(0, flash - dt / 500);
+        draw(1);
+      }
+      if (game.status === "playing" || flash > 0) raf = requestAnimationFrame(loop);
+    }
+    function kick() { if (!raf && active) { last = 0; raf = requestAnimationFrame(loop); } }
+    function start() {
+      if (game.status === "over") { game = new Game(); bestLabel.textContent = "Best"; }
+      game.status = "playing";
+      paused = false;
+      acc = 0;
+      setAct();
+      showStats();
+      kick();
+    }
+    function over() {
+      flash = 1;
+      K && K.tone(150, 0.25, "triangle", 0.2);
+      var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
+      if (isBest) { save(BEST, { score: game.score, date: Date.now() }); if (opts.onRecord) opts.onRecord(); }
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      setAct();
+      showStats();
+      kick();
+    }
+    function steer(d) {
+      if (game.status === "over") return;
+      if (paused) { paused = false; setAct(); kick(); }
+      if (game.status === "ready") {
+        // the first arrow starts it (it can't turn back on itself)
+        game.turn(d);
+        start();
+        return;
+      }
+      game.turn(d);
+    }
+    function onKey(e) {
+      if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      var k = e.key, d = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right", W: "up", S: "down", A: "left", D: "right" }[k];
+      if (d) { e.preventDefault(); steer(d); var b = pad.querySelector(".snk-pad-" + d); if (b) { b.classList.add("on"); setTimeout(function () { b.classList.remove("on"); }, 120); } }
+      else if (k === " " || k === "p" || k === "P") {
+        if (e.target && e.target.tagName === "BUTTON" && k === " ") return;
+        e.preventDefault();
+        act();
+      }
+    }
+    function act() {
+      if (game.status === "playing") {
+        paused = !paused;
+        setAct();
+        if (!paused) { acc = 0; kick(); } else draw(1);
+      } else start();
+    }
+    document.addEventListener("keydown", onKey);
+    actBtn.addEventListener("click", function () { act(); actBtn.blur(); });
+    pad.addEventListener("pointerdown", function (e) {
+      var b = e.target.closest(".tet-pad-btn");
+      if (!b) return;
+      e.preventDefault();
+      steer(b.getAttribute("data-dir"));
+    });
+    // swipe on the board
+    var sx = 0, sy = 0, swiping = false;
+    canvas.addEventListener("pointerdown", function (e) { sx = e.clientX; sy = e.clientY; swiping = true; if (paused) act(); });
+    canvas.addEventListener("pointermove", function (e) {
+      if (!swiping) return;
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+      steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+      sx = e.clientX; sy = e.clientY;
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { canvas.addEventListener(t, function () { swiping = false; }); });
+    canvas.style.touchAction = "none";
+
+    return {
+      show: function () { active = true; readColors(); size(); showStats(); setAct(); kick(); },
+      hide: function () {
+        active = false;
+        if (game.status === "playing" && !paused) { paused = true; setAct(); }
+      },
+      readColors: function () { readColors(); draw(1); },
+      frame: canvas,
+      steer: steer,
+      act: act,
+      tick: function () { var r = game.tick(); if (r === "dead") over(); showStats(); draw(1); return r; },
+      get game() { return game; },
+      set game(v) { game = v; showStats(); setAct(); draw(1); },
+      get paused() { return paused; },
+      best: best,
+    };
+  }
+
+  var api = { Game: Game, mount: mount, N: N };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Snake = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+  <script>
+/*
  * Recallism.: the lists you name from memory (js/recall.js).
  *
  * Each set: id, name, minutes (the default time), and items in order.
@@ -10524,7 +11479,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "ladderPanel", "hangmanPanel", "snakePanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -10724,8 +11679,8 @@ body::after {
   var SHELVES = {
     home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism", "wordism", "logicism", "recallism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
-    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "pegs", "echo", "bricks"], art: "cabinet" },
-    wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "pegs", "echo", "bricks", "snake"], art: "cabinet" },
+    wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism", "ladder", "hangman"], art: "words" },
     // Recallism.: name every one in a list from memory (js/recall.js)
     recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements", "bible", "fbs", "mascots", "pro"], art: "list" },
     // Logicism.: puzzles worked out by logic (js/picture.js, js/flip.js, js/merge.js)
@@ -10769,6 +11724,12 @@ body::after {
       open: function (from, kbd) { showArcade("guessism", { from: from, kbd: kbd }); } },
     huntism: { name: "Hunt", parent: "wordism", meta: function () { var b = load("best:huntism", null); return b ? "Best " + b.score : ""; },
       open: function (from, kbd) { showArcade("huntism", { from: from, kbd: kbd }); } },
+    ladder: { name: "Ladder", parent: "wordism", meta: function () { var b = load("best:ladder", null); return b && b.streak ? "Best streak " + b.streak : ""; },
+      open: function (from, kbd) { showArcade("ladder", { from: from, kbd: kbd }); } },
+    hangman: { name: "Hangman", parent: "wordism", meta: function () { var b = load("best:hangman", null); return b && b.streak ? "Best streak " + b.streak : ""; },
+      open: function (from, kbd) { showArcade("hangman", { from: from, kbd: kbd }); } },
+    snake: { name: "Snake", parent: "gameism", meta: function () { var b = load("best:snake", null); return b ? "Best " + b.score : ""; },
+      open: function (from, kbd) { showArcade("snake", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -10936,6 +11897,9 @@ body::after {
     blockism: { module: "Blockism", panel: "blockismPanel", desc: "", ctl: null },
     guessism: { module: "Guessism", panel: "guessismPanel", desc: "", ctl: null },
     huntism: { module: "Huntism", panel: "huntismPanel", desc: "", ctl: null },
+    ladder: { module: "Ladder", panel: "ladderPanel", desc: "", ctl: null },
+    hangman: { module: "Hangman", panel: "hangmanPanel", desc: "", ctl: null },
+    snake: { module: "Snake", panel: "snakePanel", desc: "", ctl: null },
     sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "", ctl: null },
     echo: { module: "Echo", panel: "echoPanel", desc: "", ctl: null },
     bricks: { module: "Bricks", panel: "bricksPanel", desc: "", ctl: null },
@@ -11044,6 +12008,22 @@ body::after {
       "pro": [
           "Name all 124 NFL, NBA, NHL and MLB teams before the time runs out. No need to press Enter.",
           "The nickname is enough. A nickname two teams share (Giants, Cardinals, Panthers, Jets, Kings, Rangers) fills in both."
+      ],
+      "ladder": [
+          "Turn the top word into the bottom word, one letter at a time. Every step has to be a real word.",
+          "Type a word and press Enter. Letters already where the bottom word has them turn solid.",
+          "Par is the fewest steps. Backspace on an empty row takes back your last step.",
+          "Your streak counts ladders finished in par."
+      ],
+      "hangman": [
+          "Guess the hidden word one letter at a time, with the keyboard or by tapping.",
+          "Six wrong letters finish the drawing and end the round.",
+          "Your streak counts words in a row."
+      ],
+      "snake": [
+          "Steer with the arrow keys, WASD, a swipe on the board or the arrows below it. The first turn starts the game.",
+          "Eat the rings to grow. Hitting a wall or yourself ends the game, and it gets faster as you grow.",
+          "Space or P pauses."
       ],
       "huntism": [
           "Find words of 3 letters or more in three minutes.",
@@ -12398,7 +13378,7 @@ body::after {
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; }, get bible() { return ARCADE.bible.ctl; }, get fbs() { return ARCADE.fbs.ctl; }, get mascots() { return ARCADE.mascots.ctl; }, get pro() { return ARCADE.pro.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get ladder() { return ARCADE.ladder.ctl; }, get hangman() { return ARCADE.hangman.ctl; }, get snake() { return ARCADE.snake.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; }, get bible() { return ARCADE.bible.ctl; }, get fbs() { return ARCADE.fbs.ctl; }, get mascots() { return ARCADE.mascots.ctl; }, get pro() { return ARCADE.pro.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

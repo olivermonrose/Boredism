@@ -141,7 +141,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "ladderPanel", "hangmanPanel", "snakePanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -341,8 +341,8 @@
   var SHELVES = {
     home: { name: "Boredism", title: "Pick Something To Play.", items: ["geographism", "gameism", "wordism", "logicism", "recallism"], art: "mark" },
     geographism: { name: "Geographism.", title: "Geographism.", parent: "home", items: ["globeism", "americanism"], art: "map" },
-    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "pegs", "echo", "bricks"], art: "cabinet" },
-    wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
+    gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "pegs", "echo", "bricks", "snake"], art: "cabinet" },
+    wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism", "ladder", "hangman"], art: "words" },
     // Recallism.: name every one in a list from memory (js/recall.js)
     recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements", "bible", "fbs", "mascots", "pro"], art: "list" },
     // Logicism.: puzzles worked out by logic (js/picture.js, js/flip.js, js/merge.js)
@@ -386,6 +386,12 @@
       open: function (from, kbd) { showArcade("guessism", { from: from, kbd: kbd }); } },
     huntism: { name: "Hunt", parent: "wordism", meta: function () { var b = load("best:huntism", null); return b ? "Best " + b.score : ""; },
       open: function (from, kbd) { showArcade("huntism", { from: from, kbd: kbd }); } },
+    ladder: { name: "Ladder", parent: "wordism", meta: function () { var b = load("best:ladder", null); return b && b.streak ? "Best streak " + b.streak : ""; },
+      open: function (from, kbd) { showArcade("ladder", { from: from, kbd: kbd }); } },
+    hangman: { name: "Hangman", parent: "wordism", meta: function () { var b = load("best:hangman", null); return b && b.streak ? "Best streak " + b.streak : ""; },
+      open: function (from, kbd) { showArcade("hangman", { from: from, kbd: kbd }); } },
+    snake: { name: "Snake", parent: "gameism", meta: function () { var b = load("best:snake", null); return b ? "Best " + b.score : ""; },
+      open: function (from, kbd) { showArcade("snake", { from: from, kbd: kbd }); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -553,6 +559,9 @@
     blockism: { module: "Blockism", panel: "blockismPanel", desc: "", ctl: null },
     guessism: { module: "Guessism", panel: "guessismPanel", desc: "", ctl: null },
     huntism: { module: "Huntism", panel: "huntismPanel", desc: "", ctl: null },
+    ladder: { module: "Ladder", panel: "ladderPanel", desc: "", ctl: null },
+    hangman: { module: "Hangman", panel: "hangmanPanel", desc: "", ctl: null },
+    snake: { module: "Snake", panel: "snakePanel", desc: "", ctl: null },
     sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "", ctl: null },
     echo: { module: "Echo", panel: "echoPanel", desc: "", ctl: null },
     bricks: { module: "Bricks", panel: "bricksPanel", desc: "", ctl: null },
@@ -661,6 +670,22 @@
       "pro": [
           "Name all 124 NFL, NBA, NHL and MLB teams before the time runs out. No need to press Enter.",
           "The nickname is enough. A nickname two teams share (Giants, Cardinals, Panthers, Jets, Kings, Rangers) fills in both."
+      ],
+      "ladder": [
+          "Turn the top word into the bottom word, one letter at a time. Every step has to be a real word.",
+          "Type a word and press Enter. Letters already where the bottom word has them turn solid.",
+          "Par is the fewest steps. Backspace on an empty row takes back your last step.",
+          "Your streak counts ladders finished in par."
+      ],
+      "hangman": [
+          "Guess the hidden word one letter at a time, with the keyboard or by tapping.",
+          "Six wrong letters finish the drawing and end the round.",
+          "Your streak counts words in a row."
+      ],
+      "snake": [
+          "Steer with the arrow keys, WASD, a swipe on the board or the arrows below it. The first turn starts the game.",
+          "Eat the rings to grow. Hitting a wall or yourself ends the game, and it gets faster as you grow.",
+          "Space or P pauses."
       ],
       "huntism": [
           "Find words of 3 letters or more in three minutes.",
@@ -2015,7 +2040,7 @@
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; }, get bible() { return ARCADE.bible.ctl; }, get fbs() { return ARCADE.fbs.ctl; }, get mascots() { return ARCADE.mascots.ctl; }, get pro() { return ARCADE.pro.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get ladder() { return ARCADE.ladder.ctl; }, get hangman() { return ARCADE.hangman.ctl; }, get snake() { return ARCADE.snake.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; }, get bible() { return ARCADE.bible.ctl; }, get fbs() { return ARCADE.fbs.ctl; }, get mascots() { return ARCADE.mascots.ctl; }, get pro() { return ARCADE.pro.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

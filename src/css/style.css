@@ -1454,3 +1454,33 @@ body::after {
   .rc-groups.rc-clued .rc-board { columns: 1; }
   .rc-groups .rc-cell { font-size: 13px; padding: 1px 4px; }
 }
+/* Ladder (Wordism.) */
+.ld-board { display: flex; flex-direction: column; gap: 6px; grid-template-rows: none; }
+.ld-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ld-start .gs-tile, .ld-end .gs-tile { border-color: var(--fg); border-width: 2.4px; }
+.ld-end:not(.ld-reached) .gs-tile { color: var(--fg); }
+.ld-reached .gs-tile { background: var(--fg); color: var(--bg); }
+.ld-step .gs-tile { border-color: var(--fg); }
+.ld-empty .gs-tile { border-color: var(--faint); opacity: .55; }
+.ld-shown .gs-tile { border-color: var(--rule); font-weight: 400; }
+.ld-shown .gs-tile.right { background: none; color: var(--fg); border-color: var(--fg); }
+/* Hangman (Wordism.) */
+.hm-field { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.hm-art { width: auto; height: 170px; aspect-ratio: 160 / 150; overflow: visible; }
+.hm-art path { fill: none; stroke: var(--fg); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.hm-frame path { stroke: var(--faint); }
+.hm-part { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .4s cubic-bezier(.25,.1,.25,1); }
+.hm-part.on { stroke-dashoffset: 0; }
+.hm-word { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
+.hm-slot { border-width: 0 0 2.4px; border-color: var(--fg); }
+.hm-slot.hm-missed { color: var(--faint); font-weight: 400; }
+.gs-key:disabled { cursor: default; }
+.gs-key.right:disabled { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hm-part { transition: none; } }
+/* Snake (Gameism.) */
+.snk { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.snk-canvas { display: block; transition: opacity .2s ease; touch-action: none; }
+.snk-canvas.snk-dim { opacity: .12; }
+.snk-pad { grid-template-areas: ". up ." "left down right"; margin-top: 0; }
+.snk-pad-up { grid-area: up; } .snk-pad-left { grid-area: left; } .snk-pad-down { grid-area: down; } .snk-pad-right { grid-area: right; }
+@media (max-width: 760px) { .snk { gap: 10px; } }

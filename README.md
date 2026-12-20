@@ -67,6 +67,8 @@ Every game is black and white with the same e-paper look, and every screen follo
 
 **Pegs.** Random levels built from arcs, rings, waves, spirals, chevrons and staggered blocks, often mirrored. Clear all the solid pegs (about a quarter of them) with 10 balls to advance; the rest are plain (rings), and one plain peg a shot is a bonus peg (ring with a dot). Hit pegs light and clear when the ball leaves; a stuck ball clears what it rests on. Plain 10, target 100, bonus 500, times x2/x3/x5/x10 at 10/15/19/22 targets cleared. A moving cup catches a free ball (touching its outside walls counts), as do 25k/75k/125k points in one shot. The last solid peg opens five buckets (10k/50k/100k/50k/10k) and each ball left is worth 10k. Aim with the mouse, a finger or arrow keys (Shift for fine aim), with a dotted guide to the first peg; click, tap, Shoot or Space shoots. Best score kept.
 
+**Snake.** An 18 by 18 board; eat the rings to grow, and don't hit a wall or yourself. It speeds up from 150 ms a step to 72 ms as it grows. The snake is one thick line that glides between squares. Arrows or WASD, a swipe on the board, or the arrow pad under it; the first turn starts, Space or P pauses. Best score kept ("best:snake").
+
 Echo, Bricks and Pegs share `src/js/arcade-kit.js`: tones made with Web Audio (no sound files), switched on and off by the speaker in the header.
 
 **Wordism.** Its art: the mark's triangle shrinks to the size and place of the A in the last word, then becomes that letter, on on a board of letter squares, which draws itself in; guesses fill in row by row in e-paper steps.
@@ -74,6 +76,10 @@ Echo, Bricks and Pegs share `src/js/arcade-kit.js`: tones made with Web Audio (n
 **Guess.** Six tries at a five-letter word; letters are marked right (solid ink), in the word elsewhere (thick ink ring) or out (washed out, faint), with a key under the keyboard. Tap any square of your row to type there and leave gaps while you think. Repeated letters are marked only as often as they're in the word. Answers are 2,000-odd common words (no plurals or past tenses); about 6,400 words are accepted as guesses. No word of the day: Next word gives another straight away. Streak, best streak and solve rate are kept; a word left half-way is saved.
 
 **Hunt.** A random 4 by 4 grid (letters weighted like English, Q comes as Qu) that hides at least 40 common words. Drag through touching letters (corners count) or type a word and press Enter. 3-4 letters 1 point, 5: 2, 6: 3, 7: 5, 8+: 11. Rarer words count but aren't listed as missed. After 3 minutes you see the common words you missed; tap one to see it on the grid. Best score kept.
+
+**Ladder.** Turn the top 4-letter word into the bottom one, one letter at a time, every step a real word. Ladders are random (both ends everyday words, no plurals), with a par of 4 or 5: the fewest steps through everyday words. Any dictionary word counts as a step, so beating par is possible. Letters already where the bottom word has them turn solid. Backspace on an empty row takes back a step; Give up shows a shortest way down. Streak = ladders in a row finished in par ("best:ladder").
+
+**Hangman.** Guess an everyday word of 6 to 9 letters (no plurals or -ed/-ing forms) one letter at a time; six misses draw the figure and end the round. Keys turn solid (in the word) or wash out (not in it). At the end the letters you didn't get show plain in their places. Streak of words in a row kept ("best:hangman").
 
 ## Recallism.
 
