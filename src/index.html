@@ -22,9 +22,13 @@
         </svg>
       <span class="wordmark">Boredism</span>
     </button>
-    <div class="look-switch" id="lookSwitch" role="group" aria-label="Light or dark">
-      <button type="button" data-look="paper" aria-pressed="true">Light</button>
-      <button type="button" data-look="slate" aria-pressed="false">Dark</button>
+    <div class="head-tools">
+      <!-- one sound switch for every game, beside Light/Dark -->
+      <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true" aria-label="Sound" title="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="snd-body" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="snd-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="snd-off" d="M16 9.5l5 5m0-5-5 5"/></svg></button>
+      <div class="look-switch" id="lookSwitch" role="group" aria-label="Light or dark">
+        <button type="button" data-look="paper" aria-pressed="true">Light</button>
+        <button type="button" data-look="slate" aria-pressed="false">Dark</button>
+      </div>
     </div>
   </header>
 
@@ -160,7 +164,12 @@
     <section id="game" class="screen" hidden>
       <div class="game-head">
         <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globe</button>
-        <h1 id="gameTitle">Classic</h1>
+        <div class="arcade-title-row">
+          <h1 id="gameTitle">Classic</h1>
+          <!-- the rules behind "?", the same as every game (no instructions on screen: Oliver) -->
+          <button id="gameHelp" class="help-btn" type="button" aria-expanded="false" aria-controls="gameRules" aria-label="How to play">?</button>
+          <div id="gameRules" class="arcade-rules" role="region" aria-label="How to play" hidden></div>
+        </div>
         <p id="gameDesc"></p>
       </div>
 
@@ -243,7 +252,6 @@
       <div id="mapToggles" class="map-toggles" hidden>
         <label class="switch"><input type="checkbox" id="toggleLabels" checked><span class="track"></span> Answer labels</label>
         <label class="switch"><input type="checkbox" id="toggleLocations" checked><span class="track"></span> Answer locations</label>
-        <span class="map-help">Drag to spin the globe. Scroll or pinch to zoom.</span>
       </div>
     </section>
 

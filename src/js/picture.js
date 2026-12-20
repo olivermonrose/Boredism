@@ -185,7 +185,7 @@
     markBtn.type = "button";
     markBtn.setAttribute("aria-pressed", "false");
     markBtn.title = "When on, a tap marks a square as empty (X)";
-    var newBtn = el("button", "ghost-btn", "New puzzle");
+    var newBtn = el("button", "ghost-btn", "New game"); // Play again once solved
     newBtn.type = "button";
     tools.appendChild(markBtn);
     tools.appendChild(newBtn);
@@ -300,6 +300,7 @@
       note.hidden = true;
       timeLabel.textContent = "Time";
       bestLabel.textContent = "Best";
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again");
       build();
       size();
       paintAll();
@@ -333,6 +334,7 @@
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
       timeLabel.textContent = "Solved";
       bestLabel.textContent = isBest ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       board.classList.add("pic-won");
       setTimeout(function () { board.classList.remove("pic-won"); }, 600);
     }

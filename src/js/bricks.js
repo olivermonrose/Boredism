@@ -211,7 +211,12 @@
       return v;
     }
     var scoreEl = stat("Score"), levelEl = stat("Level"), livesEl = stat("Balls"), bestStat = stat("Best");
-    bar.appendChild(K.soundButton());
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var actBtn = el("button", "ghost-btn", "Pause"); // Resume while paused, Play again at the end
+    actBtn.type = "button";
+    tools.appendChild(actBtn);
+    bar.appendChild(tools);
     wrap.appendChild(bar);
     var field = el("div", "brk-field");
     var canvas = el("canvas", "brk-canvas");
@@ -238,7 +243,7 @@
     function showBest() {
       var b = best();
       bestEl.textContent = b ? "Best " + b.score.toLocaleString("en-US") + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
-      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "0";
+      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "\u2013";
     }
     function size() {
       var w = Math.min(container.clientWidth || 400, 460);
@@ -285,12 +290,6 @@
       g.beginPath();
       g.arc(game.bx, game.by, R, 0, Math.PI * 2);
       g.fill();
-      if (game.stuck && !game.over && !paused) {
-        g.fillStyle = colors.muted;
-        g.font = "700 13px " + colors.font;
-        g.textAlign = "center";
-        g.fillText(matchMedia("(pointer: coarse)").matches ? "Tap to launch" : "Click or press Space to launch", W / 2, PY - 46);
-      }
       scoreEl.textContent = game.score.toLocaleString("en-US");
       levelEl.textContent = game.level;
       livesEl.textContent = game.lives;
@@ -328,25 +327,33 @@
     function finish() {
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:bricks", { score: game.score, date: Date.now() });
-      noteText.textContent = "Score " + game.score.toLocaleString("en-US") + ", level " + game.level + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
-      noteBtn.textContent = "Play again";
-      note.hidden = false;
+      // no box over the bricks (Oliver): the stat row and the button say it
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      setAct();
       showBest();
-      noteBtn.focus({ preventScroll: true });
+      actBtn.focus({ preventScroll: true });
     }
-    function newGame() { game = new Game(); note.hidden = true; paused = false; fades = []; combo = 0; draw(); run(); canvas.focus({ preventScroll: true }); }
+    function setAct() {
+      actBtn.textContent = game.over ? "Play again" : paused ? "Resume" : "Pause";
+      actBtn.classList.toggle("is-again", game.over);
+      wrap.classList.toggle("brk-paused", paused && !game.over);
+    }
+    function newGame() { game = new Game(); note.hidden = true; paused = false; fades = []; combo = 0; bestLabel.textContent = "Best"; setAct(); draw(); run(); canvas.focus({ preventScroll: true }); }
     function pause(on) {
       if (game.over) return;
       paused = on;
-      if (on) { noteText.textContent = "Paused"; noteBtn.textContent = "Resume"; note.hidden = false; }
-      else { note.hidden = true; run(); }
+      note.hidden = true;
+      if (!on) run();
+      setAct();
       draw();
     }
+    actBtn.addEventListener("click", function () { if (game.over) newGame(); else pause(!paused); });
 
     // ---------- controls ----------
     function toField(e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
     var drag = null;
     canvas.addEventListener("pointerdown", function (e) {
+      if (paused && !game.over) { e.preventDefault(); pause(false); return; } // a tap on the dimmed board resumes
       if (paused || game.over) return;
       e.preventDefault();
       if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);

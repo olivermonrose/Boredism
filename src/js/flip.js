@@ -104,8 +104,9 @@
       return v;
     }
     var movesEl = stat("Moves"), parEl = stat("Par"), timeEl = stat("Time"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "mine-tools");
-    var newBtn = el("button", "ghost-btn", "New board");
+    var newBtn = el("button", "ghost-btn", "New game"); // Play again once cleared
     newBtn.type = "button";
     tools.appendChild(newBtn);
     bar.appendChild(tools);
@@ -162,6 +163,7 @@
       stop();
       timeEl.textContent = "0:00";
       note.hidden = true;
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       paint();
       showBest();
     }
@@ -183,7 +185,9 @@
       if (isBest) save("best:flip", { ms: Math.round(elapsed), date: Date.now() });
       showBest();
       noteText.textContent = "Cleared in " + moves + " move" + (moves === 1 ? "" : "s") + (moves === game.par ? ", par!" : " (par " + game.par + ").") + (isBest ? " New best time!" : "");
-      note.hidden = false;
+      // no box over the board (Oliver): the stat row says it
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
     }
     grid.addEventListener("click", function (e) {
       var c = e.target.closest(".flip-cell");

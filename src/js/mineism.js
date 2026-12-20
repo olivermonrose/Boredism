@@ -170,6 +170,7 @@
     var minesEl = stat("Mines left");
     var timeEl = stat("Time");
     var bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "mine-tools");
     var flagBtn = el("button", "ghost-btn mine-flag", "Flag");
     flagBtn.type = "button";
@@ -323,6 +324,9 @@
       board.reset();
       elapsed = 0;
       note.hidden = true;
+      newBtn.textContent = "New game";
+      newBtn.classList.remove("is-again");
+      bestLabel.textContent = "Best";
       draw();
     }
 
@@ -334,14 +338,16 @@
         if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
         noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
         if (isBest && opts.onRecord) opts.onRecord();
+        bestLabel.textContent = isBest ? "New best" : "Best";
         showBest();
       } else {
         var right = 0;
         for (var i = 0; i < board.mine.length; i++) if (board.mine[i] && board.state[i] === FLAG) right++;
         noteText.textContent = "You hit a mine. " + right + " of " + board.mines + " mines flagged.";
       }
-      againBtn.textContent = board.status === "won" ? "Play again" : "Try again";
-      note.hidden = false;
+      // no box over the board (Oliver): the mines stay in view and the button says Play again
+      newBtn.textContent = "Play again";
+      newBtn.classList.add("is-again");
       draw();
     }
 

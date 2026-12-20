@@ -177,6 +177,7 @@
     var scoreEl = stat("Score");
     var streakEl = stat("Streak");
     var bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var newBtn = el("button", "ghost-btn", "New game");
     newBtn.type = "button";
     var tools = el("div", "mine-tools");
@@ -235,7 +236,7 @@
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
-      bestStat.textContent = b ? num(b.score) : "0";
+      bestStat.textContent = b ? num(b.score) : "\u2013";
       bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
@@ -293,14 +294,17 @@
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
       noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
-      note.hidden = false;
+      // no box over the board (Oliver): the stat row and the button say it
+      bestLabel.textContent = isBest && game.score > 0 ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       showBest();
-      againBtn.focus({ preventScroll: true });
+      newBtn.focus({ preventScroll: true });
     }
 
     function newGame() {
       game.reset();
       note.hidden = true;
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       flash = null;
       bestSaved = false;
       draw();

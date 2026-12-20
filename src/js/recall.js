@@ -87,6 +87,7 @@
       return v;
     }
     var scoreEl = stat("Named"), timeEl = stat("Time"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "mine-tools");
     var giveBtn = el("button", "ghost-btn", "Give up"); // "Play again" once it's over
     giveBtn.type = "button";
@@ -140,7 +141,7 @@
     container.appendChild(wrap);
 
     function best() { return load(BEST, null); }
-    function showBest() { var b = best(); bestStat.textContent = b ? b.n + "/" + set.items.length : "0"; }
+    function showBest() { var b = best(); bestStat.textContent = b ? b.n + "/" + set.items.length : "\u2013"; }
     function stats() {
       scoreEl.textContent = (game ? game.score() : 0) + "/" + set.items.length;
       timeEl.textContent = clock(left);
@@ -179,7 +180,7 @@
       clearBoard();
       cover.hidden = true;
       giveBtn.hidden = false;
-      giveBtn.textContent = "Give up";
+      giveBtn.textContent = "Give up"; giveBtn.classList.remove("is-again");
       input.disabled = false;
       if (!keep) input.value = "";
       input.placeholder = "";
@@ -222,10 +223,12 @@
       input.disabled = true;
       input.value = "";
       giveBtn.textContent = "Play again";
+      giveBtn.classList.add("is-again");
       var n = game.score(), ms = LIMIT - left;
       set.items.forEach(function (it, i) { if (!game.found.has(it.key)) fill(i, true); });
       var b = best(), isBest = n > 0 && (!b || n > b.n || (n === b.n && ms < b.ms));
       if (isBest) save(BEST, { n: n, ms: Math.round(ms), date: Date.now() });
+      bestLabel.textContent = isBest ? "New best" : "Best";
       showBest();
       stats();
       // no box over the board at the end, so every answer stays in view: the
@@ -245,6 +248,8 @@
       left = LIMIT;
       clearBoard();
       giveBtn.hidden = true;
+      giveBtn.classList.remove("is-again");
+      bestLabel.textContent = "Best";
       input.disabled = false;
       input.value = "";
       input.placeholder = "";

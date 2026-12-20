@@ -91,6 +91,25 @@
     var stats = load("guessism:stats", null) || { played: 0, won: 0, streak: 0, best: 0, bestDate: 0 };
 
     var wrap = el("div", "gs");
+    // the same stat row as every game (Oliver): streak, solved, best, and Play again at the end
+    var bar = el("div", "mine-bar gs-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var streakEl = stat("Streak"), solvedEl = stat("Solved"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
+    var barTools = el("div", "mine-tools");
+    var againBtn = el("button", "ghost-btn is-again", "Play again");
+    againBtn.type = "button";
+    againBtn.hidden = true;
+    barTools.appendChild(againBtn);
+    bar.appendChild(barTools);
+    wrap.appendChild(bar);
     var board = el("div", "gs-board");
     board.setAttribute("role", "grid");
     board.setAttribute("aria-label", "Guesses");
@@ -147,24 +166,22 @@
       item.appendChild(document.createTextNode(k[1]));
       key.appendChild(item);
     });
-    wrap.appendChild(key);
-    var statsEl = el("p", "mine-best gs-stats");
-    wrap.appendChild(statsEl);
+    // (the key to the marks lives behind "?" now, like every game's rules)
     container.appendChild(wrap);
 
     function size() {
       var phone = root.innerWidth < 760;
       var w = Math.min(container.clientWidth || 400, 420);
-      var h = root.innerHeight - (phone ? 420 : 470); // room for the heading, keyboard and line below
+      var h = root.innerHeight - (phone ? 440 : 490); // room for the heading, stat row and keyboard
       var t = Math.floor(Math.max(36, Math.min(62, (w - 24) / 5, (h - 30) / 6)));
       board.style.setProperty("--gs-tile", t + "px");
     }
     root.addEventListener("resize", function () { if (active) size(); });
     function showStats() {
       var pct = stats.played ? Math.round(stats.won / stats.played * 100) : 0;
-      statsEl.textContent = stats.played
-        ? "Streak " + stats.streak + ". Best streak " + stats.best + (opts.fmtDate && stats.bestDate && stats.best ? " (" + opts.fmtDate(stats.bestDate) + ")" : "") + ". " + stats.won + " of " + stats.played + " solved (" + pct + "%)."
-        : "";
+      streakEl.textContent = stats.streak;
+      solvedEl.textContent = stats.played ? pct + "%" : "\u2013";
+      bestStat.textContent = stats.best || "\u2013";
     }
 
     function paint(revealRow) {
@@ -194,6 +211,10 @@
       blank(); busy = false;
       note.hidden = true;
       msg.textContent = "";
+      msg.classList.remove("gs-answer");
+      againBtn.hidden = game.status === "playing";
+      if (game.status !== "playing" && game.status !== "won") { msg.textContent = game.answer.toUpperCase(); msg.classList.add("gs-answer"); }
+      bestLabel.textContent = "Best";
       paint();
       keysNow();
       showStats();
@@ -238,10 +259,11 @@
 
     function finish() {
       stats.played++;
+      var newBest = false;
       if (game.status === "won") {
         stats.won++;
         stats.streak++;
-        if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); }
+        if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); newBest = true; }
         var n = game.rows.length;
         noteText.textContent = ["Got it in one!", "Got it in 2.", "Got it in 3.", "Got it in 4.", "Got it in 5.", "Got it in 6. Close one."][n - 1];
       } else {
@@ -252,8 +274,11 @@
       if (stats.best) save("best:guessism", { streak: stats.best, date: stats.bestDate });
       persist();
       showStats();
-      note.hidden = false;
-      nextBtn.focus({ preventScroll: true });
+      // no box over the board (Oliver): a miss shows the word under it, and the button says Play again
+      if (game.status !== "won") { clearTimeout(say.t); msg.textContent = game.answer.toUpperCase(); msg.classList.add("gs-answer"); }
+      bestLabel.textContent = newBest ? "New best" : "Best";
+      againBtn.hidden = false;
+      againBtn.focus({ preventScroll: true });
     }
 
     function press(k) {
@@ -298,6 +323,7 @@
       if (e.detail > 0) b.blur(); // so Enter on a real keyboard sends the guess, not the last key again
     });
     nextBtn.addEventListener("click", function () { begin(); });
+    againBtn.addEventListener("click", function () { begin(); });
     // tap a square in the row you're on to type there
     board.addEventListener("pointerdown", function (e) {
       var t = e.target.closest(".gs-tile");

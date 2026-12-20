@@ -203,10 +203,20 @@
       sizes.appendChild(b);
     });
     bar.appendChild(sizes);
+    // the same stat row as every game: joined pairs and how much is filled
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var joinedEl = stat("Joined"), filledEl = stat("Filled");
     var tools = el("div", "link-tools");
     var clearBtn = el("button", "ghost-btn", "Clear lines");
     clearBtn.type = "button";
-    var newBtn = el("button", "ghost-btn", "New level");
+    var newBtn = el("button", "ghost-btn", "New game"); // Next level once solved
     newBtn.type = "button";
     tools.appendChild(clearBtn);
     tools.appendChild(newBtn);
@@ -297,13 +307,15 @@
       });
       var done = 0, filled = o.filter(function (v) { return v >= 0; }).length;
       for (var k = 0; k < level.pairs.length; k++) if (joined(k)) done++;
-      status.textContent = done + " of " + level.pairs.length + " joined \u00b7 " + Math.round(filled / (n * n) * 100) + "% filled";
+      joinedEl.textContent = done + "/" + level.pairs.length;
+      filledEl.textContent = Math.round(filled / (n * n) * 100) + "%";
     }
 
     function newLevel() {
       level = new Level(n);
       paths = level.pairs.map(function () { return null; });
       drawing = -1; won = false; note.hidden = true;
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again");
       [].forEach.call(sizes.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-size") === n)); });
       size();
     }
@@ -363,8 +375,9 @@
       draw();
       if (level.solved(paths)) {
         won = true;
-        note.hidden = false;
-        nextBtn.focus({ preventScroll: true });
+        // no box over the solved grid (Oliver): the button moves you on
+        newBtn.textContent = "Next level"; newBtn.classList.add("is-again");
+        newBtn.focus({ preventScroll: true });
       }
     }
 

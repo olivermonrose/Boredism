@@ -388,9 +388,10 @@
     var bestBox = el("div", "tet-stat sud-time");
     var bestStat = el("div", "tet-stat-value", "–");
     bestBox.appendChild(bestStat);
-    bestBox.appendChild(el("div", "tet-stat-label", "Best"));
+    var bestLabel = el("div", "tet-stat-label", "Best");
+    bestBox.appendChild(bestLabel);
     bar.appendChild(bestBox);
-    var newBtn = el("button", "ghost-btn", "New puzzle");
+    var newBtn = el("button", "ghost-btn", "New game"); // Play again once solved
     newBtn.type = "button";
     bar.appendChild(newBtn);
     wrap.appendChild(bar);
@@ -558,6 +559,8 @@
     function begin(p) {
       game = { mode: p.mode, puzzle: p.puzzle, solution: p.solution, entries: new Array(81).fill(0), notes: new Array(81).fill(0), won: false };
       elapsed = 0; undo = []; sel = -1; note.hidden = true; making = false;
+      newBtn.textContent = "New game"; newBtn.disabled = false; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
+      field.classList.remove("sud-making");
       persist();
       draw();
       if (active) startClock();
@@ -567,9 +570,9 @@
       making = true;
       game = null;
       elapsed = 0;
-      noteText.textContent = "Making a " + MODE_NAMES[mode] + " puzzle\u2026";
-      againBtn.hidden = true;
-      note.hidden = false;
+      // no box while it works (Oliver): the button says so and the grid waits
+      newBtn.textContent = "Making\u2026"; newBtn.disabled = true; newBtn.classList.remove("is-again");
+      field.classList.add("sud-making");
       markModes();
       showBest();
       draw();
@@ -631,10 +634,11 @@
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
-      againBtn.hidden = false;
-      note.hidden = false;
+      // no box over the solved grid (Oliver)
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       showBest();
-      againBtn.focus({ preventScroll: true });
+      newBtn.focus({ preventScroll: true });
     }
     function setNotes(on) {
       notesOn = on;

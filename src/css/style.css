@@ -1068,7 +1068,8 @@ body::after {
 .link-tools { display: flex; gap: 10px; }
 .link-field { position: relative; outline: 1.6px solid var(--fg); }
 .link-canvas { display: block; -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
-.link-status { margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.link-status { display: none; }
+.link-bar .tet-stat { min-width: 56px; }
 
 /* ---------- Blockism ---------- */
 .blk { display: flex; flex-direction: column; align-items: center; gap: 16px; }
@@ -1398,3 +1399,36 @@ body::after {
 /* Every control in the bold cut, to sit with the bold headings (the regular
    cut looked thin on buttons). Body copy stays regular. */
 .ghost-btn, .link-size, .look-switch button, .kit-sound, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }
+
+/* ---------- one look for every game (Oliver, 2026-12-20) ---------- */
+/* the one button that starts the next game is solid ink */
+.ghost-btn.is-again { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+/* paused boards dim instead of hiding under a box */
+[data-status="paused"] .tet-canvas, .brk-paused canvas { opacity: .12; transition: opacity .2s ease; }
+/* spoken updates stay for screen readers, but no line under the board */
+.echo-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sud-making canvas { opacity: .3; transition: opacity .2s ease; }
+.ghost-btn:disabled { opacity: .5; cursor: default; }
+.gs-msg.gs-answer { font-size: 22px; letter-spacing: .08em; }
+.gs-legend, .gs-stats { display: none; }
+#gameDesc:empty { display: none; }
+/* One corner style (Oliver: consistent design): anything you press has the
+   same 6px rounded corners; boards, squares and tiles are square. */
+.link-size, .gs-key, .sud-num, .tet-pad-btn, .hide-keys, .look-switch button { border-radius: 6px; }
+.look-switch { border-radius: 8px; }
+.flip-cell, .merge-grid, .merge-cell, .rc-table .rc-cell, .blk-slot, .flag-cell { border-radius: 0; }
+.head-tools { display: flex; align-items: center; gap: 8px; }
+.sound-btn { width: 34px; height: 32px; padding: 0; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 8px; background: none; color: var(--fg); cursor: pointer; }
+.sound-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sound-btn .snd-body { fill: currentColor; }
+.sound-btn .snd-off, .sound-btn[aria-pressed="false"] .snd-on { display: none; }
+.sound-btn[aria-pressed="false"] .snd-off { display: inline; }
+.sound-btn[aria-pressed="false"] { color: var(--muted); }
+.sound-btn:hover { border-color: var(--fg); }
+.kit-sound { display: none; }
+/* one stat row for every game on a computer: centred numbers, the same size and spacing */
+@media (min-width: 761px) {
+  #arcade .mine-bar, #arcade .link-bar, #arcade .sud-bar { gap: 12px 28px; align-items: center; justify-content: center; }
+  #arcade .mine-bar .tet-stat, #arcade .link-bar .tet-stat, #arcade .sud-bar .tet-stat { align-items: center; min-width: 64px; }
+  #arcade .mine-bar .tet-stat-value, #arcade .link-bar .tet-stat-value, #arcade .sud-bar .tet-stat-value { font-size: 30px; }
+}

@@ -337,6 +337,7 @@
       return v;
     }
     var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     left.appendChild(stats);
     // what a clear was worth pops up under Lines, not over the well (Oliver)
     var callout = el("div", "tet-callout");
@@ -488,7 +489,7 @@
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
-      bestStat.textContent = b ? num(b.score) : "0";
+      bestStat.textContent = b ? num(b.score) : "\u2013";
       bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
@@ -496,9 +497,12 @@
     function setStatus(s) {
       status = s;
       wrap.setAttribute("data-status", s);
-      over.hidden = s === "playing";
-      pauseBtn.textContent = s === "paused" ? "Resume" : "Pause";
-      pauseBtn.disabled = s === "ready" || s === "over";
+      // no box over the well (Oliver): one button says what to do next, and
+      // the well dims while paused
+      over.hidden = true;
+      pauseBtn.textContent = { ready: "Play", playing: "Pause", paused: "Resume", over: "Play again" }[s];
+      pauseBtn.classList.toggle("is-again", s === "ready" || s === "over");
+      if (s === "playing" || s === "ready") bestLabel.textContent = "Best";
       if (s === "ready") { overTitle.textContent = "Stack"; overText.textContent = ""; playBtn.textContent = "Play"; }
       if (s === "paused") { overTitle.textContent = "Paused"; overText.textContent = ""; playBtn.textContent = "Resume"; }
     }
@@ -529,6 +533,7 @@
       cancelAnimationFrame(raf);
       var b = best(), isBest = eng.score > 0 && (!b || eng.score > b.score);
       if (isBest && opts.save) opts.save(BEST, { score: eng.score, lines: eng.lines, level: eng.level, date: Date.now() });
+      bestLabel.textContent = isBest ? "New best" : "Best";
       overTitle.textContent = "Game over";
       overText.textContent = num(eng.score) + " points, " + eng.lines + (eng.lines === 1 ? " line" : " lines") + ", level " + eng.level + "." +
         (isBest ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
@@ -607,6 +612,8 @@
       if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
       var k = e.key;
       if (status !== "playing") {
+        // from the start, any game key begins (no Play box: Oliver)
+        if (status === "ready" && /^Arrow/.test(k) && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); start(); return; }
         if ((k === "Enter" || k === " ") && (status === "ready" || status === "over") && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); start(); }
         else if ((k === "p" || k === "P" || k === "Escape") && status === "paused") { e.preventDefault(); resume(); }
         return;
@@ -647,7 +654,7 @@
     document.addEventListener("keydown", onKey);
     document.addEventListener("keyup", onKeyUp);
     playBtn.addEventListener("click", function () { if (status === "paused") resume(); else start(); });
-    pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else pause(); });
+    pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else if (status === "playing") pause(); else start(); });
     wellC.tabIndex = 0;
     // touch buttons: tap, and hold to repeat moves and soft drop
     var padTimer = null;
@@ -655,6 +662,7 @@
       var b = e.target.closest(".tet-pad-btn");
       if (!b) return;
       e.preventDefault();
+      if (status === "ready") { start(); return; } // the first tap begins
       var a = b.getAttribute("data-act");
       if (a === "down") {
         // a second tap on down soon after the first drops the piece

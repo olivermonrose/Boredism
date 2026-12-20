@@ -133,7 +133,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var els = {};
   [
-    "menu", "game", "brandHome", "backToMenu", "gameTitle", "gameDesc",
+    "menu", "game", "brandHome", "backToMenu", "gameTitle", "gameDesc", "gameHelp", "gameRules",
     "startPanel", "playBtn", "limitMin", "limitSec", "limitFields", "startBest",
     "answerPanel", "answer", "hideKeys", "endPanel", "endPct", "endDetail",
     "endBest", "replayBtn", "endMenuBtn", "scoreToggle", "score", "pauseBtn",
@@ -306,7 +306,7 @@
       var day = fmtDate(b.date);
       sub.textContent = day ? "Personal best, " + day : "Personal best";
     } else {
-      sub.textContent = "No personal best yet";
+      sub.textContent = ""; // blank until there's a best, like every list (Oliver)
     }
     if (b) el.appendChild(top);
     el.appendChild(sub);
@@ -645,21 +645,27 @@
           "Each square once per word. Longer words score more."
       ]
   };
-  function showRules(open) {
-    els.arcadeRules.hidden = !open;
-    els.arcadeHelp.setAttribute("aria-expanded", String(open));
-    els.arcadeHelp.classList.toggle("on", open);
+  // The "?" and its rules: the same on every game and quiz screen.
+  function rulesToggle(btn, panel) {
+    function show(open) {
+      panel.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.classList.toggle("on", open);
+    }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = panel.hidden;
+      show(open);
+      // closed with a click: give Space and the arrows back to the game
+      if (!open && e.detail) btn.blur();
+    });
+    panel.addEventListener("click", function () { show(false); });
+    document.addEventListener("pointerdown", function (e) { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) show(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { show(false); btn.focus({ preventScroll: true }); e.stopImmediatePropagation(); } }, true);
+    return show;
   }
-  els.arcadeHelp.addEventListener("click", function (e) {
-    e.stopPropagation();
-    var open = els.arcadeRules.hidden;
-    showRules(open);
-    // closed with a click: give Space and the arrows back to the game
-    if (!open && e.detail) els.arcadeHelp.blur();
-  });
-  els.arcadeRules.addEventListener("click", function () { showRules(false); });
-  document.addEventListener("pointerdown", function (e) { if (!els.arcadeRules.hidden && !els.arcadeRules.contains(e.target) && e.target !== els.arcadeHelp) showRules(false); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !els.arcadeRules.hidden) { showRules(false); els.arcadeHelp.focus({ preventScroll: true }); e.stopImmediatePropagation(); } }, true);
+  var showRules = rulesToggle(els.arcadeHelp, els.arcadeRules);
+  var showQuizRules = rulesToggle(els.gameHelp, els.gameRules);
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
@@ -1258,6 +1264,14 @@
     var b = e.target.closest("button[data-look]");
     if (b) setLook(b.getAttribute("data-look"), true);
   });
+  // the one sound switch, in the header beside Light/Dark (was a button in each game)
+  (function () {
+    var btn = document.getElementById("soundBtn"), K = root.ArcadeKit;
+    if (!btn || !K) return;
+    function show() { var on = K.soundOn; btn.setAttribute("aria-pressed", String(on)); btn.title = on ? "Sound on" : "Sound off"; btn.setAttribute("aria-label", on ? "Sound on" : "Sound off"); }
+    show();
+    btn.addEventListener("click", function () { K.setSound(!K.soundOn); show(); if (K.soundOn) K.tone(660, 0.08, "triangle", 0.15); });
+  })();
 
   function openMode(mode) {
     var cfg = MODES[mode];
@@ -1272,7 +1286,17 @@
     els.game.setAttribute("data-mode", mode);
     els.game.setAttribute("data-quiz", quiz.id);
     els.gameTitle.textContent = cfg.title;
-    els.gameDesc.textContent = words(cfg.desc);
+    els.gameDesc.textContent = "";
+    // the mode's rules go behind "?", like every game's
+    els.gameRules.textContent = "";
+    [words(cfg.desc),
+      "No need to press Enter: a right answer counts as soon as it's typed. Capitals, accents and punctuation don't matter.",
+      cfg.board === "map" || cfg.flags ? "Drag to spin the globe. Scroll or pinch to zoom." : "",
+      "+1:00 adds a minute (a run that uses it doesn't count as a best). Give up shows what you missed."].forEach(function (t) {
+      if (!t) return;
+      var p = document.createElement("p"); p.textContent = t; els.gameRules.appendChild(p);
+    });
+    showQuizRules(false);
     document.title = cfg.title + " | " + quiz.name + " | Boredism";
 
     var isMap = cfg.board === "map";

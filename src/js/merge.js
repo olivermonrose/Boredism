@@ -109,6 +109,7 @@
       return v;
     }
     var scoreEl = stat("Score"), topEl = stat("Top tile"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "mine-tools");
     var newBtn = el("button", "ghost-btn", "New game");
     newBtn.type = "button";
@@ -165,6 +166,7 @@
     function newGame() {
       game = new Game();
       note.hidden = true;
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       keep();
       paint();
       showBest();
@@ -174,8 +176,10 @@
       if (isBest) save("best:merge", { score: game.score, tile: game.top(), date: Date.now() });
       showBest();
       noteText.textContent = game.score.toLocaleString("en-US") + " points, top tile " + game.top() + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
-      note.hidden = false;
-      againBtn.focus({ preventScroll: true });
+      // no box over the board (Oliver): the stat row and the button say it
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
+      newBtn.focus({ preventScroll: true });
     }
     function slide(dir) {
       if (!game || game.over) return;

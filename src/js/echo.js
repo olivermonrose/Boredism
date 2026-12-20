@@ -63,7 +63,12 @@
     }
     var scoreEl = stat("Score");
     var bestStat = stat("Best");
-    bar.appendChild(K.soundButton());
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var playBtn = el("button", "ghost-btn is-again", "Play"); // New game while playing, Play again after
+    playBtn.type = "button";
+    tools.appendChild(playBtn);
+    bar.appendChild(tools);
     wrap.appendChild(bar);
 
     var board = el("div", "echo-board");
@@ -94,6 +99,7 @@
     startBtn.type = "button";
     cover.appendChild(coverText);
     cover.appendChild(startBtn);
+    cover.hidden = true; // no box over the pads (Oliver): the Play button starts it
     board.appendChild(cover);
     wrap.appendChild(board);
     var status = el("p", "echo-status");
@@ -107,7 +113,7 @@
     function best() { return load("best:echo", null); }
     function showBest() {
       var bb = best();
-      bestStat.textContent = bb ? bb.score : 0;
+      bestStat.textContent = bb ? bb.score : "\u2013";
       bestEl.textContent = bb ? "Best " + bb.score + (opts.fmtDate && bb.date ? ", " + opts.fmtDate(bb.date) : "") : "No best score yet";
     }
     function size() {
@@ -134,6 +140,9 @@
       game = new Game();
       cover.hidden = true;
       scoreEl.textContent = "0";
+      bestLabel.textContent = "Best";
+      playBtn.textContent = "New game";
+      playBtn.classList.remove("is-again");
       nextRound();
     }
     function nextRound() {
@@ -174,12 +183,9 @@
       if (isBest) save("best:echo", { score: game.score, date: Date.now() });
       showBest();
       status.textContent = why + " Score " + game.score + ".";
-      later(function () {
-        coverText.textContent = "Score " + game.score + "." + (isBest ? " New best!" : bb ? " Best: " + bb.score + "." : "");
-        startBtn.textContent = "Play again";
-        cover.hidden = false;
-        startBtn.focus({ preventScroll: true });
-      }, 1.2);
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      playBtn.textContent = "Play again";
+      playBtn.classList.add("is-again");
     }
     function press(i) {
       if (state !== "input") return;
@@ -216,6 +222,7 @@
       var b = e.target.closest(".echo-pad");
       if (!b) return;
       e.preventDefault();
+      if (state === "ready") { start(); return; } // the first tap begins
       var i = +b.getAttribute("data-i");
       var up = down(i);
       if (up) ups["p" + e.pointerId] = up;
@@ -231,12 +238,14 @@
       if (i === undefined && (e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("echo-pad")) i = +e.target.getAttribute("data-i");
       if (i === undefined) return;
       e.preventDefault();
-      if (state === "ready" || state === "over") { if (cover.hidden === false && e.key !== "Enter" && e.key !== " ") start(); return; }
+      if (state === "ready") { start(); return; } // any pad key begins
+      if (state === "over") return;
       var up = down(i);
       if (up) keyUps[e.key] = up;
     });
     document.addEventListener("keyup", function (e) { var u = keyUps[e.key]; if (u) { u(); delete keyUps[e.key]; } });
     startBtn.addEventListener("click", start);
+    playBtn.addEventListener("click", start);
     root.addEventListener("resize", function () { if (active) size(); });
 
     return {
@@ -247,9 +256,8 @@
           clearTimers();
           state = "over";
           pads.forEach(function (p) { p.classList.remove("lit"); });
-          coverText.textContent = "Score " + game.score + ".";
-          startBtn.textContent = "Play again";
-          cover.hidden = false;
+          playBtn.textContent = "Play again";
+          playBtn.classList.add("is-again");
         }
       },
       readColors: function () {},

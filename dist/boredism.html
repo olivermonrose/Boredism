@@ -1077,7 +1077,8 @@ body::after {
 .link-tools { display: flex; gap: 10px; }
 .link-field { position: relative; outline: 1.6px solid var(--fg); }
 .link-canvas { display: block; -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
-.link-status { margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.link-status { display: none; }
+.link-bar .tet-stat { min-width: 56px; }
 
 /* ---------- Blockism ---------- */
 .blk { display: flex; flex-direction: column; align-items: center; gap: 16px; }
@@ -1407,6 +1408,39 @@ body::after {
 /* Every control in the bold cut, to sit with the bold headings (the regular
    cut looked thin on buttons). Body copy stays regular. */
 .ghost-btn, .link-size, .look-switch button, .kit-sound, .link-btn, .play-btn, .tet-pad-btn, .end-actions button { font-weight: 700; letter-spacing: -0.01em; }
+
+/* ---------- one look for every game (Oliver, 2026-12-20) ---------- */
+/* the one button that starts the next game is solid ink */
+.ghost-btn.is-again { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+/* paused boards dim instead of hiding under a box */
+[data-status="paused"] .tet-canvas, .brk-paused canvas { opacity: .12; transition: opacity .2s ease; }
+/* spoken updates stay for screen readers, but no line under the board */
+.echo-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sud-making canvas { opacity: .3; transition: opacity .2s ease; }
+.ghost-btn:disabled { opacity: .5; cursor: default; }
+.gs-msg.gs-answer { font-size: 22px; letter-spacing: .08em; }
+.gs-legend, .gs-stats { display: none; }
+#gameDesc:empty { display: none; }
+/* One corner style (Oliver: consistent design): anything you press has the
+   same 6px rounded corners; boards, squares and tiles are square. */
+.link-size, .gs-key, .sud-num, .tet-pad-btn, .hide-keys, .look-switch button { border-radius: 6px; }
+.look-switch { border-radius: 8px; }
+.flip-cell, .merge-grid, .merge-cell, .rc-table .rc-cell, .blk-slot, .flag-cell { border-radius: 0; }
+.head-tools { display: flex; align-items: center; gap: 8px; }
+.sound-btn { width: 34px; height: 32px; padding: 0; display: grid; place-items: center; border: 1px solid var(--rule); border-radius: 8px; background: none; color: var(--fg); cursor: pointer; }
+.sound-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sound-btn .snd-body { fill: currentColor; }
+.sound-btn .snd-off, .sound-btn[aria-pressed="false"] .snd-on { display: none; }
+.sound-btn[aria-pressed="false"] .snd-off { display: inline; }
+.sound-btn[aria-pressed="false"] { color: var(--muted); }
+.sound-btn:hover { border-color: var(--fg); }
+.kit-sound { display: none; }
+/* one stat row for every game on a computer: centred numbers, the same size and spacing */
+@media (min-width: 761px) {
+  #arcade .mine-bar, #arcade .link-bar, #arcade .sud-bar { gap: 12px 28px; align-items: center; justify-content: center; }
+  #arcade .mine-bar .tet-stat, #arcade .link-bar .tet-stat, #arcade .sud-bar .tet-stat { align-items: center; min-width: 64px; }
+  #arcade .mine-bar .tet-stat-value, #arcade .link-bar .tet-stat-value, #arcade .sud-bar .tet-stat-value { font-size: 30px; }
+}
 </style>
 </head>
 <body>
@@ -1423,9 +1457,13 @@ body::after {
         </svg>
       <span class="wordmark">Boredism</span>
     </button>
-    <div class="look-switch" id="lookSwitch" role="group" aria-label="Light or dark">
-      <button type="button" data-look="paper" aria-pressed="true">Light</button>
-      <button type="button" data-look="slate" aria-pressed="false">Dark</button>
+    <div class="head-tools">
+      <!-- one sound switch for every game, beside Light/Dark -->
+      <button type="button" class="sound-btn" id="soundBtn" aria-pressed="true" aria-label="Sound" title="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="snd-body" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="snd-on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="snd-off" d="M16 9.5l5 5m0-5-5 5"/></svg></button>
+      <div class="look-switch" id="lookSwitch" role="group" aria-label="Light or dark">
+        <button type="button" data-look="paper" aria-pressed="true">Light</button>
+        <button type="button" data-look="slate" aria-pressed="false">Dark</button>
+      </div>
     </div>
   </header>
 
@@ -1561,7 +1599,12 @@ body::after {
     <section id="game" class="screen" hidden>
       <div class="game-head">
         <button id="backToMenu" class="link-btn back-link" type="button">&larr; Globe</button>
-        <h1 id="gameTitle">Classic</h1>
+        <div class="arcade-title-row">
+          <h1 id="gameTitle">Classic</h1>
+          <!-- the rules behind "?", the same as every game (no instructions on screen: Oliver) -->
+          <button id="gameHelp" class="help-btn" type="button" aria-expanded="false" aria-controls="gameRules" aria-label="How to play">?</button>
+          <div id="gameRules" class="arcade-rules" role="region" aria-label="How to play" hidden></div>
+        </div>
         <p id="gameDesc"></p>
       </div>
 
@@ -1644,7 +1687,6 @@ body::after {
       <div id="mapToggles" class="map-toggles" hidden>
         <label class="switch"><input type="checkbox" id="toggleLabels" checked><span class="track"></span> Answer labels</label>
         <label class="switch"><input type="checkbox" id="toggleLocations" checked><span class="track"></span> Answer locations</label>
-        <span class="map-help">Drag to spin the globe. Scroll or pinch to zoom.</span>
       </div>
     </section>
 
@@ -4314,6 +4356,7 @@ body::after {
       return v;
     }
     var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     left.appendChild(stats);
     // what a clear was worth pops up under Lines, not over the well (Oliver)
     var callout = el("div", "tet-callout");
@@ -4465,7 +4508,7 @@ body::after {
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
-      bestStat.textContent = b ? num(b.score) : "0";
+      bestStat.textContent = b ? num(b.score) : "\u2013";
       bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
@@ -4473,9 +4516,12 @@ body::after {
     function setStatus(s) {
       status = s;
       wrap.setAttribute("data-status", s);
-      over.hidden = s === "playing";
-      pauseBtn.textContent = s === "paused" ? "Resume" : "Pause";
-      pauseBtn.disabled = s === "ready" || s === "over";
+      // no box over the well (Oliver): one button says what to do next, and
+      // the well dims while paused
+      over.hidden = true;
+      pauseBtn.textContent = { ready: "Play", playing: "Pause", paused: "Resume", over: "Play again" }[s];
+      pauseBtn.classList.toggle("is-again", s === "ready" || s === "over");
+      if (s === "playing" || s === "ready") bestLabel.textContent = "Best";
       if (s === "ready") { overTitle.textContent = "Stack"; overText.textContent = ""; playBtn.textContent = "Play"; }
       if (s === "paused") { overTitle.textContent = "Paused"; overText.textContent = ""; playBtn.textContent = "Resume"; }
     }
@@ -4506,6 +4552,7 @@ body::after {
       cancelAnimationFrame(raf);
       var b = best(), isBest = eng.score > 0 && (!b || eng.score > b.score);
       if (isBest && opts.save) opts.save(BEST, { score: eng.score, lines: eng.lines, level: eng.level, date: Date.now() });
+      bestLabel.textContent = isBest ? "New best" : "Best";
       overTitle.textContent = "Game over";
       overText.textContent = num(eng.score) + " points, " + eng.lines + (eng.lines === 1 ? " line" : " lines") + ", level " + eng.level + "." +
         (isBest ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
@@ -4584,6 +4631,8 @@ body::after {
       if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
       var k = e.key;
       if (status !== "playing") {
+        // from the start, any game key begins (no Play box: Oliver)
+        if (status === "ready" && /^Arrow/.test(k) && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); start(); return; }
         if ((k === "Enter" || k === " ") && (status === "ready" || status === "over") && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); start(); }
         else if ((k === "p" || k === "P" || k === "Escape") && status === "paused") { e.preventDefault(); resume(); }
         return;
@@ -4624,7 +4673,7 @@ body::after {
     document.addEventListener("keydown", onKey);
     document.addEventListener("keyup", onKeyUp);
     playBtn.addEventListener("click", function () { if (status === "paused") resume(); else start(); });
-    pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else pause(); });
+    pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else if (status === "playing") pause(); else start(); });
     wellC.tabIndex = 0;
     // touch buttons: tap, and hold to repeat moves and soft drop
     var padTimer = null;
@@ -4632,6 +4681,7 @@ body::after {
       var b = e.target.closest(".tet-pad-btn");
       if (!b) return;
       e.preventDefault();
+      if (status === "ready") { start(); return; } // the first tap begins
       var a = b.getAttribute("data-act");
       if (a === "down") {
         // a second tap on down soon after the first drops the piece
@@ -4845,6 +4895,7 @@ body::after {
     var minesEl = stat("Mines left");
     var timeEl = stat("Time");
     var bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "mine-tools");
     var flagBtn = el("button", "ghost-btn mine-flag", "Flag");
     flagBtn.type = "button";
@@ -4998,6 +5049,9 @@ body::after {
       board.reset();
       elapsed = 0;
       note.hidden = true;
+      newBtn.textContent = "New game";
+      newBtn.classList.remove("is-again");
+      bestLabel.textContent = "Best";
       draw();
     }
 
@@ -5009,14 +5063,16 @@ body::after {
         if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
         noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
         if (isBest && opts.onRecord) opts.onRecord();
+        bestLabel.textContent = isBest ? "New best" : "Best";
         showBest();
       } else {
         var right = 0;
         for (var i = 0; i < board.mine.length; i++) if (board.mine[i] && board.state[i] === FLAG) right++;
         noteText.textContent = "You hit a mine. " + right + " of " + board.mines + " mines flagged.";
       }
-      againBtn.textContent = board.status === "won" ? "Play again" : "Try again";
-      note.hidden = false;
+      // no box over the board (Oliver): the mines stay in view and the button says Play again
+      newBtn.textContent = "Play again";
+      newBtn.classList.add("is-again");
       draw();
     }
 
@@ -5330,10 +5386,20 @@ body::after {
       sizes.appendChild(b);
     });
     bar.appendChild(sizes);
+    // the same stat row as every game: joined pairs and how much is filled
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var joinedEl = stat("Joined"), filledEl = stat("Filled");
     var tools = el("div", "link-tools");
     var clearBtn = el("button", "ghost-btn", "Clear lines");
     clearBtn.type = "button";
-    var newBtn = el("button", "ghost-btn", "New level");
+    var newBtn = el("button", "ghost-btn", "New game"); // Next level once solved
     newBtn.type = "button";
     tools.appendChild(clearBtn);
     tools.appendChild(newBtn);
@@ -5424,13 +5490,15 @@ body::after {
       });
       var done = 0, filled = o.filter(function (v) { return v >= 0; }).length;
       for (var k = 0; k < level.pairs.length; k++) if (joined(k)) done++;
-      status.textContent = done + " of " + level.pairs.length + " joined \u00b7 " + Math.round(filled / (n * n) * 100) + "% filled";
+      joinedEl.textContent = done + "/" + level.pairs.length;
+      filledEl.textContent = Math.round(filled / (n * n) * 100) + "%";
     }
 
     function newLevel() {
       level = new Level(n);
       paths = level.pairs.map(function () { return null; });
       drawing = -1; won = false; note.hidden = true;
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again");
       [].forEach.call(sizes.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-size") === n)); });
       size();
     }
@@ -5490,8 +5558,9 @@ body::after {
       draw();
       if (level.solved(paths)) {
         won = true;
-        note.hidden = false;
-        nextBtn.focus({ preventScroll: true });
+        // no box over the solved grid (Oliver): the button moves you on
+        newBtn.textContent = "Next level"; newBtn.classList.add("is-again");
+        newBtn.focus({ preventScroll: true });
       }
     }
 
@@ -5722,6 +5791,7 @@ body::after {
     var scoreEl = stat("Score");
     var streakEl = stat("Streak");
     var bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var newBtn = el("button", "ghost-btn", "New game");
     newBtn.type = "button";
     var tools = el("div", "mine-tools");
@@ -5780,7 +5850,7 @@ body::after {
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
-      bestStat.textContent = b ? num(b.score) : "0";
+      bestStat.textContent = b ? num(b.score) : "\u2013";
       bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
@@ -5838,14 +5908,17 @@ body::after {
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
       noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
-      note.hidden = false;
+      // no box over the board (Oliver): the stat row and the button say it
+      bestLabel.textContent = isBest && game.score > 0 ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       showBest();
-      againBtn.focus({ preventScroll: true });
+      newBtn.focus({ preventScroll: true });
     }
 
     function newGame() {
       game.reset();
       note.hidden = true;
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       flash = null;
       bestSaved = false;
       draw();
@@ -6325,9 +6398,10 @@ body::after {
     var bestBox = el("div", "tet-stat sud-time");
     var bestStat = el("div", "tet-stat-value", "–");
     bestBox.appendChild(bestStat);
-    bestBox.appendChild(el("div", "tet-stat-label", "Best"));
+    var bestLabel = el("div", "tet-stat-label", "Best");
+    bestBox.appendChild(bestLabel);
     bar.appendChild(bestBox);
-    var newBtn = el("button", "ghost-btn", "New puzzle");
+    var newBtn = el("button", "ghost-btn", "New game"); // Play again once solved
     newBtn.type = "button";
     bar.appendChild(newBtn);
     wrap.appendChild(bar);
@@ -6495,6 +6569,8 @@ body::after {
     function begin(p) {
       game = { mode: p.mode, puzzle: p.puzzle, solution: p.solution, entries: new Array(81).fill(0), notes: new Array(81).fill(0), won: false };
       elapsed = 0; undo = []; sel = -1; note.hidden = true; making = false;
+      newBtn.textContent = "New game"; newBtn.disabled = false; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
+      field.classList.remove("sud-making");
       persist();
       draw();
       if (active) startClock();
@@ -6504,9 +6580,9 @@ body::after {
       making = true;
       game = null;
       elapsed = 0;
-      noteText.textContent = "Making a " + MODE_NAMES[mode] + " puzzle\u2026";
-      againBtn.hidden = true;
-      note.hidden = false;
+      // no box while it works (Oliver): the button says so and the grid waits
+      newBtn.textContent = "Making\u2026"; newBtn.disabled = true; newBtn.classList.remove("is-again");
+      field.classList.add("sud-making");
       markModes();
       showBest();
       draw();
@@ -6568,10 +6644,11 @@ body::after {
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
-      againBtn.hidden = false;
-      note.hidden = false;
+      // no box over the solved grid (Oliver)
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       showBest();
-      againBtn.focus({ preventScroll: true });
+      newBtn.focus({ preventScroll: true });
     }
     function setNotes(on) {
       notesOn = on;
@@ -6863,7 +6940,12 @@ body::after {
     }
     var scoreEl = stat("Score");
     var bestStat = stat("Best");
-    bar.appendChild(K.soundButton());
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var playBtn = el("button", "ghost-btn is-again", "Play"); // New game while playing, Play again after
+    playBtn.type = "button";
+    tools.appendChild(playBtn);
+    bar.appendChild(tools);
     wrap.appendChild(bar);
 
     var board = el("div", "echo-board");
@@ -6894,6 +6976,7 @@ body::after {
     startBtn.type = "button";
     cover.appendChild(coverText);
     cover.appendChild(startBtn);
+    cover.hidden = true; // no box over the pads (Oliver): the Play button starts it
     board.appendChild(cover);
     wrap.appendChild(board);
     var status = el("p", "echo-status");
@@ -6907,7 +6990,7 @@ body::after {
     function best() { return load("best:echo", null); }
     function showBest() {
       var bb = best();
-      bestStat.textContent = bb ? bb.score : 0;
+      bestStat.textContent = bb ? bb.score : "\u2013";
       bestEl.textContent = bb ? "Best " + bb.score + (opts.fmtDate && bb.date ? ", " + opts.fmtDate(bb.date) : "") : "No best score yet";
     }
     function size() {
@@ -6934,6 +7017,9 @@ body::after {
       game = new Game();
       cover.hidden = true;
       scoreEl.textContent = "0";
+      bestLabel.textContent = "Best";
+      playBtn.textContent = "New game";
+      playBtn.classList.remove("is-again");
       nextRound();
     }
     function nextRound() {
@@ -6974,12 +7060,9 @@ body::after {
       if (isBest) save("best:echo", { score: game.score, date: Date.now() });
       showBest();
       status.textContent = why + " Score " + game.score + ".";
-      later(function () {
-        coverText.textContent = "Score " + game.score + "." + (isBest ? " New best!" : bb ? " Best: " + bb.score + "." : "");
-        startBtn.textContent = "Play again";
-        cover.hidden = false;
-        startBtn.focus({ preventScroll: true });
-      }, 1.2);
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      playBtn.textContent = "Play again";
+      playBtn.classList.add("is-again");
     }
     function press(i) {
       if (state !== "input") return;
@@ -7016,6 +7099,7 @@ body::after {
       var b = e.target.closest(".echo-pad");
       if (!b) return;
       e.preventDefault();
+      if (state === "ready") { start(); return; } // the first tap begins
       var i = +b.getAttribute("data-i");
       var up = down(i);
       if (up) ups["p" + e.pointerId] = up;
@@ -7031,12 +7115,14 @@ body::after {
       if (i === undefined && (e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("echo-pad")) i = +e.target.getAttribute("data-i");
       if (i === undefined) return;
       e.preventDefault();
-      if (state === "ready" || state === "over") { if (cover.hidden === false && e.key !== "Enter" && e.key !== " ") start(); return; }
+      if (state === "ready") { start(); return; } // any pad key begins
+      if (state === "over") return;
       var up = down(i);
       if (up) keyUps[e.key] = up;
     });
     document.addEventListener("keyup", function (e) { var u = keyUps[e.key]; if (u) { u(); delete keyUps[e.key]; } });
     startBtn.addEventListener("click", start);
+    playBtn.addEventListener("click", start);
     root.addEventListener("resize", function () { if (active) size(); });
 
     return {
@@ -7047,9 +7133,8 @@ body::after {
           clearTimers();
           state = "over";
           pads.forEach(function (p) { p.classList.remove("lit"); });
-          coverText.textContent = "Score " + game.score + ".";
-          startBtn.textContent = "Play again";
-          cover.hidden = false;
+          playBtn.textContent = "Play again";
+          playBtn.classList.add("is-again");
         }
       },
       readColors: function () {},
@@ -7286,7 +7371,12 @@ body::after {
       return v;
     }
     var scoreEl = stat("Score"), levelEl = stat("Level"), livesEl = stat("Balls"), bestStat = stat("Best");
-    bar.appendChild(K.soundButton());
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var actBtn = el("button", "ghost-btn", "Pause"); // Resume while paused, Play again at the end
+    actBtn.type = "button";
+    tools.appendChild(actBtn);
+    bar.appendChild(tools);
     wrap.appendChild(bar);
     var field = el("div", "brk-field");
     var canvas = el("canvas", "brk-canvas");
@@ -7313,7 +7403,7 @@ body::after {
     function showBest() {
       var b = best();
       bestEl.textContent = b ? "Best " + b.score.toLocaleString("en-US") + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
-      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "0";
+      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "\u2013";
     }
     function size() {
       var w = Math.min(container.clientWidth || 400, 460);
@@ -7360,12 +7450,6 @@ body::after {
       g.beginPath();
       g.arc(game.bx, game.by, R, 0, Math.PI * 2);
       g.fill();
-      if (game.stuck && !game.over && !paused) {
-        g.fillStyle = colors.muted;
-        g.font = "700 13px " + colors.font;
-        g.textAlign = "center";
-        g.fillText(matchMedia("(pointer: coarse)").matches ? "Tap to launch" : "Click or press Space to launch", W / 2, PY - 46);
-      }
       scoreEl.textContent = game.score.toLocaleString("en-US");
       levelEl.textContent = game.level;
       livesEl.textContent = game.lives;
@@ -7403,25 +7487,33 @@ body::after {
     function finish() {
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:bricks", { score: game.score, date: Date.now() });
-      noteText.textContent = "Score " + game.score.toLocaleString("en-US") + ", level " + game.level + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
-      noteBtn.textContent = "Play again";
-      note.hidden = false;
+      // no box over the bricks (Oliver): the stat row and the button say it
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      setAct();
       showBest();
-      noteBtn.focus({ preventScroll: true });
+      actBtn.focus({ preventScroll: true });
     }
-    function newGame() { game = new Game(); note.hidden = true; paused = false; fades = []; combo = 0; draw(); run(); canvas.focus({ preventScroll: true }); }
+    function setAct() {
+      actBtn.textContent = game.over ? "Play again" : paused ? "Resume" : "Pause";
+      actBtn.classList.toggle("is-again", game.over);
+      wrap.classList.toggle("brk-paused", paused && !game.over);
+    }
+    function newGame() { game = new Game(); note.hidden = true; paused = false; fades = []; combo = 0; bestLabel.textContent = "Best"; setAct(); draw(); run(); canvas.focus({ preventScroll: true }); }
     function pause(on) {
       if (game.over) return;
       paused = on;
-      if (on) { noteText.textContent = "Paused"; noteBtn.textContent = "Resume"; note.hidden = false; }
-      else { note.hidden = true; run(); }
+      note.hidden = true;
+      if (!on) run();
+      setAct();
       draw();
     }
+    actBtn.addEventListener("click", function () { if (game.over) newGame(); else pause(!paused); });
 
     // ---------- controls ----------
     function toField(e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
     var drag = null;
     canvas.addEventListener("pointerdown", function (e) {
+      if (paused && !game.over) { e.preventDefault(); pause(false); return; } // a tap on the dimmed board resumes
       if (paused || game.over) return;
       e.preventDefault();
       if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
@@ -7754,6 +7846,7 @@ body::after {
       return v;
     }
     var scoreEl = stat("Score"), orangeEl = stat("Solid left"), ballsEl = stat("Balls"), multEl = stat("Bonus"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "pegs-tools");
     bar.appendChild(tools);
     wrap.appendChild(bar);
@@ -7775,7 +7868,10 @@ body::after {
     var shootBtn = el("button", "play-btn small pegs-shoot", "Shoot");
     shootBtn.type = "button";
     tools.appendChild(shootBtn);
-    tools.appendChild(K.soundButton());
+    // at the end of a level the Shoot button gives way to Next level / Play again (no box: Oliver)
+    noteBtn.className = "ghost-btn is-again";
+    noteBtn.hidden = true;
+    tools.appendChild(noteBtn);
     wrap.appendChild(el("p", "mine-help", "Aim with the mouse, by dragging a finger, or with the arrow keys (hold Shift for fine aim). Click, tap Shoot or press Space to shoot. Clear all the solid pegs to advance."));
     container.appendChild(wrap);
 
@@ -7788,7 +7884,7 @@ body::after {
     }
     function showBest() {
       var b = best();
-      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "0";
+      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "\u2013";
       bestStat.parentNode.title = b && opts.fmtDate && b.date ? "Best, " + opts.fmtDate(b.date) : "Best";
     }
     function size() {
@@ -7914,14 +8010,18 @@ body::after {
           var isBest = keepBest();
           noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
           noteBtn.textContent = "Next level";
-          note.hidden = false;
+          bestLabel.textContent = isBest ? "New best" : "Best";
+          banner = { text: "Level cleared", t: performance.now() };
+          shootBtn.hidden = true; noteBtn.hidden = false;
           showBest();
           noteBtn.focus({ preventScroll: true });
+          run();
         } else if (e.over) {
           var nb = keepBest(), b = best();
           noteText.textContent = "Out of balls with " + game.orangeLeft() + " solid peg" + (game.orangeLeft() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
           noteBtn.textContent = "Play again";
-          note.hidden = false;
+          bestLabel.textContent = nb ? "New best" : "Best";
+          shootBtn.hidden = true; noteBtn.hidden = false;
           showBest();
           noteBtn.focus({ preventScroll: true });
         }
@@ -7972,6 +8072,7 @@ body::after {
       if (game.done) { game.next(); }
       else { game = new Game(); }
       note.hidden = true; pops = []; floaters = []; banner = null; angle = 0;
+      noteBtn.hidden = true; shootBtn.hidden = false; bestLabel.textContent = "Best";
       draw(); run();
       canvas.focus({ preventScroll: true });
     });
@@ -8119,6 +8220,25 @@ body::after {
     var stats = load("guessism:stats", null) || { played: 0, won: 0, streak: 0, best: 0, bestDate: 0 };
 
     var wrap = el("div", "gs");
+    // the same stat row as every game (Oliver): streak, solved, best, and Play again at the end
+    var bar = el("div", "mine-bar gs-bar");
+    function stat(label) {
+      var s = el("div", "tet-stat");
+      var v = el("div", "tet-stat-value", "0");
+      s.appendChild(v);
+      s.appendChild(el("div", "tet-stat-label", label));
+      bar.appendChild(s);
+      return v;
+    }
+    var streakEl = stat("Streak"), solvedEl = stat("Solved"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
+    var barTools = el("div", "mine-tools");
+    var againBtn = el("button", "ghost-btn is-again", "Play again");
+    againBtn.type = "button";
+    againBtn.hidden = true;
+    barTools.appendChild(againBtn);
+    bar.appendChild(barTools);
+    wrap.appendChild(bar);
     var board = el("div", "gs-board");
     board.setAttribute("role", "grid");
     board.setAttribute("aria-label", "Guesses");
@@ -8175,24 +8295,22 @@ body::after {
       item.appendChild(document.createTextNode(k[1]));
       key.appendChild(item);
     });
-    wrap.appendChild(key);
-    var statsEl = el("p", "mine-best gs-stats");
-    wrap.appendChild(statsEl);
+    // (the key to the marks lives behind "?" now, like every game's rules)
     container.appendChild(wrap);
 
     function size() {
       var phone = root.innerWidth < 760;
       var w = Math.min(container.clientWidth || 400, 420);
-      var h = root.innerHeight - (phone ? 420 : 470); // room for the heading, keyboard and line below
+      var h = root.innerHeight - (phone ? 440 : 490); // room for the heading, stat row and keyboard
       var t = Math.floor(Math.max(36, Math.min(62, (w - 24) / 5, (h - 30) / 6)));
       board.style.setProperty("--gs-tile", t + "px");
     }
     root.addEventListener("resize", function () { if (active) size(); });
     function showStats() {
       var pct = stats.played ? Math.round(stats.won / stats.played * 100) : 0;
-      statsEl.textContent = stats.played
-        ? "Streak " + stats.streak + ". Best streak " + stats.best + (opts.fmtDate && stats.bestDate && stats.best ? " (" + opts.fmtDate(stats.bestDate) + ")" : "") + ". " + stats.won + " of " + stats.played + " solved (" + pct + "%)."
-        : "";
+      streakEl.textContent = stats.streak;
+      solvedEl.textContent = stats.played ? pct + "%" : "\u2013";
+      bestStat.textContent = stats.best || "\u2013";
     }
 
     function paint(revealRow) {
@@ -8222,6 +8340,10 @@ body::after {
       blank(); busy = false;
       note.hidden = true;
       msg.textContent = "";
+      msg.classList.remove("gs-answer");
+      againBtn.hidden = game.status === "playing";
+      if (game.status !== "playing" && game.status !== "won") { msg.textContent = game.answer.toUpperCase(); msg.classList.add("gs-answer"); }
+      bestLabel.textContent = "Best";
       paint();
       keysNow();
       showStats();
@@ -8266,10 +8388,11 @@ body::after {
 
     function finish() {
       stats.played++;
+      var newBest = false;
       if (game.status === "won") {
         stats.won++;
         stats.streak++;
-        if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); }
+        if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); newBest = true; }
         var n = game.rows.length;
         noteText.textContent = ["Got it in one!", "Got it in 2.", "Got it in 3.", "Got it in 4.", "Got it in 5.", "Got it in 6. Close one."][n - 1];
       } else {
@@ -8280,8 +8403,11 @@ body::after {
       if (stats.best) save("best:guessism", { streak: stats.best, date: stats.bestDate });
       persist();
       showStats();
-      note.hidden = false;
-      nextBtn.focus({ preventScroll: true });
+      // no box over the board (Oliver): a miss shows the word under it, and the button says Play again
+      if (game.status !== "won") { clearTimeout(say.t); msg.textContent = game.answer.toUpperCase(); msg.classList.add("gs-answer"); }
+      bestLabel.textContent = newBest ? "New best" : "Best";
+      againBtn.hidden = false;
+      againBtn.focus({ preventScroll: true });
     }
 
     function press(k) {
@@ -8326,6 +8452,7 @@ body::after {
       if (e.detail > 0) b.blur(); // so Enter on a real keyboard sends the guess, not the last key again
     });
     nextBtn.addEventListener("click", function () { begin(); });
+    againBtn.addEventListener("click", function () { begin(); });
     // tap a square in the row you're on to type there
     board.addEventListener("pointerdown", function (e) {
       var t = e.target.closest(".gs-tile");
@@ -8542,6 +8669,13 @@ body::after {
     var scoreEl = stat("Points");
     var countEl = stat("Words");
     var bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var playBtn = el("button", "ghost-btn is-again", "Play again"); // shown once the round is over
+    playBtn.type = "button";
+    playBtn.hidden = true;
+    tools.appendChild(playBtn);
+    bar.appendChild(tools);
     wrap.appendChild(bar);
 
     var field = el("div", "hs-field");
@@ -8592,7 +8726,7 @@ body::after {
     function best() { return load("best:huntism", null); }
     function showBest() {
       var b = best();
-      bestStat.textContent = b ? b.score : 0;
+      bestStat.textContent = b ? b.score : "\u2013";
       bestEl.textContent = b ? "Best " + b.score + " points" + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
     function size() {
@@ -8655,6 +8789,8 @@ body::after {
       missed.hidden = true;
       endBox.hidden = true;
       cover.hidden = true;
+      playBtn.hidden = true;
+      bestLabel.textContent = "Best";
       trace = []; typed = "";
       showWord("");
       letters(); drawTrace(); stats();
@@ -8678,10 +8814,12 @@ body::after {
       if (isBest) save("best:huntism", { score: board.score, date: Date.now() });
       // the grid stays up so you can look for the words you missed (tap one to see it)
       endText.textContent = board.score + " points from " + board.found.length + " word" + (board.found.length === 1 ? "" : "s") + "." + (isBest ? " New best!" : b ? " Best: " + b.score + "." : "");
-      endBox.hidden = false;
+      // the stat row and its button say it (one pattern for every game: Oliver)
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      playBtn.hidden = false;
       var miss = board.missed();
       missed.textContent = "";
-      missed.appendChild(el("p", "hs-missed-head", "You found " + board.found.filter(function (w) { return board.all[w] === 1; }).length + " of " + board.total() + " common words. Tap one you missed to see it:"));
+      missed.appendChild(el("p", "hs-missed-head", "Missed " + (board.total() - board.found.filter(function (w) { return board.all[w] === 1; }).length) + " of " + board.total() + " common words"));
       var ml = el("p", "hs-missed-list");
       miss.slice(0, 40).forEach(function (w) {
         var mb = el("button", "hs-miss", w.toUpperCase());
@@ -8694,7 +8832,7 @@ body::after {
       showWord("");
       showBest();
       stats();
-      againBtn.focus({ preventScroll: true });
+      playBtn.focus({ preventScroll: true });
     }
 
     // ---------- tracing ----------
@@ -8753,6 +8891,7 @@ body::after {
     document.addEventListener("keydown", onKey);
     startBtn.addEventListener("click", start);
     againBtn.addEventListener("click", start);
+    playBtn.addEventListener("click", start);
     root.addEventListener("resize", function () { if (active) size(); });
 
     function ready() {
@@ -8953,6 +9092,7 @@ body::after {
       return v;
     }
     var scoreEl = stat("Named"), timeEl = stat("Time"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "mine-tools");
     var giveBtn = el("button", "ghost-btn", "Give up"); // "Play again" once it's over
     giveBtn.type = "button";
@@ -9006,7 +9146,7 @@ body::after {
     container.appendChild(wrap);
 
     function best() { return load(BEST, null); }
-    function showBest() { var b = best(); bestStat.textContent = b ? b.n + "/" + set.items.length : "0"; }
+    function showBest() { var b = best(); bestStat.textContent = b ? b.n + "/" + set.items.length : "\u2013"; }
     function stats() {
       scoreEl.textContent = (game ? game.score() : 0) + "/" + set.items.length;
       timeEl.textContent = clock(left);
@@ -9045,7 +9185,7 @@ body::after {
       clearBoard();
       cover.hidden = true;
       giveBtn.hidden = false;
-      giveBtn.textContent = "Give up";
+      giveBtn.textContent = "Give up"; giveBtn.classList.remove("is-again");
       input.disabled = false;
       if (!keep) input.value = "";
       input.placeholder = "";
@@ -9088,10 +9228,12 @@ body::after {
       input.disabled = true;
       input.value = "";
       giveBtn.textContent = "Play again";
+      giveBtn.classList.add("is-again");
       var n = game.score(), ms = LIMIT - left;
       set.items.forEach(function (it, i) { if (!game.found.has(it.key)) fill(i, true); });
       var b = best(), isBest = n > 0 && (!b || n > b.n || (n === b.n && ms < b.ms));
       if (isBest) save(BEST, { n: n, ms: Math.round(ms), date: Date.now() });
+      bestLabel.textContent = isBest ? "New best" : "Best";
       showBest();
       stats();
       // no box over the board at the end, so every answer stays in view: the
@@ -9111,6 +9253,8 @@ body::after {
       left = LIMIT;
       clearBoard();
       giveBtn.hidden = true;
+      giveBtn.classList.remove("is-again");
+      bestLabel.textContent = "Best";
       input.disabled = false;
       input.value = "";
       input.placeholder = "";
@@ -9337,7 +9481,7 @@ body::after {
     markBtn.type = "button";
     markBtn.setAttribute("aria-pressed", "false");
     markBtn.title = "When on, a tap marks a square as empty (X)";
-    var newBtn = el("button", "ghost-btn", "New puzzle");
+    var newBtn = el("button", "ghost-btn", "New game"); // Play again once solved
     newBtn.type = "button";
     tools.appendChild(markBtn);
     tools.appendChild(newBtn);
@@ -9452,6 +9596,7 @@ body::after {
       note.hidden = true;
       timeLabel.textContent = "Time";
       bestLabel.textContent = "Best";
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again");
       build();
       size();
       paintAll();
@@ -9485,6 +9630,7 @@ body::after {
       noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
       timeLabel.textContent = "Solved";
       bestLabel.textContent = isBest ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       board.classList.add("pic-won");
       setTimeout(function () { board.classList.remove("pic-won"); }, 600);
     }
@@ -9679,8 +9825,9 @@ body::after {
       return v;
     }
     var movesEl = stat("Moves"), parEl = stat("Par"), timeEl = stat("Time"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "mine-tools");
-    var newBtn = el("button", "ghost-btn", "New board");
+    var newBtn = el("button", "ghost-btn", "New game"); // Play again once cleared
     newBtn.type = "button";
     tools.appendChild(newBtn);
     bar.appendChild(tools);
@@ -9737,6 +9884,7 @@ body::after {
       stop();
       timeEl.textContent = "0:00";
       note.hidden = true;
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       paint();
       showBest();
     }
@@ -9758,7 +9906,9 @@ body::after {
       if (isBest) save("best:flip", { ms: Math.round(elapsed), date: Date.now() });
       showBest();
       noteText.textContent = "Cleared in " + moves + " move" + (moves === 1 ? "" : "s") + (moves === game.par ? ", par!" : " (par " + game.par + ").") + (isBest ? " New best time!" : "");
-      note.hidden = false;
+      // no box over the board (Oliver): the stat row says it
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
     }
     grid.addEventListener("click", function (e) {
       var c = e.target.closest(".flip-cell");
@@ -9917,6 +10067,7 @@ body::after {
       return v;
     }
     var scoreEl = stat("Score"), topEl = stat("Top tile"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "mine-tools");
     var newBtn = el("button", "ghost-btn", "New game");
     newBtn.type = "button";
@@ -9973,6 +10124,7 @@ body::after {
     function newGame() {
       game = new Game();
       note.hidden = true;
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       keep();
       paint();
       showBest();
@@ -9982,8 +10134,10 @@ body::after {
       if (isBest) save("best:merge", { score: game.score, tile: game.top(), date: Date.now() });
       showBest();
       noteText.textContent = game.score.toLocaleString("en-US") + " points, top tile " + game.top() + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
-      note.hidden = false;
-      againBtn.focus({ preventScroll: true });
+      // no box over the board (Oliver): the stat row and the button say it
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
+      newBtn.focus({ preventScroll: true });
     }
     function slide(dir) {
       if (!game || game.over) return;
@@ -10183,7 +10337,7 @@ body::after {
   var $ = function (id) { return document.getElementById(id); };
   var els = {};
   [
-    "menu", "game", "brandHome", "backToMenu", "gameTitle", "gameDesc",
+    "menu", "game", "brandHome", "backToMenu", "gameTitle", "gameDesc", "gameHelp", "gameRules",
     "startPanel", "playBtn", "limitMin", "limitSec", "limitFields", "startBest",
     "answerPanel", "answer", "hideKeys", "endPanel", "endPct", "endDetail",
     "endBest", "replayBtn", "endMenuBtn", "scoreToggle", "score", "pauseBtn",
@@ -10356,7 +10510,7 @@ body::after {
       var day = fmtDate(b.date);
       sub.textContent = day ? "Personal best, " + day : "Personal best";
     } else {
-      sub.textContent = "No personal best yet";
+      sub.textContent = ""; // blank until there's a best, like every list (Oliver)
     }
     if (b) el.appendChild(top);
     el.appendChild(sub);
@@ -10695,21 +10849,27 @@ body::after {
           "Each square once per word. Longer words score more."
       ]
   };
-  function showRules(open) {
-    els.arcadeRules.hidden = !open;
-    els.arcadeHelp.setAttribute("aria-expanded", String(open));
-    els.arcadeHelp.classList.toggle("on", open);
+  // The "?" and its rules: the same on every game and quiz screen.
+  function rulesToggle(btn, panel) {
+    function show(open) {
+      panel.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.classList.toggle("on", open);
+    }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = panel.hidden;
+      show(open);
+      // closed with a click: give Space and the arrows back to the game
+      if (!open && e.detail) btn.blur();
+    });
+    panel.addEventListener("click", function () { show(false); });
+    document.addEventListener("pointerdown", function (e) { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) show(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { show(false); btn.focus({ preventScroll: true }); e.stopImmediatePropagation(); } }, true);
+    return show;
   }
-  els.arcadeHelp.addEventListener("click", function (e) {
-    e.stopPropagation();
-    var open = els.arcadeRules.hidden;
-    showRules(open);
-    // closed with a click: give Space and the arrows back to the game
-    if (!open && e.detail) els.arcadeHelp.blur();
-  });
-  els.arcadeRules.addEventListener("click", function () { showRules(false); });
-  document.addEventListener("pointerdown", function (e) { if (!els.arcadeRules.hidden && !els.arcadeRules.contains(e.target) && e.target !== els.arcadeHelp) showRules(false); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !els.arcadeRules.hidden) { showRules(false); els.arcadeHelp.focus({ preventScroll: true }); e.stopImmediatePropagation(); } }, true);
+  var showRules = rulesToggle(els.arcadeHelp, els.arcadeRules);
+  var showQuizRules = rulesToggle(els.gameHelp, els.gameRules);
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
@@ -11308,6 +11468,14 @@ body::after {
     var b = e.target.closest("button[data-look]");
     if (b) setLook(b.getAttribute("data-look"), true);
   });
+  // the one sound switch, in the header beside Light/Dark (was a button in each game)
+  (function () {
+    var btn = document.getElementById("soundBtn"), K = root.ArcadeKit;
+    if (!btn || !K) return;
+    function show() { var on = K.soundOn; btn.setAttribute("aria-pressed", String(on)); btn.title = on ? "Sound on" : "Sound off"; btn.setAttribute("aria-label", on ? "Sound on" : "Sound off"); }
+    show();
+    btn.addEventListener("click", function () { K.setSound(!K.soundOn); show(); if (K.soundOn) K.tone(660, 0.08, "triangle", 0.15); });
+  })();
 
   function openMode(mode) {
     var cfg = MODES[mode];
@@ -11322,7 +11490,17 @@ body::after {
     els.game.setAttribute("data-mode", mode);
     els.game.setAttribute("data-quiz", quiz.id);
     els.gameTitle.textContent = cfg.title;
-    els.gameDesc.textContent = words(cfg.desc);
+    els.gameDesc.textContent = "";
+    // the mode's rules go behind "?", like every game's
+    els.gameRules.textContent = "";
+    [words(cfg.desc),
+      "No need to press Enter: a right answer counts as soon as it's typed. Capitals, accents and punctuation don't matter.",
+      cfg.board === "map" || cfg.flags ? "Drag to spin the globe. Scroll or pinch to zoom." : "",
+      "+1:00 adds a minute (a run that uses it doesn't count as a best). Give up shows what you missed."].forEach(function (t) {
+      if (!t) return;
+      var p = document.createElement("p"); p.textContent = t; els.gameRules.appendChild(p);
+    });
+    showQuizRules(false);
     document.title = cfg.title + " | " + quiz.name + " | Boredism";
 
     var isMap = cfg.board === "map";

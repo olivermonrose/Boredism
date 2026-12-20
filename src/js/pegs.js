@@ -274,6 +274,7 @@
       return v;
     }
     var scoreEl = stat("Score"), orangeEl = stat("Solid left"), ballsEl = stat("Balls"), multEl = stat("Bonus"), bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
     var tools = el("div", "pegs-tools");
     bar.appendChild(tools);
     wrap.appendChild(bar);
@@ -295,7 +296,10 @@
     var shootBtn = el("button", "play-btn small pegs-shoot", "Shoot");
     shootBtn.type = "button";
     tools.appendChild(shootBtn);
-    tools.appendChild(K.soundButton());
+    // at the end of a level the Shoot button gives way to Next level / Play again (no box: Oliver)
+    noteBtn.className = "ghost-btn is-again";
+    noteBtn.hidden = true;
+    tools.appendChild(noteBtn);
     wrap.appendChild(el("p", "mine-help", "Aim with the mouse, by dragging a finger, or with the arrow keys (hold Shift for fine aim). Click, tap Shoot or press Space to shoot. Clear all the solid pegs to advance."));
     container.appendChild(wrap);
 
@@ -308,7 +312,7 @@
     }
     function showBest() {
       var b = best();
-      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "0";
+      bestStat.textContent = b ? b.score.toLocaleString("en-US") : "\u2013";
       bestStat.parentNode.title = b && opts.fmtDate && b.date ? "Best, " + opts.fmtDate(b.date) : "Best";
     }
     function size() {
@@ -434,14 +438,18 @@
           var isBest = keepBest();
           noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
           noteBtn.textContent = "Next level";
-          note.hidden = false;
+          bestLabel.textContent = isBest ? "New best" : "Best";
+          banner = { text: "Level cleared", t: performance.now() };
+          shootBtn.hidden = true; noteBtn.hidden = false;
           showBest();
           noteBtn.focus({ preventScroll: true });
+          run();
         } else if (e.over) {
           var nb = keepBest(), b = best();
           noteText.textContent = "Out of balls with " + game.orangeLeft() + " solid peg" + (game.orangeLeft() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
           noteBtn.textContent = "Play again";
-          note.hidden = false;
+          bestLabel.textContent = nb ? "New best" : "Best";
+          shootBtn.hidden = true; noteBtn.hidden = false;
           showBest();
           noteBtn.focus({ preventScroll: true });
         }
@@ -492,6 +500,7 @@
       if (game.done) { game.next(); }
       else { game = new Game(); }
       note.hidden = true; pops = []; floaters = []; banner = null; angle = 0;
+      noteBtn.hidden = true; shootBtn.hidden = false; bestLabel.textContent = "Best";
       draw(); run();
       canvas.focus({ preventScroll: true });
     });

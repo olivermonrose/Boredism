@@ -164,6 +164,13 @@
     var scoreEl = stat("Points");
     var countEl = stat("Words");
     var bestStat = stat("Best");
+    var bestLabel = bestStat.nextSibling;
+    var tools = el("div", "mine-tools");
+    var playBtn = el("button", "ghost-btn is-again", "Play again"); // shown once the round is over
+    playBtn.type = "button";
+    playBtn.hidden = true;
+    tools.appendChild(playBtn);
+    bar.appendChild(tools);
     wrap.appendChild(bar);
 
     var field = el("div", "hs-field");
@@ -214,7 +221,7 @@
     function best() { return load("best:huntism", null); }
     function showBest() {
       var b = best();
-      bestStat.textContent = b ? b.score : 0;
+      bestStat.textContent = b ? b.score : "\u2013";
       bestEl.textContent = b ? "Best " + b.score + " points" + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
     function size() {
@@ -277,6 +284,8 @@
       missed.hidden = true;
       endBox.hidden = true;
       cover.hidden = true;
+      playBtn.hidden = true;
+      bestLabel.textContent = "Best";
       trace = []; typed = "";
       showWord("");
       letters(); drawTrace(); stats();
@@ -300,10 +309,12 @@
       if (isBest) save("best:huntism", { score: board.score, date: Date.now() });
       // the grid stays up so you can look for the words you missed (tap one to see it)
       endText.textContent = board.score + " points from " + board.found.length + " word" + (board.found.length === 1 ? "" : "s") + "." + (isBest ? " New best!" : b ? " Best: " + b.score + "." : "");
-      endBox.hidden = false;
+      // the stat row and its button say it (one pattern for every game: Oliver)
+      bestLabel.textContent = isBest ? "New best" : "Best";
+      playBtn.hidden = false;
       var miss = board.missed();
       missed.textContent = "";
-      missed.appendChild(el("p", "hs-missed-head", "You found " + board.found.filter(function (w) { return board.all[w] === 1; }).length + " of " + board.total() + " common words. Tap one you missed to see it:"));
+      missed.appendChild(el("p", "hs-missed-head", "Missed " + (board.total() - board.found.filter(function (w) { return board.all[w] === 1; }).length) + " of " + board.total() + " common words"));
       var ml = el("p", "hs-missed-list");
       miss.slice(0, 40).forEach(function (w) {
         var mb = el("button", "hs-miss", w.toUpperCase());
@@ -316,7 +327,7 @@
       showWord("");
       showBest();
       stats();
-      againBtn.focus({ preventScroll: true });
+      playBtn.focus({ preventScroll: true });
     }
 
     // ---------- tracing ----------
@@ -375,6 +386,7 @@
     document.addEventListener("keydown", onKey);
     startBtn.addEventListener("click", start);
     againBtn.addEventListener("click", start);
+    playBtn.addEventListener("click", start);
     root.addEventListener("resize", function () { if (active) size(); });
 
     function ready() {
