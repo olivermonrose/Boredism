@@ -1355,7 +1355,7 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 8 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Pegs|,Echo|,Bricks|,Snake|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Pegs, Echo, Bricks and Snake " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 9 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Pegs|,Echo|,Bricks|,Snake|,Chess|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Pegs, Echo, Bricks, Snake and Chess " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
@@ -2193,7 +2193,7 @@ await page.click("#hubBack"); await sleep(2200);
 // Snake
 await page.click('#hubList .card[data-to="gameism"]'); await sleep(2600);
 hs = await hubState();
-check(hs.rows.map((r) => r.split("|")[0]).join() === "Stack,Mines,Link,Blocks,Pegs,Echo,Bricks,Snake", "Gameism. ends with Snake " + JSON.stringify(hs.rows));
+check(hs.rows.map((r) => r.split("|")[0]).join() === "Stack,Mines,Link,Blocks,Pegs,Echo,Bricks,Snake,Chess", "Gameism. ends with Snake and Chess " + JSON.stringify(hs.rows));
 await page.click('#hubList .card[data-to="snake"]'); await sleep(1500);
 let sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent, best: [...document.querySelectorAll("#snakePanel .tet-stat-value")].pop().textContent }));
 check(sn.status === "ready" && sn.btn === "Play" && sn.best === "\u2013", "Snake waits for the first turn, with no box " + JSON.stringify(sn));
@@ -2215,13 +2215,66 @@ await page.click("#snakePanel .mine-tools .ghost-btn"); await sleep(200);
 sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, len: window.Boredism.snake.game.cells.length }));
 check(sn.status === "playing" && sn.len === 3, "Play again starts a new snake " + JSON.stringify(sn));
 await page.click("#arcadeBack"); await sleep(1300);
+// Chess
+await page.click('#hubList .card[data-to="chess"]'); await sleep(1500);
+let ch = await page.evaluate(() => ({ pieces: document.querySelectorAll("#chessPanel .chs-pc").length, squares: document.querySelectorAll("#chessPanel .chs-sq").length, level: window.Boredism.chess.level, color: window.Boredism.chess.color, btns: [...document.querySelectorAll("#chessPanel .link-size")].map((b) => b.textContent).join(), best: [...document.querySelectorAll("#chessPanel .tet-stat-value")].pop().textContent, undo: document.querySelector("#chessPanel .mine-tools .ghost-btn").hidden, worker: window.Boredism.chess.usingWorker }));
+check(ch.pieces === 32 && ch.squares === 64 && ch.level === 2 && ch.color === "w" && ch.btns === "500,1300,1600,1900,2200,White,Black" && ch.best === "\u2013" && ch.undo, "Chess opens on a full board: 1300 by default, you're White, no box " + JSON.stringify(ch));
+// tap a pawn, then its square
+let at = await page.evaluate(() => window.Boredism.chess.tap("e2")); await page.mouse.click(at.x, at.y); await sleep(150);
+ch = await page.evaluate(() => ({ sel: !!document.querySelector('#chessPanel .chs-sq.sel[data-sq="20"]'), can: [...document.querySelectorAll("#chessPanel .chs-sq.can")].map((d) => d.getAttribute("data-sq")).sort().join() }));
+check(ch.sel && ch.can === "36,52", "tapping the e-pawn marks it and its two squares " + JSON.stringify(ch));
+at = await page.evaluate(() => window.Boredism.chess.tap("e4")); await page.mouse.click(at.x, at.y);
+await sleep(300);
+ch = await page.evaluate(() => ({ moves: window.Boredism.chess.moves, thinking: window.Boredism.chess.thinking, pawn: document.querySelector('#chessPanel .chs-pc[data-sq="52"]') && document.querySelector('#chessPanel .chs-pc[data-sq="52"]').getAttribute("data-p") }));
+check(ch.moves.join() === "e2e4" && ch.pawn === "1", "the pawn goes to e4 " + JSON.stringify(ch));
+await page.waitForFunction(() => window.Boredism.chess.moves.length === 2, { timeout: 8000 }).catch(() => {});
+ch = await page.evaluate(() => ({ moves: window.Boredism.chess.moves, worker: window.Boredism.chess.usingWorker, last: document.querySelectorAll("#chessPanel .chs-sq.last").length, n: Math.round(performance.now()) }));
+check(ch.moves.length === 2 && ch.worker && ch.last === 2, "the computer answers, thinking in a worker, and its move is marked " + JSON.stringify(ch));
+// drag a knight
+const g1 = await page.evaluate(() => window.Boredism.chess.tap("g1")), f3 = await page.evaluate(() => window.Boredism.chess.tap("f3"));
+await page.mouse.move(g1.x, g1.y); await page.mouse.down(); await page.mouse.move((g1.x + f3.x) / 2, (g1.y + f3.y) / 2, { steps: 4 }); await page.mouse.move(f3.x, f3.y, { steps: 4 }); await page.mouse.up();
+await sleep(200);
+ch = await page.evaluate(() => ({ moves: window.Boredism.chess.moves }));
+check(ch.moves[2] === "g1f3", "dragging the knight to f3 plays it " + JSON.stringify(ch.moves));
+await page.waitForFunction(() => window.Boredism.chess.moves.length === 4, { timeout: 8000 }).catch(() => {});
+await page.click("#chessPanel .mine-tools .ghost-btn"); await sleep(250);
+ch = await page.evaluate(() => ({ moves: window.Boredism.chess.moves, pieces: document.querySelectorAll("#chessPanel .chs-pc").length }));
+check(ch.moves.length === 2 && ch.pieces === 32, "Undo takes back your move and the answer " + JSON.stringify(ch));
+// promotion: the choice shows under the board, never over it
+await page.evaluate(() => window.Boredism.chess.load(["a2a4", "h7h5", "a4a5", "h5h4", "a5a6", "h4h3", "a6b7", "h3g2"], 1, "w"));
+await sleep(200);
+at = await page.evaluate(() => window.Boredism.chess.tap("b7")); await page.mouse.click(at.x, at.y); await sleep(100);
+at = await page.evaluate(() => window.Boredism.chess.tap("a8")); await page.mouse.click(at.x, at.y); await sleep(200);
+ch = await page.evaluate(() => { const r = document.querySelector("#chessPanel .chs-promo").getBoundingClientRect(), b = document.querySelector("#chessPanel .chs-board").getBoundingClientRect(); return { shown: !document.querySelector("#chessPanel .chs-promo").hidden, n: document.querySelectorAll("#chessPanel .chs-promo-btn").length, below: r.top >= b.bottom - 1, moves: window.Boredism.chess.moves.length }; });
+check(ch.shown && ch.n === 4 && ch.below && ch.moves === 8, "a pawn on the last rank asks what it becomes, under the board " + JSON.stringify(ch));
+await page.click('#chessPanel .chs-promo-btn[data-t="3"]'); await sleep(200);
+ch = await page.evaluate(() => ({ moves: window.Boredism.chess.moves, a8: window.Boredism.chess.pos.b[112], hidden: document.querySelector("#chessPanel .chs-promo").hidden }));
+check(ch.moves[8] === "b7a8b" && ch.a8 === 3 && ch.hidden, "picking the bishop promotes to a bishop " + JSON.stringify(ch));
+// checkmate: you win, the best is kept and the button says Play again
+await page.waitForFunction(() => !window.Boredism.chess.thinking, { timeout: 8000 }).catch(() => {});
+await page.evaluate(() => window.Boredism.chess.load(["f2f3", "e7e5", "g2g4"], 3, "b"));
+await sleep(200);
+ch = await page.evaluate(() => ({ flipped: document.querySelector("#chessPanel .chs-sq").getAttribute("data-sq"), ok: window.Boredism.chess.move("d8h4") }));
+await sleep(300);
+ch = Object.assign(ch, await page.evaluate(() => ({ status: window.Boredism.chess.status, msg: document.querySelector("#chessPanel .chs-msg").textContent, btn: [...document.querySelectorAll("#chessPanel .mine-tools .ghost-btn")].pop().textContent, label: [...document.querySelectorAll("#chessPanel .tet-stat-label")].pop().textContent, best: [...document.querySelectorAll("#chessPanel .tet-stat-value")].pop().textContent, box: !!document.querySelector("#chessPanel .mine-note") })));
+check(ch.flipped === "7" && ch.ok && ch.status === "won" && ch.msg === "Checkmate. You win." && ch.btn === "Play again" && ch.label === "New best" && ch.best === "1600" && !ch.box, "playing Black the board turns round; mating 1600 wins: New best 1600, Play again, no box " + JSON.stringify(ch));
+await page.screenshot({ path: SHOTS + "93-chess.png" });
+// a draw and check
+await page.evaluate(() => window.Boredism.chess.load(["e2e4", "f7f6", "d2d4", "g7g5"], 5, "w"));
+await sleep(200);
+await page.evaluate(() => window.Boredism.chess.move("d1h5")); await sleep(300);
+ch = await page.evaluate(() => ({ status: window.Boredism.chess.status, msg: document.querySelector("#chessPanel .chs-msg").textContent }));
+check(ch.status === "won" && ch.msg === "Checkmate. You win.", "a quick mate against 2200 counts too " + JSON.stringify(ch));
+await page.click("#arcadeBack"); await sleep(1300);
+f = await hubState();
+check(f.rows[8] === "Chess|Beat 2200", "the Chess row shows the strongest computer beaten " + JSON.stringify(f.rows[8]));
 // phones, light and dark
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await sleep(400);
 for (const look of ["paper", "slate"]) {
   await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
   await sleep(300);
-  for (const [shelf, id, sel] of [["gameism", "snake", ".snk-pad"], ["wordism", "ladder", ".gs-keys"], ["wordism", "hangman", ".gs-keys"]]) {
+  for (const [shelf, id, sel] of [["gameism", "snake", ".snk-pad"], ["gameism", "chess", ".chs-board"], ["wordism", "ladder", ".gs-keys"], ["wordism", "hangman", ".gs-keys"]]) {
     if ((await page.evaluate(() => window.Boredism.place)) !== shelf) {
       await page.goto("file://" + FILE); await sleep(900);
       await page.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
