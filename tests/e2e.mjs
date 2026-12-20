@@ -1966,8 +1966,10 @@ await page.screenshot({ path: SHOTS + "70-recallism.png" });
 // Presidents
 await page.click('#hubList .card[data-to="presidents"]'); await sleep(1300);
 const pr0 = await page.evaluate(() => ({ cells: document.querySelectorAll("#presidentsPanel .rc-cell").length, input: document.querySelector("#presidentsPanel .rc-input").disabled, time: document.querySelector("#presidentsPanel .tet-stat-value:nth-child(1)") && [...document.querySelectorAll("#presidentsPanel .tet-stat-value")].map((e) => e.textContent).join(), help: !document.getElementById("arcadeHelp").hidden }));
-check(pr0.cells === 47 && pr0.input && pr0.time === "0/47,8:00,0" && pr0.help, "Presidents: 47 numbered slots, 8:00, the answer box waits for Start " + JSON.stringify(pr0));
-await page.click("#presidentsPanel .play-btn");
+await sleep(1200);
+const pr0b = await page.evaluate(() => ({ cover: !document.querySelector("#presidentsPanel .rc-cover").hidden, time: [...document.querySelectorAll("#presidentsPanel .tet-stat-value")][1].textContent, status: window.Boredism.presidents.status }));
+check(pr0.cells === 47 && !pr0.input && pr0.time === "0/47,8:00,0" && pr0.help && !pr0b.cover && pr0b.time === "8:00" && pr0b.status === "ready", "Presidents: 47 numbered slots and no box first; the clock waits at 8:00 for the first letter " + JSON.stringify([pr0, pr0b]));
+await page.click("#presidentsPanel .rc-input");
 await page.keyboard.type("adams", { delay: 20 });
 await page.keyboard.type("cleveland", { delay: 20 });
 await sleep(100);
@@ -1979,11 +1981,13 @@ await page.click("#presidentsPanel .mine-tools .ghost-btn");
 const pr2 = await page.evaluate(() => ({ missed: document.querySelectorAll("#presidentsPanel .rc-cell.missed").length, cover: document.querySelector("#presidentsPanel .rc-input").placeholder, box: !document.querySelector("#presidentsPanel .rc-cover").hidden, best: localStorage.getItem("boredism:best:recall:presidents"), btn: document.querySelector("#presidentsPanel .mine-tools .ghost-btn").textContent }));
 check(pr2.missed === 42 && /^5 of 47 in \d:\d\d\. New best!/.test(pr2.cover) && !pr2.box && pr2.best && pr2.btn === "Play again", "giving up shows the 42 missed with no box over them, and the score and a new best in the answer box " + JSON.stringify(pr2));
 await page.screenshot({ path: SHOTS + "71-presidents.png" });
+await page.click("#presidentsPanel .mine-tools .ghost-btn");
+const pr3 = await page.evaluate(() => ({ status: window.Boredism.presidents.status, filled: document.querySelectorAll("#presidentsPanel .rc-cell.found, #presidentsPanel .rc-cell.missed").length, time: [...document.querySelectorAll("#presidentsPanel .tet-stat-value")][1].textContent, give: document.querySelector("#presidentsPanel .mine-tools .ghost-btn").hidden }));
+check(pr3.status === "ready" && pr3.filled === 0 && pr3.time === "8:00" && pr3.give, "Play again clears the list and waits for the first letter " + JSON.stringify(pr3));
 await page.click("#arcadeBack"); await sleep(1300);
 check((await hubState()).rows[0] === "Presidents|Best 5/47", "the best shows on Presidents' row");
 // Elements: a full game
 await page.click('#hubList .card[data-to="elements"]'); await sleep(1300);
-await page.click("#elementsPanel .play-btn");
 const names = await page.evaluate(() => window.RECALL_SETS.elements.items.map((e) => e.name));
 for (const n of names) await page.evaluate((n) => window.Boredism.elements.type(n), n);
 await sleep(200);

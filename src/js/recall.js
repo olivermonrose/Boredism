@@ -103,7 +103,6 @@
     input.autocapitalize = "off";
     input.spellcheck = false;
     input.setAttribute("autocorrect", "off");
-    input.disabled = true;
     answerRow.appendChild(input);
     wrap.appendChild(answerRow);
 
@@ -135,6 +134,7 @@
     cover.appendChild(coverTitle);
     cover.appendChild(coverText);
     cover.appendChild(startBtn);
+    cover.hidden = true; // no box before the game (Oliver): the clock starts at your first letter
     field.appendChild(cover);
     wrap.appendChild(field);
     container.appendChild(wrap);
@@ -172,7 +172,7 @@
     }
     function stop() { if (tick) { clearInterval(tick); tick = null; } }
 
-    function start() {
+    function start(keep) {
       game = new Game(set);
       status = "playing";
       left = LIMIT;
@@ -181,7 +181,7 @@
       giveBtn.hidden = false;
       giveBtn.textContent = "Give up";
       input.disabled = false;
-      input.value = "";
+      if (!keep) input.value = "";
       input.placeholder = "";
       stats();
       run();
@@ -202,6 +202,7 @@
       if (game.score() === set.items.length) end("done");
     }
     function check() {
+      if (status === "ready" && input.value.trim()) start(true);
       if (status !== "playing") return;
       clearTimeout(pending);
       pending = null;
@@ -235,14 +236,29 @@
 
     input.addEventListener("input", check);
     input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
-    startBtn.addEventListener("click", start);
-    giveBtn.addEventListener("click", function () { if (status === "playing") end("giveup"); else start(); });
+    startBtn.addEventListener("click", function () { start(); });
+    // after a game: back to an empty board, the clock waiting for your first letter
+    function reset() {
+      stop();
+      status = "ready";
+      game = null;
+      left = LIMIT;
+      clearBoard();
+      giveBtn.hidden = true;
+      input.disabled = false;
+      input.value = "";
+      input.placeholder = "";
+      stats();
+      input.focus({ preventScroll: true });
+    }
+    giveBtn.addEventListener("click", function () { if (status === "playing") end("giveup"); else reset(); });
     stats();
 
     return {
       show: function () {
         active = true; showBest(); stats();
-        if (status === "playing") { run(); input.focus({ preventScroll: true }); }
+        if (status === "playing") run();
+        if (status !== "over") input.focus({ preventScroll: true });
       },
       hide: function () {
         active = false;
