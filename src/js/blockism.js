@@ -257,7 +257,7 @@
         lines.rows.forEach(function (r) { for (var x = 0; x < N; x++) mark[r * N + x] = 1; });
         lines.cols.forEach(function (c) { for (var y = 0; y < N; y++) mark[y * N + c] = 1; });
       }
-      var flashOn = flash && Math.floor((performance.now() - flash.t) / (FLASH_MS / 4)) % 2 === 0;
+      var flashA = flash ? Math.max(0, 1 - (performance.now() - flash.t) / FLASH_MS) : 0; // cleared squares fade out smoothly
       for (var i = 0; i < N * N; i++) {
         var x = i % N, y = (i - x) / N;
         // empty squares: a quiet checker of wells
@@ -266,7 +266,7 @@
         g.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
         g.globalAlpha = 1;
         if (game.board[i]) block(g, x * cell, y * cell, cell, mark[i] ? colors.muted : colors.ink);
-        if (flash && flash.cells[i] && flashOn) { g.fillStyle = colors.ink; g.fillRect(x * cell, y * cell, cell, cell); }
+        if (flash && flash.cells[i] && flashA > 0) { g.globalAlpha = flashA; g.fillStyle = colors.ink; g.fillRect(x * cell, y * cell, cell, cell); g.globalAlpha = 1; }
       }
       if (land) { g.save(); g.globalAlpha = 0.35; piece(g, game.hand[drag.slot], drag.x * cell, drag.y * cell, cell, colors.ink); g.restore(); }
       // lines this piece would clear: a bold outline around each

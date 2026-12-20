@@ -196,7 +196,7 @@ await page.click('#hubList .card[data-to="geographism"]');
 const morphed = await page.evaluate(() => document.getElementById("hubTitle").getAnimations().length);
 const eases = await page.evaluate(() => document.getAnimations().map((a) => a.effect.getTiming().easing));
 let art = await artState();
-check(eases.some((e) => /^steps\(4(, end)?\)$/.test(e)), "the new screen develops in e-paper steps, not a smooth fade " + JSON.stringify(eases));
+check(eases.length > 0 && !eases.some((e) => /steps/.test(e)), "the new screen fades in smoothly, with no stepped easing (Oliver) " + JSON.stringify(eases));
 check(art.layer && art.mark && !art.map, "the circle in the mark grows into the map while the rest of the mark steps away " + JSON.stringify(art));
 hs = await hubState();
 check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globe|,America|" && hs.title === "Geographism. | Boredism", "Geographism. lists Globe and America " + JSON.stringify(hs));
@@ -1368,7 +1368,7 @@ check(cabMid.art === "cabinet" && cabMid.anims > 0 && cab.art === "cabinet" && c
     const box = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round(r.top); };
     return { stem: box(".cab-t-stem rect"), row: box(".cab-row rect"), rowOn: getComputedStyle(document.querySelector(".cab-row")).opacity, above: box(".cab-above rect") };
   }, t);
-  const s0 = await at(0), s1 = await at(2080), s2 = await at(3300), s3 = await at(4700);
+  const s0 = await at(0), s1 = await at(2240), s2 = await at(3300), s3 = await at(4700);
   check(s1.stem === s1.row && s1.rowOn === "1" && s2.rowOn === "0" && s2.above > s0.above && s3.stem === s0.stem && s3.rowOn === "1" && s3.above === s0.above, "the cabinet's T drops into the gap, the row clears, and the loop starts over " + JSON.stringify([s0, s1, s2, s3]));
   await page.evaluate(() => document.getAnimations().forEach((a) => a.play()));
   const logo = await page.evaluate(() => document.querySelectorAll("#hubCab .cab-logo").length);

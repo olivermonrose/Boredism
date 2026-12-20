@@ -268,12 +268,14 @@
       var now = performance.now();
       fades = fades.filter(function (f) { return now - f.t < 180; });
       fades.forEach(function (f) {
-        var k = Math.floor((now - f.t) / 60); // 3 steps
+        var k = (now - f.t) / 60; // grows smoothly as it fades
+        g.globalAlpha = 1 - (now - f.t) / 180;
         var x = (f.i % COLS) * BW, y = TOP + Math.floor(f.i / COLS) * BH;
         g.strokeStyle = colors.ink;
         g.lineWidth = 1.4;
         var inset = 1 + k * 2.5;
         g.strokeRect(x + inset, y + inset * 0.5, BW - inset * 2, BH - inset);
+        g.globalAlpha = 1;
       });
       // paddle and ball
       g.fillStyle = colors.ink;

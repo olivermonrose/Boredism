@@ -208,7 +208,7 @@
     function shake() {
       var row = board.children[game.rows.length];
       if (row.animate) row.animate([{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(0)" }],
-        { duration: 280, easing: "steps(5, end)" });
+        { duration: 280, easing: "ease-in-out" });
     }
 
     function enter() {
@@ -226,7 +226,7 @@
         setTimeout(function () {
           var t = tiles[r][c];
           t.classList.add(MARK_CLASS[res.marks[c]]);
-          if (t.animate) t.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: REVEAL_MS * 1.4, easing: "steps(3, end)" });
+          if (t.animate) t.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: REVEAL_MS * 1.4, easing: "ease-out" });
         }, c * REVEAL_MS);
       })(c);
       setTimeout(function () {
@@ -277,7 +277,7 @@
         cur = next >= 0 ? next : Math.min(LEN - 1, at + 1);
         paint();
         var t = tiles[game.rows.length][at];
-        if (t.animate) t.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 90, easing: "steps(2, end)" });
+        if (t.animate) t.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 110, easing: "ease-out" });
       }
     }
 

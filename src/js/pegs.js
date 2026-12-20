@@ -347,8 +347,10 @@
       pops = pops.filter(function (q) { return now - q.t < 200; });
       pops.forEach(function (q) {
         if (now < q.t) { drawPeg(g, q.p, true); return; }
-        var k = Math.floor((now - q.t) / 50);
+        var k = (now - q.t) / 50;
+        g.globalAlpha = Math.max(0, 1 - (now - q.t) / 200);
         g.beginPath(); g.arc(q.p.x, q.p.y, PR + 2 + k * 3, 0, Math.PI * 2); g.lineWidth = 1.4; g.strokeStyle = colors.ink; g.stroke();
+        g.globalAlpha = 1;
       });
       // launcher: the mark's triangle, pointing where you aim
       g.save();
@@ -378,7 +380,7 @@
       floaters = floaters.filter(function (f) { return now - f.t < 700; });
       g.textAlign = "center";
       floaters.forEach(function (f) {
-        var k = Math.floor((now - f.t) / 140);
+        var k = (now - f.t) / 140;
         g.font = "700 " + (f.big ? 15 : 11) + "px " + colors.font;
         g.fillStyle = f.big ? colors.ink : colors.muted;
         g.fillText(f.text, f.x, f.y - 12 - k * 5);

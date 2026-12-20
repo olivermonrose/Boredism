@@ -442,12 +442,12 @@
       // a fine dot at each cell corner, like graph paper
       g.fillStyle = colors.rule;
       for (var y = 1; y < ROWS - HIDDEN; y++) for (var x = 1; x < COLS; x++) g.fillRect(x * cell - 1, y * cell - 1, 2, 2);
-      var flashOn = eng.clearing && Math.floor((performance.now() - clearT) / (CLEAR_MS / 4)) % 2 === 0;
+      var flashA = eng.clearing ? Math.max(0, 1 - (performance.now() - clearT) / CLEAR_MS) : 0; // full rows fade out smoothly
       for (var r = HIDDEN; r < ROWS; r++) {
         var clearingRow = eng.clearing && eng.clearing.indexOf(r) >= 0;
         if (clearingRow) {
           // full rows flash, e-paper style: ink, then paper
-          if (flashOn) { g.fillStyle = colors.ink; g.fillRect(0, (r - HIDDEN) * cell, W, cell); }
+          if (flashA > 0) { g.globalAlpha = flashA; g.fillStyle = colors.ink; g.fillRect(0, (r - HIDDEN) * cell, W, cell); g.globalAlpha = 1; }
           continue;
         }
         for (var c = 0; c < COLS; c++) {

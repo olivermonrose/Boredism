@@ -706,6 +706,7 @@
   // A box that grows from one rectangle to another (the cabinet's screen and
   // a game's board), then steps away like the rest of the e-paper.
   var growAnim = null;
+  var SMOOTH = "cubic-bezier(.25,.1,.25,1)"; // fades ease in and out smoothly (Oliver: smooth, not stepped)
   function growBox(a, b, hideDuring) {
     if (!a || !b || !a.width || !b.width) return;
     var box = els.screenGrow;
@@ -716,7 +717,7 @@
     growAnim = box.animate([frame(a), frame(b)], { duration: GROW_MS, easing: "cubic-bezier(.3,.7,.2,1)", fill: "both" });
     var anim = growAnim;
     anim.onfinish = function () {
-      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DEVELOP_MS, easing: "steps(4, end)", fill: "both" }).onfinish = function () {
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DEVELOP_MS, easing: SMOOTH, fill: "both" }).onfinish = function () {
         if (growAnim !== anim) return;
         box.hidden = true;
         box.getAnimations().forEach(function (x) { x.cancel(); });
@@ -743,7 +744,7 @@
   function drawLines(list, a, b, ms, delay) {
     Array.prototype.forEach.call(list, function (el, i) {
       el.animate([{ strokeDasharray: "1 1", strokeDashoffset: a }, { strokeDasharray: "1 1", strokeDashoffset: b }],
-        { duration: ms, delay: delay + i * 22, easing: "steps(10, end)", fill: "both" });
+        { duration: ms, delay: delay + i * 22, easing: "cubic-bezier(.45,0,.25,1)", fill: "both" });
     });
   }
   function cabinetIn() {
@@ -1041,7 +1042,7 @@
   }
   function fadeAll(list, a, b, ms, delay) {
     Array.prototype.forEach.call(list, function (el) {
-      el.animate([{ opacity: a }, { opacity: b }], { duration: ms, delay: delay || 0, easing: "steps(4, end)", fill: "both" });
+      el.animate([{ opacity: a }, { opacity: b }], { duration: ms, delay: delay || 0, easing: SMOOTH, fill: "both" });
     });
   }
 
@@ -1069,13 +1070,13 @@
   }
 
   // ---------- transitions ----------
-  // Screens change like an e-paper page: the new one develops in a few quick
-  // steps rather than a smooth fade. What you clicked carries over: a row's
+  // Screens change with a quick, smooth fade (Oliver asked for smooth over
+  // e-paper steps). What you clicked carries over: a row's
   // name grows into the next screen's heading (and shrinks back going back),
   // the mark's circle grows into Geographism.'s map, and the map curls up
   // into Globeism.'s globe.
   var reduceMotion = !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  var DEVELOP_MS = 280;
+  var DEVELOP_MS = 300;
   var MORPH_MS = 480;
   var MARK_MS = 760;
   var CURL_MS = 1250;
@@ -1132,7 +1133,7 @@
     Array.prototype.forEach.call(node.children, function (child) {
       if (child.hidden || skip.indexOf(child) >= 0) return;
       if (skip.some(function (x) { return child.contains(x); })) { develop(child, skip, delay); return; }
-      child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DEVELOP_MS, delay: delay, easing: "steps(4, end)", fill: "backwards" });
+      child.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DEVELOP_MS, delay: delay, easing: SMOOTH, fill: "backwards" });
     });
   }
 
@@ -1164,7 +1165,7 @@
     };
     layer.hidden = false;
     function lerp(a, b, e) { return a + (b - a) * e; }
-    function quarter(x) { return Math.round(Math.max(0, Math.min(1, x)) * 4) / 4; } // e-paper steps
+    function quarter(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); } // smooth (was e-paper quarter steps)
     function frame(now) {
       if (morphJob !== job) return;
       var p = Math.min(1, (now - t0) / ms);
