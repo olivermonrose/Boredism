@@ -2279,10 +2279,10 @@ await sleep(200);
 pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, moving: window.Boredism.pool.table.moving() }));
 check(pl.phase === "roll" && pl.moving, "letting go of the bar breaks " + JSON.stringify(pl));
 await page.waitForFunction(() => window.Boredism.pool.phase !== "roll" && window.Boredism.pool.phase !== "settled", { timeout: 15000 }).catch(() => {});
-pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, brk: window.Boredism.pool.rules.isBreak, spread: (() => { const t = window.Boredism.pool.table; let n = 0; for (let i = 1; i < 16; i++) if (!t.on[i] || Math.abs(t.x[i] - 58.5) > 5) n++; return n; })() }));
+pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, brk: window.Boredism.pool.rules.isBreak, spread: (() => { const t = window.Boredism.pool.table; let n = 0; for (let i = 1; i < 16; i++) if (!t.on[i] || Math.abs(t.x[i] - window.Pool.FOOT.x) > 5) n++; return n; })() }));
 check(!pl.brk && (pl.phase === "aim" || pl.phase === "cpu") && pl.spread >= 5, "the break spreads the rack and the next turn starts " + JSON.stringify(pl));
 // a straight pot keeps your turn and gives you the group
-await page.evaluate(() => { const L = 78, d = Math.SQRT1_2; window.Boredism.pool.setup([[11, L - 8, 8], [0, L - 8 - d * 12, 8 + d * 12], [3, 20, 30], [8, 30, 25]], "p"); });
+await page.evaluate(() => { const L = window.Pool.L, d = Math.SQRT1_2; window.Boredism.pool.setup([[11, L - 8, 8], [0, L - 8 - d * 12, 8 + d * 12], [3, 20, 30], [8, 30, 25]], "p"); });
 await sleep(100);
 await page.evaluate(() => window.Boredism.pool.shoot(Math.atan2(-Math.SQRT1_2, Math.SQRT1_2), 0.35));
 await page.waitForFunction(() => window.Boredism.pool.phase === "aim" || window.Boredism.pool.phase === "cpu", { timeout: 10000 }).catch(() => {});
@@ -2304,12 +2304,16 @@ let cb = await page.evaluate(() => window.Boredism.pool.toScreen(20, 20)), to = 
 await page.mouse.move(cb.x, cb.y); await page.mouse.down(); await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up();
 pl = await page.evaluate(() => ({ x: Math.round(window.Boredism.pool.table.x[0]), y: Math.round(window.Boredism.pool.table.y[0]), phase: window.Boredism.pool.phase }));
 check(pl.x === 40 && pl.y === 30 && pl.phase === "aim", "with ball in hand you drag the cue ball anywhere " + JSON.stringify(pl));
+// the cue stays where you left it when your turn starts (it doesn't lock onto a ball)
+pl = await page.evaluate(() => { const c = window.Boredism.pool; c.aim = 1.234; c.setup([[0, 20, 16], [9, 50, 26], [4, 40, 10], [8, 45, 20]], "p", "stripe"); return { aim: c.aim, phase: c.phase }; });
+check(pl.aim === 1.234 && pl.phase === "aim", "a new turn keeps your cue where it was " + JSON.stringify(pl));
+await page.evaluate(() => { const c = window.Boredism.pool; c.setup([[0, 40, 30], [9, 60, 26], [4, 40, 10], [8, 45, 20]], "p", "stripe"); });
 // tapping the table aims at that point
 to = await page.evaluate(() => window.Boredism.pool.toScreen(60, 30)); await page.mouse.click(to.x, to.y);
 pl = await page.evaluate(() => Math.abs(window.Boredism.pool.aim) < 0.03);
 check(pl, "tapping on the table aims the cue there");
 // the 8 after your group wins: New best and Play again
-await page.evaluate(() => { const L = 78, d = Math.SQRT1_2; window.Boredism.pool.setup([[8, L - 8, 8], [0, L - 8 - d * 12, 8 + d * 12], [3, 20, 30]], "p", "stripe"); });
+await page.evaluate(() => { const L = window.Pool.L, d = Math.SQRT1_2; window.Boredism.pool.setup([[8, L - 8, 8], [0, L - 8 - d * 12, 8 + d * 12], [3, 20, 30]], "p", "stripe"); });
 await page.evaluate(() => window.Boredism.pool.shoot(Math.atan2(-Math.SQRT1_2, Math.SQRT1_2), 0.35));
 await page.waitForFunction(() => window.Boredism.pool.phase === "over", { timeout: 10000 }).catch(() => {});
 pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, msg: document.querySelector("#poolPanel .pool-msg").textContent, btn: document.querySelector("#poolPanel .mine-tools .ghost-btn").textContent, again: document.querySelector("#poolPanel .mine-tools .ghost-btn").classList.contains("is-again"), label: [...document.querySelectorAll("#poolPanel .tet-stat-label")].pop().textContent, best: JSON.parse(localStorage.getItem("boredism:best:pool") || "{}").normal }));

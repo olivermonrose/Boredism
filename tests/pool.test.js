@@ -116,3 +116,19 @@ test("the computer finds a pot: Hard sinks a simple shot, Normal at least hits i
     if (hard) assert.ok(t.potted.includes(4), "hard pots it");
   }
 });
+
+test("pockets: a ball along the cushion drops in the corner; one driven into a jaw comes back out", () => {
+  const t = only([[0, 20, P.R + 0.05]]);
+  t.shoot(Math.PI, 0.3);
+  t.run();
+  assert.deepEqual(t.potted, [0], "rolled along the cushion into the corner");
+  const side = P.POCKETS.find((p) => p.side && p.y < 0), jx = side.jaws[1][0];
+  const j = only([[0, jx, 10]]);
+  j.shoot(-Math.PI / 2, 0.3);
+  j.run();
+  assert.ok(j.on[0] && j.rails >= 1 && j.y[0] > 2, "bounced off the jaw: " + j.y[0]);
+  const s = only([[0, P.L / 2, 10]]);
+  s.shoot(-Math.PI / 2, 0.3);
+  s.run();
+  assert.deepEqual(s.potted, [0], "straight into the side pocket");
+});

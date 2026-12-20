@@ -1538,25 +1538,44 @@ body::after {
   .chs-sq.sel { box-shadow: inset 0 0 0 3px var(--fg); }
 }
 @media (prefers-reduced-motion: reduce) { .chs-pc { transition: none; } }
-/* Pool (Gameism.) */
-.pool { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.pool-field { display: flex; align-items: flex-start; gap: 10px; }
-.pool-canvas { display: block; touch-action: none; }
-.pool-side { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 4px; }
-.pool-spin { position: relative; width: 44px; height: 44px; border-radius: 50%; border: 1.6px solid var(--fg); background: var(--cp-w); cursor: pointer; touch-action: none; box-sizing: border-box; }
-.pool-spin-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--cp-b); transition: left .12s ease, top .12s ease; }
-.pool-power { position: relative; width: 26px; border: 1.6px solid var(--fg); border-radius: 6px; cursor: ns-resize; touch-action: none; overflow: hidden; box-sizing: border-box; opacity: .4; transition: opacity .2s ease; }
-.pool-yours .pool-power { opacity: 1; }
-.pool-power-fill { position: absolute; left: 0; right: 0; top: 0; height: 0; background: var(--fg); }
+/* Pool (Gameism.): a black rail, grey cloth, black pockets; balls stay
+   white and black in both looks, like chess pieces */
+:root, :root[data-look="paper"] { --pool-cloth: #bab8b0; --pool-cush: #a6a49c; --pool-rail: #1c1c1a; --pool-hole: #0a0a09; --pool-lip: #8e8c85; --pool-sight: #e4e2db; --pool-line: #fbfaf6; --pool-tip: #4a4945; }
+:root[data-look="slate"] { --pool-cloth: #5c5b56; --pool-cush: #4c4b47; --pool-rail: #121211; --pool-hole: #050505; --pool-lip: #45443f; --pool-sight: #bdbbb3; --pool-line: #f3f1ea; --pool-tip: #3a3936; }
+.pool { display: flex; flex-direction: column; align-items: center; gap: 12px; overflow: hidden; }
+.pool-field { position: relative; display: flex; align-items: stretch; gap: 14px; }
+.pool-over { position: absolute; z-index: 2; pointer-events: none; }
+.pool-bar { position: relative; z-index: 3; }
+.pool-canvas { display: block; touch-action: none; cursor: crosshair; }
+.pool-side { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 54px; }
+.pool-spin { position: relative; flex: none; width: 50px; height: 50px; border-radius: 50%; background: var(--cp-w); box-shadow: inset 0 0 0 1.5px var(--cp-b), 0 2px 5px rgba(0,0,0,.22); cursor: pointer; touch-action: none; opacity: .45; transition: opacity .2s ease; }
+.pool-spin::before, .pool-spin::after { content: ""; position: absolute; background: var(--cp-b); opacity: .2; }
+.pool-spin::before { left: 20%; right: 20%; top: 50%; height: 1px; margin-top: -.5px; }
+.pool-spin::after { top: 20%; bottom: 20%; left: 50%; width: 1px; margin-left: -.5px; }
+.pool-spin-dot { position: absolute; z-index: 1; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--cp-b); box-shadow: 0 0 0 2px var(--cp-w); transition: left .12s ease, top .12s ease; }
+.pool-power { position: relative; flex: 1; width: 34px; border-radius: 17px; background: var(--pool-rail); box-shadow: inset 0 2px 6px rgba(0,0,0,.5); overflow: hidden; touch-action: none; cursor: ns-resize; opacity: .45; transition: opacity .2s ease; }
+.pool-yours .pool-power, .pool-yours .pool-spin { opacity: 1; }
+.pool-power-mark { position: absolute; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; background: var(--pool-sight); transform: scale(.75, 1.1) rotate(45deg); }
+.pool-power-cue { position: absolute; left: 50%; top: 10px; width: 16px; height: calc(100% - 12px); margin-left: -8px; overflow: visible; }
+.pool-power-cue .pc-tip { fill: var(--pool-tip); }
+.pool-power-cue .pc-light { fill: var(--cp-w); }
+.pool-power-cue .pc-dark { fill: var(--cp-b); }
+.pool-power-cue .pc-wrap { fill: #3a3936; }
+.pool-power-cue .pc-line { fill: none; stroke: var(--cp-b); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .5; }
 .pool-g { display: inline-block; width: .52em; height: .52em; border-radius: 50%; margin-right: .18em; vertical-align: .08em; border: 2px solid var(--fg); box-sizing: border-box; }
 .pool-g-solid { background: var(--fg); }
 .pool-g-stripe { background: linear-gradient(var(--bg) 0 28%, var(--fg) 28% 72%, var(--bg) 72%); }
-.pool-msg { text-align: center; min-height: 22px; }
+.pool .tet-stat-label { transition: color .2s ease; }
+.pool .pool-turn .tet-stat-label { color: var(--fg); font-weight: 700; }
+.pool-msg { position: relative; z-index: 3; text-align: center; min-height: 22px; }
 @media (max-width: 760px) {
   .pool { gap: 8px; }
-  .pool-field { gap: 6px; }
+  .pool-field { gap: 8px; }
+  .pool-side { width: 40px; gap: 10px; }
   .pool-spin { width: 38px; height: 38px; }
-  .pool-power { width: 24px; }
+  .pool-spin-dot { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
+  .pool-power { width: 28px; border-radius: 14px; }
+  .pool-power-cue { width: 14px; margin-left: -7px; }
 }
 </style>
 </head>
@@ -11161,9 +11180,13 @@ function ChessCore() {
 /*
  * Pool (Gameism.): 8-ball against the computer, Normal or Hard.
  *
- * Table in inches (a 7-foot table: 78 by 39 playing surface, balls 2.25 across), stepped
- * at 480 Hz: rolling drag, ball-ball collisions, cushions with pocket jaws,
- * follow/draw and side spin on the cue ball. The same steps run the shots
+ * The table is in inches: a 64 by 32 playing surface (a little smaller than a
+ * bar table, so the balls read well on a phone), balls 2.25 across. Corner
+ * pockets are 4.6 across the mouth and side pockets 5.2, with angled facings
+ * (142 degrees at the corners, 104 at the sides) that balls rattle off. It
+ * steps at 480 Hz: rolling drag, ball-ball collisions, cushions and jaws as
+ * line segments, and the cue ball's spin after the first hit (natural roll,
+ * follow, draw), plus side spin off the cushions. The same steps run the shots
  * you see and the shots the computer tries out in its head.
  *
  * Rules (8-ball): break from behind the head string; the table is open
@@ -11173,30 +11196,81 @@ function ChessCore() {
  * side ball in hand anywhere. Potting the 8 early, or on a foul, loses; an 8
  * potted on the break is set back on its spot.
  *
+ * Drawing: the table is painted once to a layer; each ball is a small sphere
+ * painted pixel by pixel from its own turning (it rolls as it moves), with
+ * its number in a disc on each side.
+ *
  * Records: "pool:stats" { normal, hard: { played, won, streak, best } } and
  * "best:pool" { normal, hard } (best win streaks).
  */
 (function (root) {
   "use strict";
-  var L = 78, W = 39, R = 1.125, C = 3.2, S = 2.4;
-  var DT = 1 / 480, A = 10, K = 0.95, E_BALL = 0.95, E_RAIL = 0.75, VMAX = 300, STOP = 0.6;
+  var L = 64, W = 32, R = 1.125;
+  var CM = 3.25, SM = 2.6, CUSH = 1.5, RAILW = 2.8, RAIL = CUSH + RAILW;
+  var DT = 1 / 480, A = 10, K = 0.95, E_BALL = 0.95, E_RAIL = 0.75, VMAX = 300, STOP = 0.6, SLIP = 0.12;
   var HEAD = L / 4, FOOT = { x: L * 3 / 4, y: W / 2 };
-  var POCKETS = [
-    { x: -1, y: -1, r: 3, ax: 0.4, ay: 0.4, side: false }, { x: L / 2, y: -1.7, r: 2.7, ax: L / 2, ay: -0.6, side: true }, { x: L + 1, y: -1, r: 3, ax: L - 0.4, ay: 0.4, side: false },
-    { x: -1, y: W + 1, r: 3, ax: 0.4, ay: W - 0.4, side: false }, { x: L / 2, y: W + 1.7, r: 2.7, ax: L / 2, ay: W + 0.6, side: true }, { x: L + 1, y: W + 1, r: 3, ax: L - 0.4, ay: W - 0.4, side: false },
-  ];
-  var JAWS = [[C, 0], [L / 2 - S, 0], [L / 2 + S, 0], [L - C, 0], [C, W], [L / 2 - S, W], [L / 2 + S, W], [L - C, W], [0, C], [0, W - C], [L, C], [L, W - C]];
-  function inX(x) { return (x >= C && x <= L / 2 - S) || (x >= L / 2 + S && x <= L - C); }
-  function inY(y) { return y >= C && y <= W - C; }
+  var COT_C = 1 / Math.tan(38 * Math.PI / 180), TAN_S = Math.tan(14 * Math.PI / 180);
+  var POCKETS = [], SEGS = [];
+  (function build() {
+    function seg(a, b, kind) {
+      var dx = b[0] - a[0], dy = b[1] - a[1];
+      SEGS.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], dx: dx, dy: dy, l2: dx * dx + dy * dy, kind: kind });
+    }
+    function corner(cx, cy, sx, sy) {
+      // (sx, sy) points into the table
+      var j1 = [cx + sx * CM, cy], e1 = [cx + sx * (CM - COT_C * CUSH), cy - sy * CUSH];
+      var j2 = [cx, cy + sy * CM], e2 = [cx - sx * CUSH, cy + sy * (CM - COT_C * CUSH)];
+      seg(j1, e1, 3); seg(j2, e2, 3);
+      var mx = (j1[0] + j2[0]) / 2, my = (j1[1] + j2[1]) / 2, ix = -sx * Math.SQRT1_2, iy = -sy * Math.SQRT1_2;
+      var ax = mx + ix, ay = my + iy, tx = sx * Math.SQRT1_2, ty = -sy * Math.SQRT1_2;
+      POCKETS.push({ x: cx - sx * 0.55, y: cy - sy * 0.55, r: 2.25, dr: 2.25, side: false, jaws: [j1, j2], ends: [e1, e2],
+        aims: [[ax, ay], [ax + tx * 0.5, ay + ty * 0.5], [ax - tx * 0.5, ay - ty * 0.5]], ax: ax, ay: ay });
+    }
+    function side(cy, sy) {
+      var mx = L / 2, j1 = [mx - SM, cy], e1 = [mx - SM + TAN_S * CUSH, cy - sy * CUSH], j2 = [mx + SM, cy], e2 = [mx + SM - TAN_S * CUSH, cy - sy * CUSH];
+      seg(j1, e1, 3); seg(j2, e2, 3);
+      var ay = cy - sy * 0.6;
+      POCKETS.push({ x: mx, y: cy - sy * 1.9, r: 2.3, dr: 2.15, side: true, jaws: [j1, j2], ends: [e1, e2],
+        aims: [[mx, ay], [mx - 0.6, ay], [mx + 0.6, ay]], ax: mx, ay: ay });
+    }
+    corner(0, 0, 1, 1); side(0, 1); corner(L, 0, -1, 1);
+    corner(0, W, 1, -1); side(W, -1); corner(L, W, -1, -1);
+    // the cushion noses between the pockets
+    seg([CM, 0], [L / 2 - SM, 0], 1); seg([L / 2 + SM, 0], [L - CM, 0], 1);
+    seg([CM, W], [L / 2 - SM, W], 1); seg([L / 2 + SM, W], [L - CM, W], 1);
+    seg([0, CM], [0, W - CM], 2); seg([L, CM], [L, W - CM], 2);
+  })();
+  var EDGE = R + 0.001;
   function solid(n) { return n >= 1 && n <= 7; }
   function stripe(n) { return n >= 9 && n <= 15; }
+  // a ball centred at (x, y) is in pocket p's hole
+  function inPocket(x, y) {
+    for (var p = 0; p < 6; p++) {
+      var P = POCKETS[p], dx = x - P.x, dy = y - P.y;
+      if (dx * dx + dy * dy < P.r * P.r) return p;
+    }
+    return -1;
+  }
+  // a ball centred at (x, y) touches a cushion or jaw
+  function onCushion(x, y) {
+    if (x > EDGE && x < L - EDGE && y > EDGE && y < W - EDGE) return false;
+    if (x < -CUSH || x > L + CUSH || y < -CUSH || y > W + CUSH) return true;
+    for (var k = 0; k < SEGS.length; k++) {
+      var s = SEGS[k], u = ((x - s.ax) * s.dx + (y - s.ay) * s.dy) / s.l2;
+      u = u < 0 ? 0 : u > 1 ? 1 : u;
+      var qx = x - s.ax - s.dx * u, qy = y - s.ay - s.dy * u;
+      if (qx * qx + qy * qy < R * R) return true;
+    }
+    return false;
+  }
 
   // ---------------------------------------------------------------- table
   function Table() {
     this.x = new Float64Array(16); this.y = new Float64Array(16);
     this.vx = new Float64Array(16); this.vy = new Float64Array(16);
     this.on = new Uint8Array(16);
-    this.spinX = 0; this.spinY = 0;
+    this.spinX = 0; this.spinY = 0; this.travel = 0;
+    this.slipX = 0; this.slipY = 0; this.slipT = 0;
     this.first = -1; this.potted = []; this.rails = 0;
     this.events = null; // a list to fill with sounds, or null
   }
@@ -11208,13 +11282,13 @@ function ChessCore() {
   Table.prototype.rack = function (rnd) {
     rnd = rnd || Math.random;
     // the 8 in the middle, a solid and a stripe in the back corners, the rest mixed
-    var rest = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15], order = [];
+    var rest = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15];
     var s = 1 + Math.floor(rnd() * 7), st = 9 + Math.floor(rnd() * 7);
     rest.splice(rest.indexOf(s), 1); rest.splice(rest.indexOf(st), 1);
     for (var i = rest.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = rest[i]; rest[i] = rest[j]; rest[j] = t; }
     var corners = rnd() < 0.5 ? [s, st] : [st, s], k = 0;
     this.on.fill(0); this.vx.fill(0); this.vy.fill(0);
-    var gap = 0.004, dx = Math.sqrt(3) * (R + gap), n = 0;
+    var gap = 0.004, dx = Math.sqrt(3) * (R + gap);
     for (var row = 0; row < 5; row++) for (var c = 0; c <= row; c++) {
       var ball;
       if (row === 2 && c === 1) ball = 8;
@@ -11224,18 +11298,19 @@ function ChessCore() {
       this.x[ball] = FOOT.x + row * dx;
       this.y[ball] = FOOT.y + (c - row / 2) * 2 * (R + gap);
       this.on[ball] = 1;
-      n++;
     }
     this.x[0] = HEAD; this.y[0] = W / 2; this.on[0] = 1;
   };
   Table.prototype.moving = function () {
+    if (this.slipT > 0 && this.on[0]) return true;
     for (var i = 0; i < 16; i++) if (this.on[i] && (this.vx[i] || this.vy[i])) return true;
     return false;
   };
   Table.prototype.shoot = function (angle, power, spinX, spinY) {
     var v = Math.max(0, Math.min(1, power)) * VMAX;
     this.vx[0] = Math.cos(angle) * v; this.vy[0] = Math.sin(angle) * v;
-    this.spinX = spinX || 0; this.spinY = spinY || 0;
+    this.spinX = spinX || 0; this.spinY = spinY || 0; this.travel = 0;
+    this.slipX = this.slipY = this.slipT = 0;
     this.first = -1; this.potted = []; this.rails = 0;
   };
   Table.prototype.free = function (px, py, skip) {
@@ -11252,13 +11327,18 @@ function ChessCore() {
   function ev(t, e) { if (t.events) t.events.push(e); }
   Table.prototype.step = function () {
     var x = this.x, y = this.y, vx = this.vx, vy = this.vy, on = this.on, i, j;
+    if (this.slipT > 0) {
+      // the cue ball's spin grips the cloth after the first hit
+      if (on[0]) { vx[0] += this.slipX * DT; vy[0] += this.slipY * DT; }
+      this.slipT -= DT;
+    }
     for (i = 0; i < 16; i++) {
       if (!on[i] || !(vx[i] || vy[i])) continue;
       var sp = Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]), dec = (A + K * sp) * DT;
-      if (dec >= sp || sp < STOP) { vx[i] = vy[i] = 0; continue; }
-      var f = (sp - dec) / sp;
-      vx[i] *= f; vy[i] *= f;
+      if (dec >= sp || sp < STOP) { if (!(i === 0 && this.slipT > 0)) { vx[i] = vy[i] = 0; continue; } }
+      else { var f = (sp - dec) / sp; vx[i] *= f; vy[i] *= f; }
       x[i] += vx[i] * DT; y[i] += vy[i] * DT;
+      if (i === 0 && this.first < 0) this.travel += sp * DT;
     }
     var D2 = 4 * R * R;
     for (i = 0; i < 15; i++) {
@@ -11275,9 +11355,12 @@ function ChessCore() {
         if (firstHit) { this.first = j; s0 = Math.sqrt(vx[0] * vx[0] + vy[0] * vy[0]); ux = vx[0] / s0; uy = vy[0] / s0; }
         var imp = rel * (1 + E_BALL) / 2;
         vx[i] -= imp * nx; vy[i] -= imp * ny; vx[j] += imp * nx; vy[j] += imp * ny;
-        if (firstHit && this.spinY) {
-          // follow or draw: the cue ball's spin takes over once it has hit
-          vx[0] += this.spinY * 0.5 * s0 * ux; vy[0] += this.spinY * 0.5 * s0 * uy;
+        if (firstHit && s0 > 0) {
+          // spin at contact: struck high or low, it relaxes toward a natural roll
+          // as the ball travels; afterwards the ball heads toward (5v + 2w) / 7
+          var reach = 8 + s0 * 0.06, sig = 1 + (3.5 * this.spinY - 1) * Math.exp(-this.travel / reach);
+          var wx = sig * s0 * ux, wy = sig * s0 * uy;
+          this.slipX = 2 * (wx - vx[0]) / 7 / SLIP; this.slipY = 2 * (wy - vy[0]) / 7 / SLIP; this.slipT = SLIP;
           this.spinY = 0;
         }
         ev(this, { t: "ball", v: rel });
@@ -11285,39 +11368,35 @@ function ChessCore() {
     }
     for (i = 0; i < 16; i++) {
       if (!on[i]) continue;
+      if (x[i] > EDGE && x[i] < L - EDGE && y[i] > EDGE && y[i] < W - EDGE) continue; // clear of every cushion and pocket
       var hit = 0;
-      if (y[i] < R && inX(x[i])) { y[i] = R; if (vy[i] < 0) { vy[i] = -vy[i] * E_RAIL; hit = 1; } }
-      else if (y[i] > W - R && inX(x[i])) { y[i] = W - R; if (vy[i] > 0) { vy[i] = -vy[i] * E_RAIL; hit = 1; } }
-      if (x[i] < R && inY(y[i])) { x[i] = R; if (vx[i] < 0) { vx[i] = -vx[i] * E_RAIL; hit = 2; } }
-      else if (x[i] > L - R && inY(y[i])) { x[i] = L - R; if (vx[i] > 0) { vx[i] = -vx[i] * E_RAIL; hit = 2; } }
-      for (var k = 0; k < JAWS.length; k++) {
-        var jx = x[i] - JAWS[k][0], jy = y[i] - JAWS[k][1], jd2 = jx * jx + jy * jy;
-        if (jd2 >= R * R || jd2 === 0) continue;
-        var jd = Math.sqrt(jd2), mx = jx / jd, my = jy / jd, vn = vx[i] * mx + vy[i] * my;
-        x[i] = JAWS[k][0] + mx * R; y[i] = JAWS[k][1] + my * R;
-        if (vn < 0) { vx[i] -= (1 + E_RAIL) * vn * mx; vy[i] -= (1 + E_RAIL) * vn * my; hit = 3; }
+      for (var k = 0; k < SEGS.length; k++) {
+        var s = SEGS[k], u = ((x[i] - s.ax) * s.dx + (y[i] - s.ay) * s.dy) / s.l2;
+        u = u < 0 ? 0 : u > 1 ? 1 : u;
+        var qx = s.ax + s.dx * u, qy = s.ay + s.dy * u, ex = x[i] - qx, ey = y[i] - qy, e2 = ex * ex + ey * ey;
+        if (e2 >= R * R || e2 === 0) continue;
+        var e = Math.sqrt(e2), mx = ex / e, my = ey / e, vn = vx[i] * mx + vy[i] * my;
+        x[i] = qx + mx * R; y[i] = qy + my * R;
+        if (vn < 0) { vx[i] -= (1 + E_RAIL) * vn * mx; vy[i] -= (1 + E_RAIL) * vn * my; hit = s.kind; }
       }
       if (hit) {
         this.rails++;
-        if (i === 0 && this.spinX && this.first >= 0) {
+        if (i === 0 && this.spinX && this.first >= 0 && hit < 3) {
           // side spin pushes the cue ball along the cushion as it comes off
           var spd = Math.sqrt(vx[0] * vx[0] + vy[0] * vy[0]);
           if (hit === 1) vx[0] += this.spinX * 0.3 * spd * (y[0] < W / 2 ? 1 : -1);
-          else if (hit === 2) vy[0] += this.spinX * 0.3 * spd * (x[0] < L / 2 ? -1 : 1);
+          else vy[0] += this.spinX * 0.3 * spd * (x[0] < L / 2 ? -1 : 1);
           this.spinX *= 0.4;
         }
         ev(this, { t: "rail", v: Math.abs(vx[i]) + Math.abs(vy[i]) });
       }
-      var out = x[i] < 0 || x[i] > L || y[i] < 0 || y[i] > W, pk = -1;
-      for (var p = 0; p < 6; p++) {
-        var px = x[i] - POCKETS[p].x, py = y[i] - POCKETS[p].y;
-        if (px * px + py * py < POCKETS[p].r * POCKETS[p].r) { pk = p; break; }
-      }
-      if (out || pk >= 0) {
-        if (pk < 0) pk = nearestPocket(x[i], y[i]);
+      var pk = inPocket(x[i], y[i]);
+      if (pk < 0 && (x[i] < -CUSH || x[i] > L + CUSH || y[i] < -CUSH || y[i] > W + CUSH)) pk = nearestPocket(x[i], y[i]);
+      if (pk >= 0) {
+        ev(this, { t: "pot", n: i, x: x[i], y: y[i], p: pk, vx: vx[i], vy: vy[i] });
         on[i] = 0; vx[i] = vy[i] = 0;
+        if (i === 0) this.slipT = 0;
         this.potted.push(i);
-        ev(this, { t: "pot", n: i, x: x[i], y: y[i], p: pk });
       }
     }
   };
@@ -11420,6 +11499,26 @@ function ChessCore() {
     }
     return true;
   }
+  // how far a ball rolling from (ox, oy) to (ax, ay) passes the pocket's jaws (beyond touching)
+  function jawClear(p, ox, oy, ax, ay) {
+    var dx = ax - ox, dy = ay - oy, l2 = dx * dx + dy * dy, worst = Infinity;
+    for (var k = 0; k < 2; k++) {
+      var j = p.jaws[k], u = l2 ? ((j[0] - ox) * dx + (j[1] - oy) * dy) / l2 : 0;
+      u = Math.max(0, Math.min(1, u));
+      var qx = ox + dx * u - j[0], qy = oy + dy * u - j[1];
+      worst = Math.min(worst, Math.sqrt(qx * qx + qy * qy));
+    }
+    return worst - R;
+  }
+  // the best line into pocket p for a ball at (ox, oy): { x, y, clear } or null
+  function pocketLine(p, ox, oy) {
+    var best = null, bc = 0.05;
+    for (var k = 0; k < p.aims.length; k++) {
+      var c = jawClear(p, ox, oy, p.aims[k][0], p.aims[k][1]);
+      if (c > bc) { bc = c; best = p.aims[k]; }
+    }
+    return best ? { x: best[0], y: best[1], clear: bc } : null;
+  }
   // distance a ball rolls slowing from v0 to v1
   function rollDist(v0, v1) { return (v0 - v1) / K - (A / (K * K)) * Math.log((A + K * v0) / (A + K * v1)); }
   function speedFor(d, vEnd) {
@@ -11433,10 +11532,12 @@ function ChessCore() {
     cx = cx === undefined ? t.x[0] : cx; cy = cy === undefined ? t.y[0] : cy;
     targets.forEach(function (n) {
       POCKETS.forEach(function (p, pi) {
-        var ox = t.x[n], oy = t.y[n], dx = p.ax - ox, dy = p.ay - oy, d2 = Math.sqrt(dx * dx + dy * dy);
+        var ox = t.x[n], oy = t.y[n], line = pocketLine(p, ox, oy);
+        if (!line) return;
+        var dx = line.x - ox, dy = line.y - oy, d2 = Math.sqrt(dx * dx + dy * dy);
         if (d2 < 0.01) return;
         dx /= d2; dy /= d2;
-        if (p.side && Math.abs(dy) < 0.6) return; // side pockets only take balls coming fairly square
+        if (p.side && Math.abs(dy) < 0.55) return; // side pockets only take balls coming fairly square
         var gx = ox - dx * 2 * R, gy = oy - dy * 2 * R;
         if (gx < R * 0.9 || gx > L - R * 0.9 || gy < R * 0.9 || gy > W - R * 0.9) return;
         var ax = gx - cx, ay = gy - cy, d1 = Math.sqrt(ax * ax + ay * ay);
@@ -11444,9 +11545,9 @@ function ChessCore() {
         ax /= d1; ay /= d1;
         var cut = ax * dx + ay * dy;
         if (cut < 0.25) return;
-        if (!clearPath(t, cx, cy, gx, gy, 0, n) || !clearPath(t, ox, oy, p.ax, p.ay, n, 0)) return;
+        if (!clearPath(t, cx, cy, gx, gy, 0, n) || !clearPath(t, ox, oy, line.x, line.y, n, 0)) return;
         var vObj = speedFor(d2 + 2, 22), vHit = vObj / (cut * (1 + E_BALL) / 2), v0 = speedFor(d1, vHit);
-        var score = cut * cut / (1 + (d1 + 1.6 * d2) / 45) * (p.side ? 0.8 : 1);
+        var score = cut * cut / (1 + (d1 + 1.6 * d2) / 45) * (p.side ? 0.8 : 1) * (0.75 + 0.25 * Math.min(1, line.clear / 0.5));
         out.push({ ball: n, pocket: pi, angle: Math.atan2(ay, ax), power: Math.min(1, v0 / VMAX), cut: cut, score: score });
       });
     });
@@ -11458,18 +11559,20 @@ function ChessCore() {
   function placeCue(t, rules, side, hard, rnd) {
     var targets = rules.targets(t, side), best = null;
     targets.forEach(function (n) {
-      POCKETS.forEach(function (p) {
-        var ox = t.x[n], oy = t.y[n], dx = p.ax - ox, dy = p.ay - oy, d2 = Math.sqrt(dx * dx + dy * dy);
+      POCKETS.forEach(function (p, pi) {
+        var ox = t.x[n], oy = t.y[n], line = pocketLine(p, ox, oy);
+        if (!line) return;
+        var dx = line.x - ox, dy = line.y - oy, d2 = Math.sqrt(dx * dx + dy * dy);
         if (d2 < 0.01) return;
         dx /= d2; dy /= d2;
-        if (p.side && Math.abs(dy) < 0.6) return;
+        if (p.side && Math.abs(dy) < 0.55) return;
         [6, 9, 13].forEach(function (k) {
           [0, 0.25, -0.25].forEach(function (tilt) {
             var c = Math.cos(tilt), s = Math.sin(tilt), ex = dx * c - dy * s, ey = dx * s + dy * c;
             var cx = ox - dx * 2 * R - ex * k, cy = oy - dy * 2 * R - ey * k;
             if (rules.kitchen && cx > HEAD) return;
             if (!t.free(cx, cy, 0)) return;
-            var list = chances(t, [n], cx, cy).filter(function (o) { return o.pocket === POCKETS.indexOf(p); });
+            var list = chances(t, [n], cx, cy).filter(function (o) { return o.pocket === pi; });
             if (!list.length) return;
             var sc = list[0].score + (hard ? 0 : rnd() * 0.15);
             if (!best || sc > best.score) best = { x: cx, y: cy, score: sc };
@@ -11553,6 +11656,17 @@ function ChessCore() {
   }
 
   // the aim guide: where the cue ball meets the first ball or cushion
+  // where a ball rolling from (x0, y0) along (ux, uy) first meets a cushion or
+  // drops into a pocket: { t, pocket }
+  function castWall(x0, y0, ux, uy) {
+    function at(tt) { var x = x0 + ux * tt, y = y0 + uy * tt; return inPocket(x, y) >= 0 ? 2 : onCushion(x, y) ? 1 : 0; }
+    var t = 0, step = 0.25, kind = 0;
+    while (t < 160) { kind = at(t + step); if (kind) break; t += step; }
+    if (!kind) return { t: t, pocket: false };
+    var lo = t, hi = t + step;
+    for (var i = 0; i < 10; i++) { var m = (lo + hi) / 2, k = at(m); if (k) { hi = m; kind = k; } else lo = m; }
+    return { t: lo, pocket: kind === 2 };
+  }
   function guide(t, angle) {
     var ux = Math.cos(angle), uy = Math.sin(angle), x0 = t.x[0], y0 = t.y[0], bestT = Infinity, hit = -1;
     for (var n = 1; n < 16; n++) {
@@ -11564,11 +11678,8 @@ function ChessCore() {
       var tt = b - Math.sqrt(disc);
       if (tt > 0 && tt < bestT) { bestT = tt; hit = n; }
     }
-    // the cushions (with the ball's radius taken off)
-    var wall = Infinity;
-    if (ux > 0) wall = Math.min(wall, (L - R - x0) / ux); else if (ux < 0) wall = Math.min(wall, (R - x0) / ux);
-    if (uy > 0) wall = Math.min(wall, (W - R - y0) / uy); else if (uy < 0) wall = Math.min(wall, (R - y0) / uy);
-    if (hit < 0 || wall < bestT) return { x: x0 + ux * wall, y: y0 + uy * wall, ball: -1 };
+    var wall = castWall(x0, y0, ux, uy);
+    if (hit < 0 || wall.t < bestT) return { x: x0 + ux * wall.t, y: y0 + uy * wall.t, ball: -1, pocket: wall.pocket };
     var gx = x0 + ux * bestT, gy = y0 + uy * bestT, nx = t.x[hit] - gx, ny = t.y[hit] - gy, nl = Math.sqrt(nx * nx + ny * ny);
     nx /= nl; ny /= nl;
     var dot = ux * nx + uy * ny;
@@ -11584,7 +11695,42 @@ function ChessCore() {
     return e;
   }
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-  var RAIL = 3.6;
+  var probe = null;
+  function rgb(str) {
+    if (!probe) { var c = document.createElement("canvas"); c.width = c.height = 1; probe = c.getContext("2d", { willReadFrequently: true }); }
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = "#000";
+    probe.fillStyle = str || "#000";
+    probe.fillRect(0, 0, 1, 1);
+    var d = probe.getImageData(0, 0, 1, 1).data;
+    return [d[0], d[1], d[2]];
+  }
+  function tint(c, k) { return "rgb(" + Math.round(Math.min(255, c[0] * k)) + "," + Math.round(Math.min(255, c[1] * k)) + "," + Math.round(Math.min(255, c[2] * k)) + ")"; }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  // the look of a ball: a stripe is |y| < HB; the number discs are |z| > CD
+  var HB = 0.5, CD = 0.82, SD = Math.sqrt(1 - CD * CD), EQ = 0.075, TEX = 64;
+  var SVGNS = "http://www.w3.org/2000/svg";
+  // a cue, tip up, for the power slot (drawn in a 12 by 240 box, stretched to fit)
+  function cueSvg() {
+    var s = document.createElementNS(SVGNS, "svg");
+    s.setAttribute("viewBox", "0 0 12 240");
+    s.setAttribute("preserveAspectRatio", "none");
+    s.setAttribute("class", "pool-power-cue");
+    s.setAttribute("aria-hidden", "true");
+    function w(y) { return 2.3 + 2.6 * y / 240; }
+    function part(y1, y2, cls) {
+      var p = document.createElementNS(SVGNS, "polygon");
+      p.setAttribute("points", [6 - w(y1), y1, 6 + w(y1), y1, 6 + w(y2), y2, 6 - w(y2), y2].join(" "));
+      p.setAttribute("class", cls);
+      s.appendChild(p);
+    }
+    part(0, 4, "pc-tip"); part(4, 12, "pc-light"); part(12, 150, "pc-light"); part(150, 240, "pc-dark");
+    var o = document.createElementNS(SVGNS, "polygon");
+    o.setAttribute("points", [6 - w(0), 0, 6 + w(0), 0, 6 + w(240), 240, 6 - w(240), 240].join(" "));
+    o.setAttribute("class", "pc-line");
+    s.appendChild(o);
+    return s;
+  }
 
   function mount(container, opts) {
     opts = opts || {};
@@ -11595,8 +11741,8 @@ function ChessCore() {
     ["normal", "hard"].forEach(function (m) { stats[m] = stats[m] || { played: 0, won: 0, streak: 0, best: 0 }; });
     var table = null, rules = null, breaker = "p", phase = "idle", active = false;
     var aim = 0, power = 0, setPower = 0.5, spinX = 0, spinY = 0, shotTargets = [], sinking = [];
-    var colors = {}, scale = 6, portrait = false, raf = 0, last = 0, acc = 0, cpuTimer = 0, cpuAnim = null, msgText = "";
-    var placing = false;
+    var colors = {}, scale = 6, dpr = 1, portrait = false, raf = 0, last = 0, acc = 0, cpuTimer = 0, cpuAnim = null, msgText = "";
+    var placing = false, strike = null, follow = null, PULL = 9;
 
     var wrap = el("div", "pool");
     var bar = el("div", "mine-bar pool-bar");
@@ -11632,6 +11778,11 @@ function ChessCore() {
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "Pool table");
     field.appendChild(canvas);
+    // the cue is drawn on a layer a little bigger than the table, so it can
+    // reach off the rail and fade out instead of stopping at the table's edge
+    var over = el("canvas", "pool-over");
+    over.setAttribute("aria-hidden", "true");
+    field.appendChild(over);
     var side = el("div", "pool-side");
     var spinEl = el("div", "pool-spin");
     spinEl.setAttribute("role", "slider");
@@ -11641,8 +11792,11 @@ function ChessCore() {
     var powerEl = el("div", "pool-power");
     powerEl.setAttribute("role", "slider");
     powerEl.setAttribute("aria-label", "Power: pull down and let go to shoot");
-    var powerFill = el("div", "pool-power-fill");
-    powerEl.appendChild(powerFill);
+    var powerMarks = el("div", "pool-power-marks"), marks = [];
+    for (var mk = 0; mk < 4; mk++) { var dm = el("span", "pool-power-mark"); powerMarks.appendChild(dm); marks.push(dm); }
+    var powerCue = cueSvg();
+    powerEl.appendChild(powerMarks);
+    powerEl.appendChild(powerCue);
     side.appendChild(spinEl);
     side.appendChild(powerEl);
     field.appendChild(side);
@@ -11652,174 +11806,422 @@ function ChessCore() {
     wrap.appendChild(msg);
     container.appendChild(wrap);
 
+    // ------------------------------------------------------------ colours and numbers
+    var glyphs = [];
     function readColors() {
-      colors = { ink: css("--fg"), paper: css("--bg"), cloth: css("--chs-light"), rail: css("--chs-dark"), w: css("--cp-w"), wl: css("--cp-w-line"), b: css("--cp-b"), bl: css("--cp-b-line"), muted: css("--muted"), font: css("--font") || "sans-serif" };
+      colors = {
+        w: css("--cp-w"), b: css("--cp-b"), cloth: css("--pool-cloth"), cush: css("--pool-cush"), rail: css("--pool-rail"),
+        hole: css("--pool-hole"), lip: css("--pool-lip"), sight: css("--pool-sight"), line: css("--pool-line"), tip: css("--pool-tip"),
+        font: css("--font") || "Helvetica, Arial, sans-serif",
+      };
+      colors.wRGB = rgb(colors.w); colors.bRGB = rgb(colors.b); colors.clothRGB = rgb(colors.cloth);
+      buildGlyphs();
+      if (g) { paintTable(); dirtyAll(); }
     }
+    // each number, white on clear, centred by its inked shape (not by the font's box)
+    function buildGlyphs() {
+      var c = document.createElement("canvas");
+      c.width = c.height = TEX;
+      var x = c.getContext("2d", { willReadFrequently: true });
+      for (var n = 1; n < 16; n++) {
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.clearRect(0, 0, TEX, TEX);
+        x.font = "700 100px " + colors.font;
+        x.textAlign = "left";
+        x.textBaseline = "alphabetic";
+        var s = String(n), m = x.measureText(s);
+        var left = m.actualBoundingBoxLeft || 0, right = m.actualBoundingBoxRight || m.width, up = m.actualBoundingBoxAscent || 72, down = m.actualBoundingBoxDescent || 0;
+        var k = Math.min(0.6 * TEX / (up + down), 0.8 * TEX / (left + right));
+        x.setTransform(k, 0, 0, k, TEX / 2, TEX / 2);
+        x.fillStyle = "#fff";
+        x.fillText(s, (left - right) / 2, (up - down) / 2);
+        var d = x.getImageData(0, 0, TEX, TEX).data, a = new Uint8Array(TEX * TEX);
+        for (var i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+        glyphs[n] = a;
+      }
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (colors.font) { buildGlyphs(); dirtyAll(); draw(); } });
+
     // ------------------------------------------------------------ layout
-    var g = null, cw = 0, ch = 0;
+    var g = null, og = null, OX = 0, OY = 0, bgc = document.createElement("canvas"), cw = 0, ch = 0;
+    function docTop(e) { var y = 0; while (e) { y += e.offsetTop; e = e.offsetParent; } return y; }
     function size() {
       var phone = root.innerWidth < 760;
       portrait = phone && root.innerHeight > root.innerWidth;
-      var sideW = phone ? 44 : 52;
-      var availW = Math.min(container.clientWidth || 600, 1000) - sideW - 10;
-      var availH = root.innerHeight - (phone ? 250 : 300);
+      var sideW = phone ? 40 : 54, gap = phone ? 8 : 14;
+      var availW = Math.min(container.clientWidth || 600, 1060) - sideW - gap;
+      var top = docTop(field) || (phone ? 240 : 260);
+      var availH = root.innerHeight - top - (phone ? 40 : 56);
       var TL = L + 2 * RAIL, TW = W + 2 * RAIL;
-      scale = portrait ? Math.min(availW / TW, availH / TL) : Math.min(availW / TL, availH / TW);
+      var sW = portrait ? availW / TW : availW / TL, sH = portrait ? availH / TL : availH / TW;
+      scale = Math.max(sW * 0.7, Math.min(sW, sH)); // a short window scrolls rather than shrinking the table to nothing
       scale = Math.max(2.4, scale);
       cw = Math.round((portrait ? TW : TL) * scale); ch = Math.round((portrait ? TL : TW) * scale);
-      var dpr = root.devicePixelRatio || 1;
+      dpr = Math.min(3, root.devicePixelRatio || 1);
       canvas.style.width = cw + "px"; canvas.style.height = ch + "px";
-      canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+      canvas.width = bgc.width = Math.round(cw * dpr); canvas.height = bgc.height = Math.round(ch * dpr);
       g = canvas.getContext("2d");
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.__dpr = dpr;
-      powerEl.style.height = Math.max(120, ch - (phone ? 56 : 64)) + "px";
+      side.style.height = ch + "px";
+      var room = Math.max(0, ((wrap.clientWidth || cw) - field.offsetWidth) / 2);
+      OX = Math.round(Math.min(phone ? 24 : 70, room)); OY = phone ? 14 : 60;
+      over.style.left = -OX + "px"; over.style.top = -OY + "px";
+      over.style.width = (cw + 2 * OX) + "px"; over.style.height = (ch + 2 * OY) + "px";
+      over.width = Math.round((cw + 2 * OX) * dpr); over.height = Math.round((ch + 2 * OY) * dpr);
+      og = over.getContext("2d");
+      if (!colors.w) readColors();
+      paintTable();
+      prepArt();
+      paintPower();
       draw();
     }
     root.addEventListener("resize", function () { if (active) size(); });
     // table inches -> canvas pixels
-    function setTableTransform() {
-      var dpr = g.__dpr || 1, s = scale * dpr;
-      if (portrait) g.setTransform(0, -s, s, 0, RAIL * s, (L + RAIL) * s); // x along the table runs up the screen, the head at the bottom
-      else g.setTransform(s, 0, 0, s, RAIL * s, RAIL * s);
+    function tableTransform(c, ox, oy) {
+      var s = scale * dpr, x = (ox || 0) * dpr, y = (oy || 0) * dpr;
+      if (portrait) c.setTransform(0, -s, s, 0, RAIL * s + x, (L + RAIL) * s + y); // the head at the bottom, the rack at the top
+      else c.setTransform(s, 0, 0, s, RAIL * s + x, RAIL * s + y);
     }
+    // a direction on screen as a direction on the table
+    function screenVec(x, y) { return portrait ? [-y, x] : [x, y]; }
     function toTable(px, py) {
       var r = canvas.getBoundingClientRect(), x = px - r.left, y = py - r.top;
       if (portrait) return { x: L + RAIL - y / scale, y: x / scale - RAIL };
       return { x: x / scale - RAIL, y: y / scale - RAIL };
     }
 
-    // ------------------------------------------------------------ drawing
-    function ballAt(n, x, y, rad, alpha) {
-      g.globalAlpha = alpha === undefined ? 1 : alpha;
-      g.save();
-      g.translate(x, y);
-      if (portrait) g.rotate(Math.PI / 2); // numbers read upright
-      g.beginPath();
-      g.arc(0, 0, rad, 0, Math.PI * 2);
-      var dark = n === 8 || solid(n);
-      g.fillStyle = dark ? colors.b : colors.w;
-      g.fill();
-      if (stripe(n)) {
-        g.save();
-        g.clip();
-        g.fillStyle = colors.b;
-        g.fillRect(-rad, -rad * 0.52, rad * 2, rad * 1.04);
-        g.restore();
-      }
-      g.lineWidth = rad * 0.1;
-      g.strokeStyle = n === 0 ? colors.wl : colors.b;
-      g.stroke();
-      if (n) {
-        if (n === 8 || stripe(n)) {
-          g.beginPath();
-          g.arc(0, 0, rad * 0.5, 0, Math.PI * 2);
-          g.fillStyle = colors.w;
-          g.fill();
-        }
-        g.fillStyle = solid(n) ? colors.w : colors.b;
-        g.font = "700 " + (rad * (n > 9 ? 0.62 : 0.72)) + "px " + colors.font;
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        g.fillText(String(n), 0, rad * 0.04);
-      }
-      g.restore();
-      g.globalAlpha = 1;
+    // ------------------------------------------------------------ the table (painted once)
+    function rrect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
     }
-    function draw() {
-      if (!g) return;
-      if (!colors.ink) readColors();
-      var dpr = g.__dpr || 1;
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.clearRect(0, 0, cw, ch);
-      setTableTransform();
-      // rails, cloth, pockets
-      g.fillStyle = colors.rail;
-      roundRect(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 2.2);
-      g.fill();
-      g.fillStyle = colors.cloth;
-      g.fillRect(0, 0, L, W);
-      g.lineWidth = 0.22;
-      g.strokeStyle = colors.ink;
-      g.strokeRect(0, 0, L, W);
-      roundRect(-RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 2.2);
-      g.lineWidth = 0.3;
-      g.stroke();
-      // sights on the rails
-      g.fillStyle = colors.ink;
-      for (var i = 1; i < 8; i++) if (i !== 4) { dot(i * L / 8, -RAIL / 2, 0.32); dot(i * L / 8, W + RAIL / 2, 0.32); }
-      for (var j = 1; j < 4; j++) { dot(-RAIL / 2, j * W / 4, 0.32); dot(L + RAIL / 2, j * W / 4, 0.32); }
-      g.fillStyle = colors.b;
+    function circle(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); }
+    function paintTable() {
+      if (!bgc.width) return;
+      var b = bgc.getContext("2d"), px = 1 / scale;
+      b.setTransform(1, 0, 0, 1, 0, 0);
+      b.clearRect(0, 0, bgc.width, bgc.height);
+      tableTransform(b);
+      // rail, with a fine edge on its inside
+      b.fillStyle = colors.rail;
+      rrect(b, -RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 1.7);
+      b.fill();
+      // cushions
+      b.fillStyle = colors.cush;
+      b.fillRect(-CUSH, -CUSH, L + 2 * CUSH, W + 2 * CUSH);
+      // the bed, a touch lighter in the middle as if lit from above, and each pocket's throat
+      var cl = colors.clothRGB, grad = b.createRadialGradient(L / 2, W / 2, 1, L / 2, W / 2, L * 0.62);
+      grad.addColorStop(0, tint(cl, 1.045));
+      grad.addColorStop(1, tint(cl, 0.955));
+      b.fillStyle = grad;
+      b.fillRect(0, 0, L, W);
       POCKETS.forEach(function (p) {
-        g.beginPath();
-        if (p.side) g.arc(p.x, p.y + (p.y < 0 ? 0.5 : -0.5), 2.35, 0, Math.PI * 2);
-        else g.arc(p.x + (p.x < 0 ? 0.6 : -0.6), p.y + (p.y < 0 ? 0.6 : -0.6), 2.6, 0, Math.PI * 2);
-        g.fill();
+        b.beginPath();
+        b.moveTo(p.jaws[0][0], p.jaws[0][1]); b.lineTo(p.ends[0][0], p.ends[0][1]);
+        b.lineTo(p.ends[1][0], p.ends[1][1]); b.lineTo(p.jaws[1][0], p.jaws[1][1]);
+        b.closePath();
+        b.fill();
       });
-      // head string while placing behind it, and the foot spot
+      // a light line along each cushion's nose
+      b.strokeStyle = "rgba(255,255,255,0.22)";
+      b.lineWidth = px;
+      b.beginPath();
+      SEGS.forEach(function (s) { b.moveTo(s.ax, s.ay); b.lineTo(s.bx, s.by); });
+      b.stroke();
+      // the head string's spot and the foot spot
+      b.fillStyle = colors.line;
+      b.globalAlpha = 0.45;
+      circle(b, FOOT.x, FOOT.y, 0.2); b.fill();
+      b.globalAlpha = 1;
+      // pockets: a lip, then the hole
+      b.save();
+      rrect(b, -RAIL, -RAIL, L + 2 * RAIL, W + 2 * RAIL, 1.7);
+      b.clip();
+      POCKETS.forEach(function (p) {
+        b.fillStyle = colors.lip; circle(b, p.x, p.y, p.dr + 0.24); b.fill();
+        var hg = b.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.dr);
+        hg.addColorStop(0, "#000");
+        hg.addColorStop(0.7, colors.hole);
+        hg.addColorStop(1, colors.hole);
+        b.fillStyle = hg; circle(b, p.x, p.y, p.dr); b.fill();
+      });
+      b.restore();
+      // diamonds on the rails
+      b.fillStyle = colors.sight;
+      var mid = CUSH + RAILW / 2;
+      function diamond(x, y, along) {
+        var a = 0.42, c = 0.26;
+        b.beginPath();
+        if (along) { b.moveTo(x - a, y); b.lineTo(x, y - c); b.lineTo(x + a, y); b.lineTo(x, y + c); }
+        else { b.moveTo(x, y - a); b.lineTo(x + c, y); b.lineTo(x, y + a); b.lineTo(x - c, y); }
+        b.closePath();
+        b.fill();
+      }
+      for (var i = 1; i < 8; i++) if (i !== 4) { diamond(i * L / 8, -mid, true); diamond(i * L / 8, W + mid, true); }
+      for (var j = 1; j < 4; j++) { diamond(-mid, j * W / 4, false); diamond(L + mid, j * W / 4, false); }
+    }
+
+    // ------------------------------------------------------------ balls (painted pixel by pixel as they turn)
+    var orient = [], lastX = new Float64Array(16), lastY = new Float64Array(16), turns = new Uint16Array(16);
+    var sprites = [], dirty = new Uint8Array(16), art = null, shadow = null, shOff = [0, 0];
+    for (var n0 = 0; n0 < 16; n0++) { orient.push(new Float64Array(9)); sprites.push(document.createElement("canvas")); }
+    function dirtyAll() { dirty.fill(1); }
+    // numbers upright on the screen
+    function upright() {
+      for (var n = 0; n < 16; n++) {
+        var m = orient[n];
+        if (portrait) m.set([0, -1, 0, 1, 0, 0, 0, 0, 1]);
+        else m.set([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+        if (table) { lastX[n] = table.x[n]; lastY[n] = table.y[n]; }
+      }
+      dirtyAll();
+    }
+    // roll ball n along the cloth by (dx, dy)
+    function roll(n, dx, dy) {
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < 1e-6) return;
+      var ax = dy / d, ay = -dx / d, th = d / R, c = Math.cos(th), s = Math.sin(th), C = 1 - c;
+      var r00 = c + ax * ax * C, r01 = ax * ay * C, r02 = ay * s, r11 = c + ay * ay * C, r12 = -ax * s, r20 = -ay * s, r21 = ax * s;
+      var m = orient[n];
+      for (var j = 0; j < 3; j++) {
+        var a0 = m[j], a1 = m[3 + j], a2 = m[6 + j];
+        m[j] = r00 * a0 + r01 * a1 + r02 * a2;
+        m[3 + j] = r01 * a0 + r11 * a1 + r12 * a2;
+        m[6 + j] = r20 * a0 + r21 * a1 + c * a2;
+      }
+      if (++turns[n] % 24 === 0) {
+        // keep it a true rotation
+        var x0 = m[0], x1 = m[3], x2 = m[6], l = Math.sqrt(x0 * x0 + x1 * x1 + x2 * x2);
+        x0 /= l; x1 /= l; x2 /= l;
+        var y0 = m[1], y1 = m[4], y2 = m[7], dd = x0 * y0 + x1 * y1 + x2 * y2;
+        y0 -= dd * x0; y1 -= dd * x1; y2 -= dd * x2;
+        l = Math.sqrt(y0 * y0 + y1 * y1 + y2 * y2); y0 /= l; y1 /= l; y2 /= l;
+        m[0] = x0; m[3] = x1; m[6] = x2; m[1] = y0; m[4] = y1; m[7] = y2;
+        m[2] = x1 * y2 - x2 * y1; m[5] = x2 * y0 - x0 * y2; m[8] = x0 * y1 - x1 * y0;
+      }
+      dirty[n] = 1;
+    }
+    // per-pixel normals, light and edges for the ball's size on screen
+    function prepArt() {
+      var rpx = R * scale * dpr, S = Math.ceil(2 * rpx + 3), c = S / 2;
+      var ls = [-0.42, -0.62, -0.66], ll = Math.sqrt(ls[0] * ls[0] + ls[1] * ls[1] + ls[2] * ls[2]);
+      ls = [ls[0] / ll, ls[1] / ll, ls[2] / ll];
+      var lv = screenVec(ls[0], ls[1]), lt = [lv[0], lv[1], ls[2]];
+      var hx = lt[0], hy = lt[1], hz = lt[2] - 1, hl = Math.sqrt(hx * hx + hy * hy + hz * hz);
+      hx /= hl; hy /= hl; hz /= hl;
+      var cap = S * S, nx = new Float32Array(cap), ny = new Float32Array(cap), nz = new Float32Array(cap);
+      var al = new Float32Array(cap), sh = new Float32Array(cap), sp = new Float32Array(cap), rim = new Float32Array(cap), pix = new Int32Array(cap), count = 0;
+      for (var j = 0; j < S; j++) for (var i = 0; i < S; i++) {
+        var u = (i + 0.5 - c) / rpx, v = (j + 0.5 - c) / rpx, d = Math.sqrt(u * u + v * v), a = clamp01((1 - d) * rpx + 0.5);
+        if (a <= 0) continue;
+        if (d > 1) { u /= d; v /= d; }
+        var z = -Math.sqrt(Math.max(0, 1 - u * u - v * v));
+        var dif = Math.max(0, u * lt[0] + v * lt[1] + z * lt[2]);
+        nx[count] = u; ny[count] = v; nz[count] = z; al[count] = a;
+        sh[count] = 0.8 + 0.25 * dif;
+        sp[count] = Math.pow(Math.max(0, u * hx + v * hy + z * hz), 46) * 0.8;
+        rim[count] = clamp01((d - 1) * rpx / 1.3 + 1) * 0.55;
+        pix[count] = (j * S + i) * 4;
+        count++;
+      }
+      art = { S: S, rpx: rpx, nx: nx, ny: ny, nz: nz, al: al, sh: sh, sp: sp, rim: rim, pix: pix, count: count,
+        k: rpx / (Math.sqrt(1 - HB * HB) * 1.2), k2: rpx / (SD * 1.2), size: S / (scale * dpr) };
+      for (var n = 0; n < 16; n++) { sprites[n].width = sprites[n].height = S; }
+      art.img = sprites[0].getContext("2d").createImageData(S, S);
+      // a soft shadow, cast down and to the right of the light
+      var SS = Math.ceil(rpx * 2.7), sc = document.createElement("canvas");
+      sc.width = sc.height = SS;
+      var x = sc.getContext("2d"), gr = x.createRadialGradient(SS / 2, SS / 2, 0, SS / 2, SS / 2, SS / 2);
+      gr.addColorStop(0, "rgba(0,0,0,0.42)");
+      gr.addColorStop(0.5, "rgba(0,0,0,0.3)");
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      x.fillStyle = gr;
+      x.fillRect(0, 0, SS, SS);
+      shadow = { c: sc, size: SS / (scale * dpr) };
+      shOff = screenVec(R * 0.22, R * 0.34);
+      dirtyAll();
+    }
+    function paintBall(n) {
+      var a = art, m = orient[n], D = a.img.data, B = colors.bRGB, Wc = colors.wRGB, gl = glyphs[n];
+      var striped = stripe(n), dark = n === 8 || solid(n), k = a.k, k2 = a.k2;
+      for (var i = 0; i < a.count; i++) {
+        var nx = a.nx[i], ny = a.ny[i], nz = a.nz[i];
+        var qx = m[0] * nx + m[3] * ny + m[6] * nz, qy = m[1] * nx + m[4] * ny + m[7] * nz, qz = m[2] * nx + m[5] * ny + m[8] * nz;
+        var ay = qy < 0 ? -qy : qy, ink = dark ? 1 : 0;
+        if (striped) ink = clamp01((HB - ay) * k + 0.5);
+        else if (n === 8) ink = 1 - clamp01((EQ - ay) * k + 0.5);
+        if (n) {
+          var az = qz < 0 ? -qz : qz, dd = (az - CD) * k2 + 0.5;
+          if (dd > 0) {
+            if (dd > 1) dd = 1;
+            var gv = 0;
+            if (gl) {
+              var tu = ((qz < 0 ? qx : -qx) / SD * 0.5 + 0.5) * TEX - 0.5, tv = (qy / SD * 0.5 + 0.5) * TEX - 0.5;
+              var i0 = Math.floor(tu), j0 = Math.floor(tv), fu = tu - i0, fv = tv - j0;
+              if (i0 >= 0 && j0 >= 0 && i0 < TEX - 1 && j0 < TEX - 1) {
+                var o = j0 * TEX + i0;
+                gv = ((gl[o] * (1 - fu) + gl[o + 1] * fu) * (1 - fv) + (gl[o + TEX] * (1 - fu) + gl[o + TEX + 1] * fu) * fv) / 255;
+              }
+            }
+            ink = ink * (1 - dd) + dd * gv;
+          }
+        }
+        var s = a.sh[i], h = a.sp[i] * 255, rm = a.rim[i], p = a.pix[i];
+        var r = (Wc[0] + (B[0] - Wc[0]) * ink) * s + h, gg = (Wc[1] + (B[1] - Wc[1]) * ink) * s + h, bb = (Wc[2] + (B[2] - Wc[2]) * ink) * s + h;
+        r += (B[0] - r) * rm; gg += (B[1] - gg) * rm; bb += (B[2] - bb) * rm;
+        D[p] = r > 255 ? 255 : r; D[p + 1] = gg > 255 ? 255 : gg; D[p + 2] = bb > 255 ? 255 : bb; D[p + 3] = a.al[i] * 255;
+      }
+      sprites[n].getContext("2d").putImageData(a.img, 0, 0);
+      dirty[n] = 0;
+    }
+    function ballAt(n, x, y, k) {
+      if (dirty[n]) paintBall(n);
+      var sz = art.size * (k || 1);
+      g.drawImage(sprites[n], x - sz / 2, y - sz / 2, sz, sz);
+    }
+    function shadowAt(x, y, k, lift) {
+      var sz = shadow.size * (k || 1), l = lift || 1;
+      g.drawImage(shadow.c, x + shOff[0] * l - sz / 2, y + shOff[1] * l - sz / 2, sz, sz);
+    }
+
+    // ------------------------------------------------------------ drawing
+    function draw() {
+      if (!g || !art) return;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      g.drawImage(bgc, 0, 0);
+      if (!table) return;
+      tableTransform(g);
+      var px = 1 / scale;
+      // the head string while you place the cue ball behind it
       if (rules && rules.kitchen && rules.inHand) {
-        g.strokeStyle = colors.ink;
-        g.globalAlpha = 0.35;
-        g.lineWidth = 0.15;
+        g.strokeStyle = colors.line;
+        g.globalAlpha = 0.5;
+        g.lineWidth = px;
         g.beginPath(); g.moveTo(HEAD, 0); g.lineTo(HEAD, W); g.stroke();
         g.globalAlpha = 1;
       }
-      g.fillStyle = colors.ink;
-      g.globalAlpha = 0.35;
-      dot(FOOT.x, FOOT.y, 0.3);
-      g.globalAlpha = 1;
-      if (!table) return;
-      // aim guide and cue stick
-      var aiming = (phase === "aim" || phase === "cpu") && table.on[0];
-      if (aiming && phase === "aim") drawGuide();
-      sinking.forEach(function (s) {
-        ballAt(s.n, s.x + (s.px - s.x) * s.t, s.y + (s.py - s.y) * s.t, R * (1 - 0.35 * s.t), 1 - s.t);
-      });
-      for (var n = 15; n >= 0; n--) if (table.on[n]) ballAt(n, table.x[n], table.y[n], R);
-      if (aiming && !placing) drawCue();
+      var n;
+      for (n = 0; n < 16; n++) if (table.on[n]) shadowAt(table.x[n], table.y[n], n === 0 && placing ? 1.08 : 1, n === 0 && placing ? 2.2 : 1);
+      if (phase === "aim" && rules.turn === "p" && table.on[0] && !placing) drawGuide();
+      sinking.forEach(drawSinking);
+      for (n = 15; n >= 0; n--) if (table.on[n]) ballAt(n, table.x[n], table.y[n], n === 0 && placing ? 1.06 : 1);
+      if (phase === "aim" && rules.turn === "p" && rules.inHand && !placing && table.on[0]) {
+        g.strokeStyle = colors.line;
+        g.lineWidth = 1.5 * px;
+        g.globalAlpha = 0.9;
+        circle(g, table.x[0], table.y[0], R + 0.55); g.stroke();
+        g.globalAlpha = 1;
+      }
+      paintOver();
     }
-    function dot(x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
-    function roundRect(x, y, w, h, r) {
-      g.beginPath();
-      g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
-      g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
-      g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y);
-      g.closePath();
+    function paintOver() {
+      if (!og) return;
+      og.setTransform(1, 0, 0, 1, 0, 0);
+      og.clearRect(0, 0, over.width, over.height);
+      var c = null;
+      if ((phase === "aim" || phase === "cpu") && table.on[0] && !placing) c = [table.x[0], table.y[0], aim, power * PULL, 1];
+      else if (strike) c = [table.x[0], table.y[0], strike.a, strike.pull, 1];
+      else if (follow) c = [follow.x, follow.y, follow.a, follow.pull, follow.alpha];
+      if (!c) return;
+      tableTransform(og, OX, OY);
+      drawCue(og, c[0], c[1], c[2], c[3], c[4]);
+      // fade out past the table's edge
+      og.setTransform(1, 0, 0, 1, 0, 0);
+      og.globalCompositeOperation = "destination-in";
+      var Wd = over.width, Hd = over.height;
+      [[Wd, OX * dpr, true], [Hd, OY * dpr, false]].forEach(function (f) {
+        if (!f[1]) return;
+        var gr = f[2] ? og.createLinearGradient(0, 0, Wd, 0) : og.createLinearGradient(0, 0, 0, Hd), m = f[1] / f[0];
+        gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(m, "#000"); gr.addColorStop(1 - m, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)");
+        og.fillStyle = gr;
+        og.fillRect(0, 0, Wd, Hd);
+      });
+      og.globalCompositeOperation = "source-over";
+    }
+    function drawSinking(s) {
+      var e = s.t * s.t, x = s.x + (s.hx - s.x) * Math.min(1, e * 1.6), y = s.y + (s.hy - s.y) * Math.min(1, e * 1.6);
+      g.save();
+      circle(g, s.hx, s.hy, s.r + R * Math.max(0, 1 - s.t * 2.6));
+      g.clip();
+      g.globalAlpha = 1 - clamp01((s.t - 0.45) / 0.55);
+      ballAt(s.n, x, y, 1 - 0.22 * s.t);
+      g.fillStyle = colors.hole;
+      g.globalAlpha = 0.85 * s.t;
+      circle(g, x, y, R * (1 - 0.22 * s.t) + 0.05); g.fill();
+      g.restore();
     }
     function drawGuide() {
-      var gd = guide(table, aim);
-      g.strokeStyle = colors.ink;
-      g.lineWidth = 0.16;
-      g.globalAlpha = 0.85;
-      g.beginPath(); g.moveTo(table.x[0], table.y[0]); g.lineTo(gd.x, gd.y); g.stroke();
-      g.beginPath(); g.arc(gd.x, gd.y, R, 0, Math.PI * 2); g.stroke();
+      var gd = guide(table, aim), px = 1 / scale, x0 = table.x[0], y0 = table.y[0], ux = Math.cos(aim), uy = Math.sin(aim);
+      var len = Math.sqrt((gd.x - x0) * (gd.x - x0) + (gd.y - y0) * (gd.y - y0));
+      g.strokeStyle = colors.line;
+      g.lineCap = "round";
+      g.lineWidth = 1.6 * px;
+      g.globalAlpha = 0.92;
+      if (len > 2 * R) { g.beginPath(); g.moveTo(x0 + ux * R, y0 + uy * R); g.lineTo(gd.x - ux * R, gd.y - uy * R); g.stroke(); }
+      circle(g, gd.x, gd.y, R - 0.8 * px); g.stroke();
       if (gd.ball >= 0) {
         var ok = shotTargets.indexOf(gd.ball) >= 0 || rules.isBreak;
-        var len = 4 + 10 * Math.max(0, gd.cut);
-        g.lineWidth = 0.22;
-        g.beginPath(); g.moveTo(table.x[gd.ball], table.y[gd.ball]); g.lineTo(table.x[gd.ball] + gd.ox * len, table.y[gd.ball] + gd.oy * len); g.stroke();
-        g.lineWidth = 0.12;
-        var cl = 3 + 7 * (1 - Math.max(0, gd.cut));
-        g.beginPath(); g.moveTo(gd.x, gd.y); g.lineTo(gd.x + gd.cx * cl, gd.y + gd.cy * cl); g.stroke();
         if (!ok) {
-          // the wrong ball first: a cross on the ghost ball
-          g.lineWidth = 0.2;
-          g.beginPath(); g.moveTo(gd.x - 0.7, gd.y - 0.7); g.lineTo(gd.x + 0.7, gd.y + 0.7); g.moveTo(gd.x + 0.7, gd.y - 0.7); g.lineTo(gd.x - 0.7, gd.y + 0.7); g.stroke();
+          // the wrong ball first: a cross in the ghost ball
+          var q = R * 0.5;
+          g.beginPath(); g.moveTo(gd.x - q, gd.y - q); g.lineTo(gd.x + q, gd.y + q); g.moveTo(gd.x + q, gd.y - q); g.lineTo(gd.x - q, gd.y + q); g.stroke();
+        } else {
+          var bx = table.x[gd.ball], by = table.y[gd.ball], reach = castWall(bx, by, gd.ox, gd.oy).t;
+          var ol = Math.min(reach, 4 + 14 * Math.max(0, gd.cut));
+          g.beginPath(); g.moveTo(bx + gd.ox * R, by + gd.oy * R); g.lineTo(bx + gd.ox * Math.max(R, ol), by + gd.oy * Math.max(R, ol)); g.stroke();
+          var cl = 2 + 7 * (1 - Math.max(0, gd.cut)), tl = Math.sqrt(gd.cx * gd.cx + gd.cy * gd.cy);
+          if (tl > 0.05) {
+            g.lineWidth = 1.1 * px;
+            g.globalAlpha = 0.6;
+            g.beginPath(); g.moveTo(gd.x + gd.cx / tl * R, gd.y + gd.cy / tl * R); g.lineTo(gd.x + gd.cx / tl * (R + cl), gd.y + gd.cy / tl * (R + cl)); g.stroke();
+          }
         }
       }
       g.globalAlpha = 1;
-    }
-    function drawCue() {
-      var ux = Math.cos(aim), uy = Math.sin(aim), back = R + 0.6 + power * 11, len = 44;
-      var sx = table.x[0] - ux * back, sy = table.y[0] - uy * back, ex = sx - ux * len, ey = sy - uy * len;
-      g.lineCap = "round";
-      g.strokeStyle = colors.ink;
-      g.lineWidth = 0.9;
-      g.beginPath(); g.moveTo(sx - ux * 1.4, sy - uy * 1.4); g.lineTo(ex, ey); g.stroke();
-      g.lineWidth = 0.6;
-      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - ux * 1.4, sy - uy * 1.4); g.stroke();
       g.lineCap = "butt";
+    }
+    // the cue: tip, ferrule, light shaft, dark butt with rings; tapering, with a shadow
+    function drawCue(g, cx, cy, a, pull, alpha) {
+      var ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux, s0 = R + 0.35 + pull, LEN = 57, px = 1 / scale;
+      function hw(s) { return 0.24 + 0.36 * s / LEN; }
+      function pt(s, k) { var w = hw(s) * k; return [cx - ux * (s0 + s) + nx * w, cy - uy * (s0 + s) + ny * w]; }
+      function band(s1, s2) { var a1 = pt(s1, 1), a2 = pt(s2, 1), b2 = pt(s2, -1), b1 = pt(s1, -1); g.beginPath(); g.moveTo(a1[0], a1[1]); g.lineTo(a2[0], a2[1]); g.lineTo(b2[0], b2[1]); g.lineTo(b1[0], b1[1]); g.closePath(); }
+      g.globalAlpha = alpha;
+      // shadow
+      var so = screenVec(0.55, 0.85);
+      g.save();
+      g.translate(so[0], so[1]);
+      band(0, LEN);
+      g.fillStyle = "rgba(0,0,0,0.2)";
+      g.fill();
+      g.restore();
+      var W_ = colors.w, B_ = colors.b;
+      [[0, 0.32, colors.tip], [0.32, 1.0, W_], [1.0, 29, W_], [29, 29.35, B_], [29.35, 41, B_], [41, 41.35, W_], [41.35, 50, tint(colors.bRGB, 1.9)], [50, 50.35, W_], [50.35, LEN, B_]].forEach(function (p) {
+        band(p[0], p[1]);
+        g.fillStyle = p[2];
+        g.fill();
+      });
+      // round the tip
+      var t0 = pt(0, 0);
+      g.fillStyle = colors.tip;
+      g.beginPath(); g.arc(t0[0], t0[1], hw(0), a - Math.PI / 2, a + Math.PI / 2); g.fill();
+      // a long highlight on the side toward the light, a soft line on the other
+      var lv = screenVec(-0.42, -0.62), lit = nx * lv[0] + ny * lv[1] > 0 ? 1 : -1;
+      g.lineWidth = 1.2 * px;
+      g.strokeStyle = "rgba(255,255,255,0.32)";
+      var h1 = pt(29.6, 0.45 * lit), h2 = pt(LEN - 0.6, 0.45 * lit);
+      g.beginPath(); g.moveTo(h1[0], h1[1]); g.lineTo(h2[0], h2[1]); g.stroke();
+      g.strokeStyle = "rgba(0,0,0,0.14)";
+      var d1 = pt(1.2, -0.5 * lit), d2 = pt(28.6, -0.5 * lit);
+      g.beginPath(); g.moveTo(d1[0], d1[1]); g.lineTo(d2[0], d2[1]); g.stroke();
+      // outline
+      band(0, LEN);
+      g.strokeStyle = B_;
+      g.globalAlpha = alpha * 0.55;
+      g.lineWidth = px;
+      g.stroke();
+      g.globalAlpha = 1;
     }
 
     // ------------------------------------------------------------ game flow
@@ -11835,6 +12237,7 @@ function ChessCore() {
         } else elv.textContent = "7";
         lab.textContent = name;
         elv.title = gp ? (gp === "solid" ? "Solids" : "Stripes") : "Open table";
+        elv.parentNode.classList.toggle("pool-turn", !!(rules && rules.status !== "over" && rules.turn === s));
       }
       sideStat(youEl, youLabel, "p", "You");
       sideStat(cpuEl, cpuLabel, "c", "Computer");
@@ -11849,9 +12252,10 @@ function ChessCore() {
     function say(t) { msgText = t; msg.textContent = t; }
     function begin() {
       clearTimeout(cpuTimer);
-      cpuAnim = null;
+      cpuAnim = null; strike = null; follow = null;
       table = new Table();
       table.rack();
+      upright();
       msgText = "";
       rules = new Rules();
       rules.turn = breaker;
@@ -11860,6 +12264,7 @@ function ChessCore() {
       spinX = spinY = 0;
       paintSpin();
       bestLabel.textContent = "Best";
+      aim = 0;
       nextTurn();
     }
     function nextTurn() {
@@ -11869,7 +12274,8 @@ function ChessCore() {
       if (rules.status === "over") return finish();
       if (rules.turn === "p") {
         phase = "aim";
-        aim = defaultAim();
+        // the cue stays where it was: you aim it (on the break it points up the table)
+        if (rules.isBreak) aim = Math.atan2(FOOT.y - table.y[0], FOOT.x - table.x[0]);
         if (!msgText) say(rules.isBreak ? "Your break." : rules.inHand ? "Ball in hand." : "Your shot.");
       } else {
         phase = "cpu";
@@ -11879,21 +12285,24 @@ function ChessCore() {
       showStats();
       draw();
     }
-    function defaultAim() {
-      if (rules.isBreak) return Math.atan2(FOOT.y - table.y[0], FOOT.x - table.x[0]);
-      var list = chances(table, shotTargets);
-      if (list.length) return list[0].angle;
-      var n = shotTargets[0];
-      return n ? Math.atan2(table.y[n] - table.y[0], table.x[n] - table.x[0]) : aim;
-    }
     function shoot(a, p, sx, sy) {
       if (!table.on[0]) return;
       shotTargets = rules.targets(table, rules.turn);
       table.events = [];
       table.shoot(a, p, sx, sy);
-      Kit && Kit.tone(180 + p * 160, 0.05, "triangle", 0.12);
+      if (Kit) { Kit.tone(420 + p * 260, 0.035, "triangle", 0.1 + p * 0.1); Kit.tone(170, 0.05, "sine", 0.06 + p * 0.08); }
       phase = "roll";
       say("");
+      wrap.classList.remove("pool-yours");
+      showStats();
+      kick();
+    }
+    // the cue drives through from where it was pulled back to, then the shot starts
+    function strikeShot(a, p, sx, sy) {
+      strike = { a: a, p: p, sx: sx, sy: sy, from: power * PULL, pull: power * PULL, t0: 0 };
+      power = 0;
+      paintPower();
+      phase = "strike";
       wrap.classList.remove("pool-yours");
       kick();
     }
@@ -11906,8 +12315,9 @@ function ChessCore() {
         var why = { scratch: " potted the cue ball", miss: " didn't hit a ball", wrong: " hit the wrong ball first" }[rules.why] || "";
         say("Foul: " + (shooter === "p" ? "you" : "the computer") + why + ". " + (rules.turn === "p" ? "Ball in hand." : "Computer's ball in hand."));
       } else if (!before && rules.groups[shooter]) say(who + (shooter === "p" ? " have " : " has ") + (rules.groups[shooter] === "solid" ? "solids." : "stripes."));
-      else if (res.again) say(shooter === "p" ? "Your shot." : "Computer's shot.");
       else say(rules.turn === "p" ? "Your shot." : "Computer's shot.");
+      // a respotted ball doesn't roll there
+      for (var n = 0; n < 16; n++) { lastX[n] = table.x[n]; lastY[n] = table.y[n]; }
       setTimeout(function () { if (table && phase === "settled") nextTurn(); }, 250);
       phase = "settled";
       showStats();
@@ -11938,20 +12348,21 @@ function ChessCore() {
       if (!active || phase !== "cpu") return;
       var p = plan(table, rules, mode === "hard");
       var steps = [];
-      if (p.place) steps.push({ kind: "place", from: { x: table.x[0], y: table.y[0] }, to: p.place, ms: rules.isBreak ? 300 : 650 });
-      steps.push({ kind: "aim", ms: 700 });
-      steps.push({ kind: "pull", ms: 450 });
-      var startAim = aim;
-      cpuAnim = { steps: steps, i: 0, t0: performance.now(), plan: p, startAim: startAim };
-      if (p.place && !table.on[0]) { table.on[0] = 1; table.x[0] = p.place.x; table.y[0] = p.place.y; }
+      if (p.place) steps.push({ kind: "place", from: { x: table.x[0], y: table.y[0] }, to: p.place, ms: rules.isBreak ? 350 : 650 });
+      steps.push({ kind: "aim", ms: 750 });
+      steps.push({ kind: "pull", ms: 520 });
+      steps.push({ kind: "hold", ms: 160 });
+      cpuAnim = { steps: steps, i: 0, t0: performance.now(), plan: p, startAim: aim };
+      if (p.place && !table.on[0]) { table.on[0] = 1; table.x[0] = p.place.x; table.y[0] = p.place.y; steps[0].from = { x: p.place.x, y: p.place.y }; }
       kick();
     }
     function ease(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
     function cpuFrame(now) {
       var a = cpuAnim, st = a.steps[a.i], t = Math.min(1, (now - a.t0) / st.ms), e = ease(t);
       if (st.kind === "place") {
+        placing = t < 1;
         table.x[0] = st.from.x + (st.to.x - st.from.x) * e; table.y[0] = st.from.y + (st.to.y - st.from.y) * e;
-        if (t === 1) a.startAim = aim = Math.atan2(FOOT.y - table.y[0], FOOT.x - table.x[0]);
+        lastX[0] = table.x[0]; lastY[0] = table.y[0];
       } else if (st.kind === "aim") {
         var d = a.plan.angle - a.startAim;
         while (d > Math.PI) d -= 2 * Math.PI;
@@ -11961,12 +12372,12 @@ function ChessCore() {
       if (t === 1) {
         a.i++;
         a.t0 = now;
-        if (st.kind === "place") a.startAim = aim;
+        if (st.kind === "place") { a.startAim = aim; placing = false; }
         if (a.i >= a.steps.length) {
           cpuAnim = null;
           rules.inHand = false;
-          power = 0;
-          shoot(a.plan.angle, a.plan.power, a.plan.spinX, a.plan.spinY);
+          aim = a.plan.angle;
+          strikeShot(a.plan.angle, a.plan.power, a.plan.spinX, a.plan.spinY);
         }
       }
     }
@@ -11978,107 +12389,147 @@ function ChessCore() {
       if (!active) return;
       var dt = last ? Math.min(50, now - last) : 16;
       last = now;
-      var busy = false;
+      var busy = false, n;
+      if (strike) {
+        if (!strike.t0) strike.t0 = now;
+        var st = Math.min(1, (now - strike.t0) / 90);
+        strike.pull = strike.from - (strike.from + 0.3) * st * st;
+        if (st >= 1) {
+          var s = strike;
+          strike = null;
+          follow = { x: table.x[0], y: table.y[0], a: s.a, pull: -0.3, alpha: 1, t0: now };
+          shoot(s.a, s.p, s.sx, s.sy);
+        }
+        busy = true;
+      }
       if (phase === "roll") {
         acc += dt / 1000;
-        var n = 0;
-        while (acc >= DT && n < 400) { table.step(); acc -= DT; n++; }
+        var steps = 0;
+        while (acc >= DT && steps < 400) { table.step(); acc -= DT; steps++; }
         if (table.events && table.events.length) {
           table.events.forEach(function (e) {
             if (e.t === "pot") {
               var p = POCKETS[e.p];
-              sinking.push({ n: e.n, x: e.x, y: e.y, px: p.x, py: p.y, t: 0 });
-              Kit && Kit.tone(110, 0.12, "triangle", 0.22);
-            } else if (e.t === "ball" && e.v > 8) Kit && Kit.tone(900 + Math.min(600, e.v * 2), 0.025, "square", Math.min(0.12, e.v / 1500));
+              roll(e.n, e.x - lastX[e.n], e.y - lastY[e.n]);
+              sinking.push({ n: e.n, x: e.x, y: e.y, hx: p.x, hy: p.y, r: p.dr, t: 0 });
+              if (Kit) { Kit.tone(150, 0.07, "triangle", 0.16); Kit.tone(96, 0.12, "sine", 0.14, 0.05); }
+            } else if (e.t === "ball" && e.v > 6) {
+              if (Kit) Kit.tone(1900 + Math.min(500, e.v * 2), 0.022, "sine", Math.min(0.16, e.v / 900));
+            } else if (e.t === "rail" && e.v > 14) {
+              if (Kit) Kit.tone(160, 0.045, "sine", Math.min(0.1, e.v / 1600));
+            }
           });
           table.events = [];
+        }
+        for (n = 0; n < 16; n++) if (table.on[n]) {
+          var dx = table.x[n] - lastX[n], dy = table.y[n] - lastY[n];
+          if (dx || dy) { if (dx * dx + dy * dy < 9 * R * R) roll(n, dx, dy); lastX[n] = table.x[n]; lastY[n] = table.y[n]; }
         }
         if (!table.moving()) { acc = 0; table.events = null; settle(); }
         busy = true;
       }
+      if (follow) {
+        var ft = Math.min(1, (now - follow.t0) / 280);
+        follow.pull = -0.3 - 1.4 * Math.sin(ft * Math.PI / 2);
+        follow.alpha = 1 - ft;
+        if (ft >= 1) follow = null;
+        busy = true;
+      }
       if (cpuAnim) { cpuFrame(now); busy = true; }
       if (sinking.length) {
-        sinking.forEach(function (s) { s.t = Math.min(1, s.t + dt / 240); });
+        sinking.forEach(function (s) { s.t = Math.min(1, s.t + dt / 330); });
         sinking = sinking.filter(function (s) { return s.t < 1; });
         busy = true;
       }
       draw();
-      if (busy || phase === "roll" || cpuAnim || sinking.length) raf = requestAnimationFrame(loop);
+      if (busy || phase === "roll" || cpuAnim || sinking.length || strike || follow) raf = requestAnimationFrame(loop);
     }
 
     // ------------------------------------------------------------ your controls
     function yours() { return phase === "aim" && rules && rules.turn === "p"; }
-    var dragging = null;
+    function wrapAngle(d) { while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+    var drag = null;
     canvas.addEventListener("pointerdown", function (e) {
       if (!yours()) return;
       e.preventDefault();
       var p = toTable(e.clientX, e.clientY);
       try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-      if (rules.inHand && Math.hypot(p.x - table.x[0], p.y - table.y[0]) < R * 2.6) { dragging = "cue"; placing = true; draw(); return; }
-      dragging = "aim";
-      aimAt(p);
+      if (rules.inHand && Math.hypot(p.x - table.x[0], p.y - table.y[0]) < R * 2.8) { drag = { kind: "cue" }; placing = true; draw(); return; }
+      drag = { kind: "aim", x: e.clientX, y: e.clientY, moved: false, mouse: e.pointerType === "mouse", last: Math.atan2(p.y - table.y[0], p.x - table.x[0]) };
+      if (drag.mouse) aimAt(p);
     });
     canvas.addEventListener("pointermove", function (e) {
-      if (!dragging) return;
+      if (!drag) return;
       var p = toTable(e.clientX, e.clientY);
-      if (dragging === "cue") {
+      if (drag.kind === "cue") {
         var x = Math.max(R, Math.min((rules.kitchen ? HEAD : L - R), p.x)), y = Math.max(R, Math.min(W - R, p.y));
-        if (table.free(x, y, 0)) { table.x[0] = x; table.y[0] = y; }
+        if (table.free(x, y, 0)) { table.x[0] = x; table.y[0] = y; lastX[0] = x; lastY[0] = y; }
         draw();
-      } else aimAt(p);
+        return;
+      }
+      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true;
+      if (drag.mouse) { aimAt(p); return; }
+      // a finger turns the cue around the cue ball by as much as it turns around it,
+      // more gently close to the ball, so it never jumps to where you touch
+      var ang = Math.atan2(p.y - table.y[0], p.x - table.x[0]), d = wrapAngle(ang - drag.last), r = Math.hypot(p.x - table.x[0], p.y - table.y[0]);
+      drag.last = ang;
+      if (drag.moved) { aim = wrapAngle(aim + d * Math.min(1, r / 12)); draw(); }
     });
-    function endDrag() { if (dragging === "cue") { placing = false; draw(); } dragging = null; }
+    function endDrag(e) {
+      if (!drag) return;
+      if (drag.kind === "cue") placing = false;
+      else if (!drag.moved && !drag.mouse && e && e.type === "pointerup") aimAt(toTable(e.clientX, e.clientY)); // a tap aims there
+      drag = null;
+      draw();
+    }
     canvas.addEventListener("pointerup", endDrag);
-    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("pointercancel", function () { if (drag && drag.kind === "cue") placing = false; drag = null; draw(); });
     function aimAt(p) {
       if (Math.hypot(p.x - table.x[0], p.y - table.y[0]) < 0.5) return;
       aim = Math.atan2(p.y - table.y[0], p.x - table.x[0]);
       draw();
     }
-    // the power strip: pull down, let go to shoot
-    var pulling = false;
-    function powerFrom(e) {
-      var r = powerEl.getBoundingClientRect();
-      return Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    // the power slot: grab anywhere, pull down, let go to shoot (back to the top to cancel)
+    var pulling = null;
+    function travel() { return Math.max(60, (powerEl.clientHeight || 200) - 24) * 0.6; }
+    function paintPower() {
+      var tr = travel();
+      powerCue.style.transform = "translateY(" + (power * tr).toFixed(1) + "px)";
+      marks.forEach(function (m, i) { m.style.top = (12 + tr * (i + 1) / 4 - 3).toFixed(1) + "px"; });
     }
-    function paintPower() { powerFill.style.height = (power * 100) + "%"; }
     powerEl.addEventListener("pointerdown", function (e) {
       if (!yours()) return;
       e.preventDefault();
-      pulling = true;
+      pulling = { y: e.clientY, tr: travel() };
       try { powerEl.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-      power = powerFrom(e);
+      power = 0;
       paintPower();
-      draw();
     });
     powerEl.addEventListener("pointermove", function (e) {
       if (!pulling) return;
-      power = powerFrom(e);
+      power = clamp01((e.clientY - pulling.y) / pulling.tr);
       paintPower();
       draw();
     });
     function release() {
       if (!pulling) return;
-      pulling = false;
-      var p = power;
-      power = 0;
-      paintPower();
-      if (p > 0.03 && yours()) { rules.inHand = false; shoot(aim, p, spinX, spinY); }
-      else draw();
+      pulling = null;
+      if (power > 0.02 && yours()) { rules.inHand = false; placing = false; strikeShot(aim, power, spinX, spinY); }
+      else { power = 0; paintPower(); draw(); }
     }
     powerEl.addEventListener("pointerup", release);
-    powerEl.addEventListener("pointercancel", function () { pulling = false; power = 0; paintPower(); draw(); });
+    powerEl.addEventListener("pointercancel", function () { pulling = null; power = 0; paintPower(); draw(); });
     // spin: where the cue hits the cue ball
     function paintSpin() {
-      spinDot.style.left = (50 + spinX * 38) + "%";
-      spinDot.style.top = (50 - spinY * 38) + "%";
+      spinDot.style.left = (50 + spinX * 36) + "%";
+      spinDot.style.top = (50 - spinY * 36) + "%";
     }
     var spinning = false;
     function spinFrom(e) {
-      var r = spinEl.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width - 0.5) / 0.38, y = -((e.clientY - r.top) / r.height - 0.5) / 0.38;
+      var r = spinEl.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width - 0.5) / 0.36, y = -((e.clientY - r.top) / r.height - 0.5) / 0.36;
       var d = Math.hypot(x, y);
       if (d > 1) { x /= d; y /= d; }
-      if (d < 0.2) x = y = 0;
+      if (d < 0.22) x = y = 0;
       spinX = x; spinY = y;
       paintSpin();
     }
@@ -12098,10 +12549,12 @@ function ChessCore() {
         if (e.target && e.target.tagName === "BUTTON") return;
         e.preventDefault();
         rules.inHand = false;
-        shoot(aim, setPower, spinX, spinY);
+        clearTimeout(flashPower.t);
+        power = setPower;
+        strikeShot(aim, setPower, spinX, spinY);
       }
     }
-    function flashPower() { power = setPower; paintPower(); draw(); clearTimeout(flashPower.t); flashPower.t = setTimeout(function () { if (phase === "aim") { power = 0; paintPower(); draw(); } }, 700); }
+    function flashPower() { power = setPower; paintPower(); draw(); clearTimeout(flashPower.t); flashPower.t = setTimeout(function () { if (phase === "aim") { power = 0; paintPower(); draw(); } }, 900); }
     document.addEventListener("keydown", onKey);
     modes.addEventListener("click", function (e) {
       var b = e.target.closest(".link-size");
@@ -12134,9 +12587,10 @@ function ChessCore() {
       begin: begin,
       // tests: set up a table and whose turn it is
       setup: function (balls, turn, groups) {
-        clearTimeout(cpuTimer); cpuAnim = null;
+        clearTimeout(cpuTimer); cpuAnim = null; strike = null; follow = null; sinking = [];
         table = new Table();
         balls.forEach(function (b) { table.x[b[0]] = b[1]; table.y[b[0]] = b[2]; table.on[b[0]] = 1; });
+        upright();
         rules = new Rules();
         rules.isBreak = false; rules.kitchen = false; rules.inHand = false;
         rules.turn = turn || "p";
@@ -12152,7 +12606,7 @@ function ChessCore() {
     };
   }
 
-  var api = { Table: Table, Rules: Rules, plan: plan, chances: chances, guide: guide, mount: mount, L: L, W: W, R: R, POCKETS: POCKETS, HEAD: HEAD, FOOT: FOOT };
+  var api = { Table: Table, Rules: Rules, plan: plan, chances: chances, guide: guide, mount: mount, L: L, W: W, R: R, POCKETS: POCKETS, SEGS: SEGS, HEAD: HEAD, FOOT: FOOT };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Pool = api;
 })(typeof window !== "undefined" ? window : this);
