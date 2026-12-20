@@ -172,7 +172,7 @@ const hubState = () => page.evaluate(() => ({
 }));
 let hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
-check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Gameism.|,Wordism.|,Geographism.|,Recallism.|,Logicism.|" && !(await page.$("#homeCredits")) && !(await page.evaluate(() => "Credits" in window)), "home lists Gameism., Wordism., Geographism., Recallism. and Logicism., with no Luckism. or credits " + JSON.stringify(hs));
+check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|,Gameism.|,Wordism.|,Logicism.|,Recallism.|" && !(await page.$("#homeCredits")) && !(await page.evaluate(() => "Credits" in window)), "home lists Geographism., Gameism., Wordism., Logicism. and Recallism., with no Luckism. or credits " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
 await page.screenshot({ path: SHOTS + "00-home.png" });
 const artState = () => page.evaluate(() => {
@@ -1355,7 +1355,7 @@ await sleep(250);
 const cabMid = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), anims: document.getAnimations().length }));
 await sleep(1200);
 hs = await hubState();
-check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 7 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Echo|,Bricks|,Pegs|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Echo, Bricks and Pegs (Sudoku moved to Logicism.) " + JSON.stringify(hs));
+check(hs.place === "gameism" && hs.h1 === "Gameism." && hs.back === "\u2190 Boredism" && hs.rows.length === 7 && hs.rows.join() === "Stack|,Mines|,Link|,Blocks|,Pegs|,Echo|,Bricks|" && hs.title === "Gameism. | Boredism", "Gameism. lists Stack, Mines, Link, Blocks, Pegs, Echo and Bricks " + JSON.stringify(hs));
 const cab = await page.evaluate(() => {
   const sq = document.getElementById("hubSquare").getBoundingClientRect(), scr = document.getElementById("hubScreen");
   return { art: document.getElementById("hubMark").getAttribute("data-art"), sqW: Math.round(sq.width), screen: getComputedStyle(scr).opacity, cab: getComputedStyle(document.getElementById("hubCab")).opacity, tri: getComputedStyle(document.querySelector("#hubMark path.mk-only")).display };
@@ -1898,7 +1898,7 @@ check(f.ok && !f.sideways, "Pegs fits the screen " + JSON.stringify(f));
 await page.screenshot({ path: SHOTS + "56-pegs.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 hs = await hubState();
-check(/^Echo\|Best 1$/.test(hs.rows[4]) && /^Bricks\|Best 120$/.test(hs.rows[5]) && /^Pegs\|Best \d/.test(hs.rows[6]), "the Echo, Bricks and Pegs rows show their bests " + JSON.stringify(hs.rows.slice(4)));
+check(/^Pegs\|Best \d/.test(hs.rows[4]) && /^Echo\|Best 1$/.test(hs.rows[5]) && /^Bricks\|Best 120$/.test(hs.rows[6]), "the Echo, Bricks and Pegs rows show their bests " + JSON.stringify(hs.rows.slice(4)));
 // phones, light and dark
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await sleep(400);
