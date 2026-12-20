@@ -1,6 +1,6 @@
 /*
  * Recallism.: name everything in a list from memory before the time runs
- * out (Presidents, Elements). Typing works like Geographism: no Enter, a
+ * out (Presidents, Elements, Bible Books, FBS Teams, FBS Mascots, Pro Teams). Typing works like Geographism: no Enter, a
  * name counts the moment it's complete, and case, accents and punctuation
  * don't matter. Every item with the same key fills at once (both Adamses).
  * Records: "best:recall:<set>" { n, ms, date } (more named, then faster).
@@ -94,7 +94,9 @@
     giveBtn.hidden = true;
     tools.appendChild(giveBtn);
     bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var head = el("div", "rc-head"); // stays in view while a long list scrolls
+    head.appendChild(bar);
+    wrap.appendChild(head);
 
     var answerRow = el("label", "rc-answer");
     answerRow.appendChild(el("span", "rc-answer-label", "Answer:"));
@@ -105,15 +107,39 @@
     input.spellcheck = false;
     input.setAttribute("autocorrect", "off");
     answerRow.appendChild(input);
-    wrap.appendChild(answerRow);
+    head.appendChild(answerRow);
 
     var field = el("div", "rc-field");
     var board = el("div", "rc-board");
     board.setAttribute("role", "list");
     board.setAttribute("aria-label", set.name);
+    var groups = {};
+    if (set.layout === "groups") {
+      board.removeAttribute("role");
+      board.removeAttribute("aria-label");
+      if (set.items.some(function (it) { return it.clue; })) wrap.classList.add("rc-clued");
+    }
     var cells = set.items.map(function (it) {
       var c = el("div", "rc-cell");
       c.setAttribute("role", "listitem");
+      if (set.layout === "groups") {
+        // a heading per group (conference, league, testament) with its own list
+        var g = groups[it.group];
+        if (!g) {
+          g = groups[it.group] = el("div", "rc-group");
+          g.appendChild(el("div", "rc-group-name", it.group));
+          var list = el("div", "rc-group-list");
+          list.setAttribute("role", "list");
+          list.setAttribute("aria-label", it.group);
+          g.appendChild(list);
+          board.appendChild(g);
+        }
+        if (it.clue) c.appendChild(el("span", "rc-clue", it.clue));
+        else c.appendChild(el("span", "rc-num", String(it.n)));
+        c.appendChild(el("span", "rc-name", ""));
+        g.lastChild.appendChild(c);
+        return c;
+      }
       if (set.layout === "table") {
         c.style.gridRow = it.row;
         c.style.gridColumn = it.col;
@@ -152,6 +178,7 @@
       c.classList.toggle("missed", !!missed);
       if (set.layout === "table") { c.querySelector(".rc-sym").textContent = it.sym; c.title = it.name; }
       else c.querySelector(".rc-name").textContent = it.name;
+      if (it.full) c.title = it.full;
     }
     function clearBoard() {
       cells.forEach(function (c, i) {

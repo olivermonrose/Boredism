@@ -1441,6 +1441,28 @@ body::after {
   #arcade .mine-bar .tet-stat, #arcade .link-bar .tet-stat, #arcade .sud-bar .tet-stat { align-items: center; min-width: 64px; }
   #arcade .mine-bar .tet-stat-value, #arcade .link-bar .tet-stat-value, #arcade .sud-bar .tet-stat-value { font-size: 30px; }
 }
+/* Recallism lists in groups (Bible Books, FBS Teams, FBS Mascots, Pro Teams) */
+.rc-head { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.rc-groups .rc-head { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 6px 0 10px; }
+.rc-groups .rc-board { columns: 6 150px; column-gap: 22px; width: min(1180px, 100%); }
+.rc-groups.rc-clued .rc-board { columns: 5 200px; }
+.rc-group { margin-bottom: 14px; }
+.rc-groups .rc-cell { break-inside: avoid; }
+.rc-group-name { break-after: avoid; }
+.rc-group-name { font-weight: 700; font-size: 13px; padding: 0 0 4px; border-bottom: 1.6px solid var(--fg); }
+.rc-groups .rc-cell { display: flex; align-items: baseline; gap: 8px; padding: 2px 6px; border-bottom: 1px solid var(--rule); min-height: 1.45em; font-size: 14px; line-height: 1.35; }
+.rc-groups .rc-num { width: 2.4ch; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; flex: none; }
+.rc-groups .rc-clue { color: var(--muted); font-size: 12px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-groups.rc-clued .rc-name { flex: none; max-width: 62%; text-align: right; }
+.rc-groups .rc-name { font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-groups .rc-cell.missed .rc-name { font-weight: 400; }
+.rc-groups .rc-cell.found .rc-clue { color: var(--bg); }
+@media (max-width: 760px) {
+  .rc-head { gap: 10px; }
+  .rc-groups .rc-board, .rc-groups.rc-clued .rc-board { columns: 2; column-gap: 12px; }
+  .rc-groups.rc-clued .rc-board { columns: 1; }
+  .rc-groups .rc-cell { font-size: 13px; padding: 1px 4px; }
+}
 </style>
 </head>
 <body>
@@ -1715,6 +1737,10 @@ body::after {
       <div id="huntismPanel" class="arcade-panel" hidden></div>
       <div id="presidentsPanel" class="arcade-panel" hidden></div>
       <div id="elementsPanel" class="arcade-panel" hidden></div>
+      <div id="biblePanel" class="arcade-panel" hidden></div>
+      <div id="fbsPanel" class="arcade-panel" hidden></div>
+      <div id="mascotsPanel" class="arcade-panel" hidden></div>
+      <div id="proPanel" class="arcade-panel" hidden></div>
       <div id="picturePanel" class="arcade-panel" hidden></div>
       <div id="flipPanel" class="arcade-panel" hidden></div>
       <div id="mergePanel" class="arcade-panel" hidden></div>
@@ -8993,9 +9019,135 @@ body::after {
   });
   var eSay = { aluminum: ["aluminium"], sulfur: ["sulphur"], cesium: ["caesium"] };
 
+  // ------------------------------------------------- lists in groups
+  // Rows "Display|key|other,accepted,answers" grouped under a heading.
+  function grouped(groups, opts) {
+    opts = opts || {};
+    var items = [], say = {}, n = 0;
+    groups.forEach(function (g) {
+      g[1].forEach(function (row, k) {
+        var p = row.split("|"), name = p[0], key = p[1] || name.toLowerCase();
+        n++;
+        var it = { n: opts.count === "group" ? k + 1 : n, name: name, key: key, group: g[0] };
+        if (p[3]) it.clue = p[3];
+        if (p[4]) it.full = p[4];
+        items.push(it);
+        if (p[2]) say[key] = (say[key] || []).concat(p[2].split(","));
+        if (name.toLowerCase() !== key) say[key] = (say[key] || []).concat([name]);
+      });
+    });
+    return { items: items, say: say };
+  }
+
+  // Books of the Bible: the 66 books of the Protestant canon, in order
+  var numbered = { "1": ["first", "1st", "i"], "2": ["second", "2nd", "ii"], "3": ["third", "3rd", "iii"] };
+  function book(name) {
+    var m = /^([123]) (.*)$/.exec(name), alt = [];
+    if (m) numbered[m[1]].forEach(function (w) { alt.push(w + " " + m[2]); });
+    var extra = { "Psalms": ["psalm"], "Song of Solomon": ["song of songs", "songs of solomon", "song of songs"], "Revelation": ["revelations"], "Lamentations": ["lamentation"] }[name] || [];
+    return name + "||" + alt.concat(extra).join(",");
+  }
+  var bible = grouped([
+    ["Old Testament", ("Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles," +
+      "Ezra,Nehemiah,Esther,Job,Psalms,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah," +
+      "Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi").split(",").map(book)],
+    ["New Testament", ("Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians," +
+      "1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation").split(",").map(book)],
+  ]);
+  bible.say["acts"] = ["acts of the apostles"];
+
+  // FBS college football, 2026 season (138 teams). Row: school | key | other
+  // names | nickname (| nickname answers)
+  var FBS = [
+    ["ACC", ["Boston College|boston college|bc|Eagles", "California|california|cal|Golden Bears", "Clemson||Tigers", "Duke||Blue Devils", "Florida State|florida state|fsu|Seminoles",
+      "Georgia Tech|georgia tech||Yellow Jackets", "Louisville||Cardinals", "Miami (FL)|miami|miami fl,miami florida,the u|Hurricanes", "NC State|nc state|north carolina state|Wolfpack",
+      "North Carolina|north carolina|unc|Tar Heels", "Pittsburgh|pittsburgh|pitt|Panthers", "SMU|smu|southern methodist|Mustangs", "Stanford||Cardinal", "Syracuse||Orange",
+      "Virginia||Cavaliers", "Virginia Tech|virginia tech||Hokies", "Wake Forest|wake forest||Demon Deacons"]],
+    ["Big Ten", ["Illinois||Fighting Illini", "Indiana||Hoosiers", "Iowa||Hawkeyes", "Maryland||Terrapins", "Michigan||Wolverines", "Michigan State|michigan state|msu|Spartans",
+      "Minnesota||Golden Gophers", "Nebraska||Cornhuskers", "Northwestern||Wildcats", "Ohio State|ohio state|osu|Buckeyes", "Oregon||Ducks", "Penn State|penn state|psu|Nittany Lions",
+      "Purdue||Boilermakers", "Rutgers||Scarlet Knights", "UCLA||Bruins", "USC|usc|southern california,southern cal|Trojans", "Washington||Huskies", "Wisconsin||Badgers"]],
+    ["Big 12", ["Arizona||Wildcats", "Arizona State|arizona state|asu|Sun Devils", "Baylor||Bears", "BYU|byu|brigham young|Cougars", "Cincinnati||Bearcats", "Colorado||Buffaloes",
+      "Houston||Cougars", "Iowa State|iowa state||Cyclones", "Kansas||Jayhawks", "Kansas State|kansas state|k state|Wildcats", "Oklahoma State|oklahoma state|okstate|Cowboys",
+      "TCU|tcu|texas christian|Horned Frogs", "Texas Tech|texas tech||Red Raiders", "UCF|ucf|central florida|Knights", "Utah||Utes", "West Virginia|west virginia|wvu|Mountaineers"]],
+    ["SEC", ["Alabama||Crimson Tide", "Arkansas||Razorbacks", "Auburn||Tigers", "Florida||Gators", "Georgia||Bulldogs", "Kentucky||Wildcats", "LSU|lsu|louisiana state|Tigers",
+      "Mississippi State|mississippi state|miss state,msst|Bulldogs", "Missouri||Tigers", "Oklahoma||Sooners", "Ole Miss|ole miss|mississippi|Rebels", "South Carolina|south carolina||Gamecocks",
+      "Tennessee||Volunteers", "Texas||Longhorns", "Texas A&M|texas a and m|texas am,tamu,a and m,am|Aggies", "Vanderbilt|vanderbilt|vandy|Commodores"]],
+    ["Pac-12", ["Boise State|boise state||Broncos", "Colorado State|colorado state||Rams", "Fresno State|fresno state||Bulldogs", "Oregon State|oregon state||Beavers",
+      "San Diego State|san diego state|sdsu|Aztecs", "Texas State|texas state||Bobcats", "Utah State|utah state||Aggies", "Washington State|washington state|wazzu,wsu|Cougars"]],
+    ["American", ["Army|army|army west point|Black Knights", "Charlotte||49ers", "East Carolina|east carolina|ecu|Pirates", "Florida Atlantic|florida atlantic|fau|Owls",
+      "Memphis||Tigers", "Navy||Midshipmen", "North Texas|north texas|unt|Mean Green", "Rice||Owls", "South Florida|south florida|usf|Bulls", "Temple||Owls", "Tulane||Green Wave",
+      "Tulsa||Golden Hurricane", "UAB|uab|alabama birmingham|Blazers", "UTSA|utsa|texas san antonio|Roadrunners"]],
+    ["Conference USA", ["Delaware||Blue Hens", "FIU|fiu|florida international|Panthers", "Jacksonville State|jacksonville state|jax state|Gamecocks", "Kennesaw State|kennesaw state||Owls",
+      "Liberty||Flames", "Middle Tennessee|middle tennessee|mtsu,middle tennessee state|Blue Raiders", "Missouri State|missouri state||Bears", "New Mexico State|new mexico state|nmsu|Aggies",
+      "Sam Houston|sam houston|sam houston state|Bearkats", "Western Kentucky|western kentucky|wku|Hilltoppers"]],
+    ["MAC", ["Akron||Zips", "Ball State|ball state||Cardinals", "Bowling Green|bowling green|bgsu|Falcons", "Buffalo||Bulls", "Central Michigan|central michigan|cmu|Chippewas",
+      "Eastern Michigan|eastern michigan|emu|Eagles", "Kent State|kent state||Golden Flashes", "Miami (OH)|miami oh|miami ohio,miami of ohio|RedHawks", "Ohio||Bobcats",
+      "Sacramento State|sacramento state|sac state|Hornets", "Toledo||Rockets", "UMass|umass|massachusetts|Minutemen", "Western Michigan|western michigan|wmu|Broncos"]],
+    ["Mountain West", ["Air Force|air force||Falcons", "Hawaii|hawaii||Rainbow Warriors", "Nevada||Wolf Pack", "New Mexico|new mexico|unm|Lobos", "North Dakota State|north dakota state|ndsu|Bison",
+      "Northern Illinois|northern illinois|niu|Huskies", "San Jose State|san jose state|sjsu|Spartans", "UNLV|unlv|nevada las vegas|Rebels", "UTEP|utep|texas el paso|Miners", "Wyoming||Cowboys"]],
+    ["Sun Belt", ["Appalachian State|appalachian state|app state|Mountaineers", "Arkansas State|arkansas state||Red Wolves", "Coastal Carolina|coastal carolina|coastal|Chanticleers",
+      "Georgia Southern|georgia southern||Eagles", "Georgia State|georgia state||Panthers", "James Madison|james madison|jmu|Dukes", "Louisiana|louisiana|louisiana lafayette,ul lafayette|Ragin' Cajuns",
+      "Louisiana Tech|louisiana tech|la tech|Bulldogs", "Louisiana-Monroe|ulm|louisiana monroe,ul monroe|Warhawks", "Marshall||Thundering Herd", "Old Dominion|old dominion|odu|Monarchs",
+      "South Alabama|south alabama||Jaguars", "Southern Miss|southern miss|southern mississippi|Golden Eagles", "Troy||Trojans"]],
+    ["Independent", ["Notre Dame|notre dame||Fighting Irish", "UConn|uconn|connecticut|Huskies"]],
+  ];
+  // nickname answers besides the nickname itself
+  var nickSay = { "fighting illini": ["illini"], "golden gophers": ["gophers"], "tar heels": ["tarheels"], "crimson tide": ["tide"], "razorbacks": ["hogs"], "volunteers": ["vols"],
+    "thundering herd": ["herd"], "ragin cajuns": ["cajuns", "raging cajuns"], "49ers": ["niners"], "midshipmen": ["mids"], "golden flashes": ["flashes"], "chippewas": ["chips"],
+    "redhawks": ["red hawks"], "wolfpack": ["wolf pack"], "rainbow warriors": ["warriors"], "cornhuskers": ["huskers"], "terrapins": ["terps"], "buffaloes": ["buffs"],
+    "yellow jackets": ["jackets"], "hokies": ["gobblers"] };
+  delete nickSay.wolfpack; // Nevada's Wolf Pack is its own answer
+  // rows with three parts have no other names: school | key | nickname
+  FBS.forEach(function (g) { g[1] = g[1].map(function (r) { var p = r.split("|"); return p.length === 3 ? [p[0], p[1], "", p[2]].join("|") : r; }); });
+  var fbsTeams = grouped(FBS.map(function (g) {
+    return [g[0], g[1].map(function (r) { var p = r.split("|"); return p[0] + "|" + (p[1] || p[0].toLowerCase()) + "|" + (p[2] || ""); })];
+  }), { count: "group" });
+  var fbsMascots = grouped(FBS.map(function (g) {
+    return [g[0], g[1].map(function (r) {
+      var p = r.split("|"), nick = p[3], key = nick.toLowerCase().replace(/'/g, "");
+      return nick + "|" + key + "|" + (nickSay[key] || []).join(",") + "|" + p[0] + "|" + p[0] + " " + nick;
+    })];
+  }));
+
+  // NFL, NBA, NHL and MLB (124 teams). Row: city | nickname (| other answers)
+  var PRO = [
+    ["NFL", ["Arizona|Cardinals", "Atlanta|Falcons", "Baltimore|Ravens", "Buffalo|Bills", "Carolina|Panthers", "Chicago|Bears", "Cincinnati|Bengals", "Cleveland|Browns",
+      "Dallas|Cowboys", "Denver|Broncos", "Detroit|Lions", "Green Bay|Packers", "Houston|Texans", "Indianapolis|Colts", "Jacksonville|Jaguars", "Kansas City|Chiefs",
+      "Las Vegas|Raiders", "Los Angeles|Chargers|bolts", "Los Angeles|Rams", "Miami|Dolphins|fins", "Minnesota|Vikings|vikes", "New England|Patriots|pats", "New Orleans|Saints",
+      "New York|Giants", "New York|Jets", "Philadelphia|Eagles", "Pittsburgh|Steelers", "San Francisco|49ers|niners", "Seattle|Seahawks", "Tampa Bay|Buccaneers|bucs",
+      "Tennessee|Titans", "Washington|Commanders"]],
+    ["NBA", ["Atlanta|Hawks", "Boston|Celtics", "Brooklyn|Nets", "Charlotte|Hornets", "Chicago|Bulls", "Cleveland|Cavaliers|cavs", "Dallas|Mavericks|mavs", "Denver|Nuggets",
+      "Detroit|Pistons", "Golden State|Warriors", "Houston|Rockets", "Indiana|Pacers", "LA|Clippers", "Los Angeles|Lakers", "Memphis|Grizzlies|grizz", "Miami|Heat",
+      "Milwaukee|Bucks", "Minnesota|Timberwolves|wolves,t wolves", "New Orleans|Pelicans|pels", "New York|Knicks", "Oklahoma City|Thunder", "Orlando|Magic",
+      "Philadelphia|76ers|sixers", "Phoenix|Suns", "Portland|Trail Blazers|blazers,trailblazers", "Sacramento|Kings", "San Antonio|Spurs", "Toronto|Raptors", "Utah|Jazz", "Washington|Wizards"]],
+    ["NHL", ["Anaheim|Ducks", "Boston|Bruins", "Buffalo|Sabres", "Calgary|Flames", "Carolina|Hurricanes|canes", "Chicago|Blackhawks|black hawks", "Colorado|Avalanche|avs",
+      "Columbus|Blue Jackets", "Dallas|Stars", "Detroit|Red Wings", "Edmonton|Oilers", "Florida|Panthers", "Los Angeles|Kings", "Minnesota|Wild", "Montreal|Canadiens|canadians,habs",
+      "Nashville|Predators|preds", "New Jersey|Devils", "New York|Islanders|isles", "New York|Rangers", "Ottawa|Senators|sens", "Philadelphia|Flyers", "Pittsburgh|Penguins|pens",
+      "San Jose|Sharks", "Seattle|Kraken", "St. Louis|Blues", "Tampa Bay|Lightning|bolts", "Toronto|Maple Leafs|leafs", "Utah|Mammoth", "Vancouver|Canucks",
+      "Vegas|Golden Knights", "Washington|Capitals|caps", "Winnipeg|Jets"]],
+    ["MLB", ["Arizona|Diamondbacks|d backs,dbacks", "Sacramento|Athletics|as", "Atlanta|Braves", "Baltimore|Orioles|os", "Boston|Red Sox", "Chicago|Cubs", "Chicago|White Sox",
+      "Cincinnati|Reds", "Cleveland|Guardians", "Colorado|Rockies", "Detroit|Tigers", "Houston|Astros", "Kansas City|Royals", "Los Angeles|Angels", "Los Angeles|Dodgers",
+      "Miami|Marlins", "Milwaukee|Brewers", "Minnesota|Twins", "New York|Mets", "New York|Yankees", "Philadelphia|Phillies", "Pittsburgh|Pirates", "San Diego|Padres",
+      "San Francisco|Giants", "Seattle|Mariners", "St. Louis|Cardinals", "Tampa Bay|Rays", "Texas|Rangers", "Toronto|Blue Jays|jays", "Washington|Nationals|nats"]],
+  ];
+  var proTeams = grouped(PRO.map(function (g) {
+    return [g[0], g[1].map(function (r) {
+      var p = r.split("|"), key = p[1].toLowerCase();
+      return p[1] + "|" + key + "|" + (p[2] || "") + "||" + (p[1] === "Athletics" ? "Athletics" : p[0] + " " + p[1]);
+    })];
+  }), { count: "group" });
+  // "Bolts" is both the Chargers and the Lightning, so it counts for neither
+  ["chargers", "lightning"].forEach(function (k) { proTeams.say[k] = (proTeams.say[k] || []).filter(function (a) { return a !== "bolts"; }); });
+  // the city with the nickname counts too ("New York Jets")
+  proTeams.items.forEach(function (it) { if (it.full !== it.name) (proTeams.say[it.key] = proTeams.say[it.key] || []).push(it.full, it.full.replace("St. ", "Saint ")); });
+
   var SETS = {
     presidents: { id: "presidents", name: "Presidents", one: "president", minutes: 8, items: presidents, say: pSay, layout: "list" },
     elements: { id: "elements", name: "Elements", one: "element", minutes: 15, items: elements, say: eSay, layout: "table" },
+    bible: { id: "bible", name: "Bible Books", one: "book", minutes: 8, items: bible.items, say: bible.say, layout: "groups" },
+    fbs: { id: "fbs", name: "FBS Teams", one: "team", minutes: 15, items: fbsTeams.items, say: fbsTeams.say, layout: "groups" },
+    mascots: { id: "mascots", name: "FBS Mascots", one: "mascot", minutes: 12, items: fbsMascots.items, say: fbsMascots.say, layout: "groups" },
+    pro: { id: "pro", name: "Pro Teams", one: "team", minutes: 12, items: proTeams.items, say: proTeams.say, layout: "groups" },
   };
   if (typeof module !== "undefined" && module.exports) module.exports = SETS;
   else root.RECALL_SETS = SETS;
@@ -9005,7 +9157,7 @@ body::after {
   <script>
 /*
  * Recallism.: name everything in a list from memory before the time runs
- * out (Presidents, Elements). Typing works like Geographism: no Enter, a
+ * out (Presidents, Elements, Bible Books, FBS Teams, FBS Mascots, Pro Teams). Typing works like Geographism: no Enter, a
  * name counts the moment it's complete, and case, accents and punctuation
  * don't matter. Every item with the same key fills at once (both Adamses).
  * Records: "best:recall:<set>" { n, ms, date } (more named, then faster).
@@ -9099,7 +9251,9 @@ body::after {
     giveBtn.hidden = true;
     tools.appendChild(giveBtn);
     bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var head = el("div", "rc-head"); // stays in view while a long list scrolls
+    head.appendChild(bar);
+    wrap.appendChild(head);
 
     var answerRow = el("label", "rc-answer");
     answerRow.appendChild(el("span", "rc-answer-label", "Answer:"));
@@ -9110,15 +9264,39 @@ body::after {
     input.spellcheck = false;
     input.setAttribute("autocorrect", "off");
     answerRow.appendChild(input);
-    wrap.appendChild(answerRow);
+    head.appendChild(answerRow);
 
     var field = el("div", "rc-field");
     var board = el("div", "rc-board");
     board.setAttribute("role", "list");
     board.setAttribute("aria-label", set.name);
+    var groups = {};
+    if (set.layout === "groups") {
+      board.removeAttribute("role");
+      board.removeAttribute("aria-label");
+      if (set.items.some(function (it) { return it.clue; })) wrap.classList.add("rc-clued");
+    }
     var cells = set.items.map(function (it) {
       var c = el("div", "rc-cell");
       c.setAttribute("role", "listitem");
+      if (set.layout === "groups") {
+        // a heading per group (conference, league, testament) with its own list
+        var g = groups[it.group];
+        if (!g) {
+          g = groups[it.group] = el("div", "rc-group");
+          g.appendChild(el("div", "rc-group-name", it.group));
+          var list = el("div", "rc-group-list");
+          list.setAttribute("role", "list");
+          list.setAttribute("aria-label", it.group);
+          g.appendChild(list);
+          board.appendChild(g);
+        }
+        if (it.clue) c.appendChild(el("span", "rc-clue", it.clue));
+        else c.appendChild(el("span", "rc-num", String(it.n)));
+        c.appendChild(el("span", "rc-name", ""));
+        g.lastChild.appendChild(c);
+        return c;
+      }
       if (set.layout === "table") {
         c.style.gridRow = it.row;
         c.style.gridColumn = it.col;
@@ -9157,6 +9335,7 @@ body::after {
       c.classList.toggle("missed", !!missed);
       if (set.layout === "table") { c.querySelector(".rc-sym").textContent = it.sym; c.title = it.name; }
       else c.querySelector(".rc-name").textContent = it.name;
+      if (it.full) c.title = it.full;
     }
     function clearBoard() {
       cells.forEach(function (c, i) {
@@ -10345,7 +10524,7 @@ body::after {
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -10548,7 +10727,7 @@ body::after {
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "pegs", "echo", "bricks"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
     // Recallism.: name every one in a list from memory (js/recall.js)
-    recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements"], art: "list" },
+    recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements", "bible", "fbs", "mascots", "pro"], art: "list" },
     // Logicism.: puzzles worked out by logic (js/picture.js, js/flip.js, js/merge.js)
     logicism: { name: "Logicism.", title: "Logicism.", parent: "home", items: ["sudokism", "picture", "flip", "merge"], art: "pix" },
   };
@@ -10560,6 +10739,10 @@ body::after {
     merge: { name: "Merge", parent: "logicism", meta: function () { var b = load("best:merge", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; }, open: function (from, kbd) { showArcade("merge", { from: from, kbd: kbd }); } },
     presidents: { name: "Presidents", parent: "recallism", meta: recallMeta("presidents"), open: function (from, kbd) { showArcade("presidents", { from: from, kbd: kbd }); } },
     elements: { name: "Elements", parent: "recallism", meta: recallMeta("elements"), open: function (from, kbd) { showArcade("elements", { from: from, kbd: kbd }); } },
+    bible: { name: "Bible Books", parent: "recallism", meta: recallMeta("bible"), open: function (from, kbd) { showArcade("bible", { from: from, kbd: kbd }); } },
+    fbs: { name: "FBS Teams", parent: "recallism", meta: recallMeta("fbs"), open: function (from, kbd) { showArcade("fbs", { from: from, kbd: kbd }); } },
+    mascots: { name: "FBS Mascots", parent: "recallism", meta: recallMeta("mascots"), open: function (from, kbd) { showArcade("mascots", { from: from, kbd: kbd }); } },
+    pro: { name: "Pro Teams", parent: "recallism", meta: recallMeta("pro"), open: function (from, kbd) { showArcade("pro", { from: from, kbd: kbd }); } },
     globeism: { name: "Globe", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
     americanism: { name: "America", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
     tetrism: { name: "Stack", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
@@ -10759,6 +10942,10 @@ body::after {
     pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
     presidents: { module: "Recall", set: "presidents", panel: "presidentsPanel", desc: "", ctl: null },
     elements: { module: "Recall", set: "elements", panel: "elementsPanel", desc: "", ctl: null },
+    bible: { module: "Recall", set: "bible", panel: "biblePanel", desc: "", ctl: null },
+    fbs: { module: "Recall", set: "fbs", panel: "fbsPanel", desc: "", ctl: null },
+    mascots: { module: "Recall", set: "mascots", panel: "mascotsPanel", desc: "", ctl: null },
+    pro: { module: "Recall", set: "pro", panel: "proPanel", desc: "", ctl: null },
     picture: { module: "Picture", panel: "picturePanel", desc: "", ctl: null },
     flip: { module: "Flip", panel: "flipPanel", desc: "", ctl: null },
     merge: { module: "Merge", panel: "mergePanel", desc: "", ctl: null },
@@ -10834,14 +11021,29 @@ body::after {
       "presidents": [
           "Name all 47 presidents before the time runs out. No need to press Enter.",
           "Last names are enough. A name two presidents share (Adams, Harrison, Johnson, Roosevelt, Bush) fills in both.",
-          "Grover Cleveland and Donald Trump each fill two spots.",
-          "After the game, tap the score card away to read the whole list."
+          "Grover Cleveland and Donald Trump each fill two spots."
       ],
       "elements": [
           "Name all 118 elements before the time runs out. No need to press Enter.",
           "Each one drops into its place on the periodic table.",
-          "Aluminium, sulphur and caesium count too.",
-          "After the game, tap the score card away to read the whole table."
+          "Aluminium, sulphur and caesium count too."
+      ],
+      "bible": [
+          "Name all 66 books of the Bible before the time runs out. No need to press Enter.",
+          "Write numbered books with a number or a word: 1 Samuel, First Samuel or I Samuel.",
+          "Song of Songs and Revelations count too."
+      ],
+      "fbs": [
+          "Name all 138 FBS college football teams of the 2026 season before the time runs out. No need to press Enter.",
+          "Short names count: Ole Miss, UCF, LSU, BYU, Pitt, UConn. Miami is the one in Florida; type Miami Ohio for the other."
+      ],
+      "mascots": [
+          "Each FBS school is listed. Name every team's nickname before the time runs out. No need to press Enter.",
+          "A nickname fills in every school that has it, so Tigers fills five."
+      ],
+      "pro": [
+          "Name all 124 NFL, NBA, NHL and MLB teams before the time runs out. No need to press Enter.",
+          "The nickname is enough. A nickname two teams share (Giants, Cardinals, Panthers, Jets, Kings, Rangers) fills in both."
       ],
       "huntism": [
           "Find words of 3 letters or more in three minutes.",
@@ -12196,7 +12398,7 @@ body::after {
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; }, get bible() { return ARCADE.bible.ctl; }, get fbs() { return ARCADE.fbs.ctl; }, get mascots() { return ARCADE.mascots.ctl; }, get pro() { return ARCADE.pro.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

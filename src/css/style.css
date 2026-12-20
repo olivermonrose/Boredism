@@ -1432,3 +1432,25 @@ body::after {
   #arcade .mine-bar .tet-stat, #arcade .link-bar .tet-stat, #arcade .sud-bar .tet-stat { align-items: center; min-width: 64px; }
   #arcade .mine-bar .tet-stat-value, #arcade .link-bar .tet-stat-value, #arcade .sud-bar .tet-stat-value { font-size: 30px; }
 }
+/* Recallism lists in groups (Bible Books, FBS Teams, FBS Mascots, Pro Teams) */
+.rc-head { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.rc-groups .rc-head { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 6px 0 10px; }
+.rc-groups .rc-board { columns: 6 150px; column-gap: 22px; width: min(1180px, 100%); }
+.rc-groups.rc-clued .rc-board { columns: 5 200px; }
+.rc-group { margin-bottom: 14px; }
+.rc-groups .rc-cell { break-inside: avoid; }
+.rc-group-name { break-after: avoid; }
+.rc-group-name { font-weight: 700; font-size: 13px; padding: 0 0 4px; border-bottom: 1.6px solid var(--fg); }
+.rc-groups .rc-cell { display: flex; align-items: baseline; gap: 8px; padding: 2px 6px; border-bottom: 1px solid var(--rule); min-height: 1.45em; font-size: 14px; line-height: 1.35; }
+.rc-groups .rc-num { width: 2.4ch; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; flex: none; }
+.rc-groups .rc-clue { color: var(--muted); font-size: 12px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-groups.rc-clued .rc-name { flex: none; max-width: 62%; text-align: right; }
+.rc-groups .rc-name { font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-groups .rc-cell.missed .rc-name { font-weight: 400; }
+.rc-groups .rc-cell.found .rc-clue { color: var(--bg); }
+@media (max-width: 760px) {
+  .rc-head { gap: 10px; }
+  .rc-groups .rc-board, .rc-groups.rc-clued .rc-board { columns: 2; column-gap: 12px; }
+  .rc-groups.rc-clued .rc-board { columns: 1; }
+  .rc-groups .rc-cell { font-size: 13px; padding: 1px 4px; }
+}

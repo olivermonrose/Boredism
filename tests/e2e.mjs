@@ -1961,7 +1961,7 @@ await sleep(2500);
 const shown = await page.evaluate(() => [...document.querySelectorAll("#hubRecall .rc-names text")].filter((t) => getComputedStyle(t).opacity === "1").map((t) => t.textContent));
 check(shown.length >= 2 && shown[0] === "Washington", "then names fill it in " + shown.join());
 hs = await hubState();
-check(hs.h1 === "Recallism." && hs.rows.join() === "Presidents|,Elements|", "Recallism. lists Presidents and Elements " + JSON.stringify(hs.rows));
+check(hs.h1 === "Recallism." && hs.rows.join() === "Presidents|,Elements|,Bible Books|,FBS Teams|,FBS Mascots|,Pro Teams|", "Recallism. lists Presidents, Elements, Bible Books, FBS Teams, FBS Mascots and Pro Teams " + JSON.stringify(hs.rows));
 await page.screenshot({ path: SHOTS + "70-recallism.png" });
 // Presidents
 await page.click('#hubList .card[data-to="presidents"]'); await sleep(1300);
@@ -1997,6 +1997,26 @@ f = await page.evaluate(() => { const r = document.querySelector("#elementsPanel
 check(f.bottom <= 900 && f.sx <= 0, "the periodic table fits the screen " + JSON.stringify(f));
 await page.screenshot({ path: SHOTS + "72-elements.png" });
 await page.click("#arcadeBack"); await sleep(1300);
+// the lists in groups: counts, groups, shared names and a full game each
+const gl = await page.evaluate(() => Object.fromEntries(["bible", "fbs", "mascots", "pro"].map((k) => { const s = window.RECALL_SETS[k]; return [k, [s.items.length, [...new Set(s.items.map((i) => i.group))].length]]; })));
+check(JSON.stringify(gl) === '{"bible":[66,2],"fbs":[138,11],"mascots":[138,11],"pro":[124,4]}', "66 books in 2 testaments, 138 FBS teams in 11 conferences (and their mascots), 124 pro teams in 4 leagues " + JSON.stringify(gl));
+for (const [id, tries, want] of [["bible", ["1st samuel", "song of songs", "revelations"], 3], ["fbs", ["ole miss", "texas a&m", "miami ohio", "UConn"], 4], ["mascots", ["tigers", "ragin cajuns", "wolf pack"], 7], ["pro", ["giants", "new york jets", "st louis blues", "sixers"], 6]]) {
+  await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1300);
+  for (const t of tries) { await page.evaluate((a) => window.Boredism[a[0]].type(a[1]), [id, t]); await sleep(700); }
+  const g1 = await page.evaluate((id) => ({ n: window.Boredism[id].game.score(), heads: document.querySelectorAll(`#${id}Panel .rc-group-name`).length, sx: document.documentElement.scrollWidth - innerWidth }), id);
+  check(g1.n === want && g1.sx <= 0, `${id}: ${tries.join(", ")} name ${want} ` + JSON.stringify(g1));
+  // longest first, so no name waits for a longer one (Texas after Texas Tech)
+  const all = await page.evaluate((id) => window.RECALL_SETS[id].items.map((e) => e.name).sort((a, b) => b.length - a.length), id);
+  for (const n of all) await page.evaluate((a) => window.Boredism[a[0]].type(a[1]), [id, n]);
+  // a name that starts a longer unnamed one (Texas, while UTSA's "Texas San Antonio" is open) counts after a moment
+  const waits = await page.evaluate((id) => { const g = window.Boredism[id].game; return window.RECALL_SETS[id].items.filter((e) => !g.found.has(e.key)).map((e) => e.name); }, id);
+  for (const n of waits) { await page.evaluate((a) => window.Boredism[a[0]].type(a[1]), [id, n]); await sleep(700); }
+  await sleep(300);
+  const g2 = await page.evaluate((id) => ({ found: document.querySelectorAll(`#${id}Panel .rc-cell.found`).length, cover: document.querySelector(`#${id}Panel .rc-input`).placeholder, status: window.Boredism[id].status }), id);
+  check(g2.found === all.length && g2.cover.startsWith("All " + all.length + "!") && g2.status === "over", `${id}: typing every name fills all ${all.length} and ends the game ` + JSON.stringify(g2));
+  await page.click("#arcadeBack"); await sleep(1300);
+}
+await page.evaluate(() => localStorage.clear());
 // phones, light and dark
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await sleep(400);
@@ -2008,6 +2028,12 @@ for (const look of ["paper", "slate"]) {
     await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1300);
     f = await page.evaluate((id) => { const r = document.querySelector(`#${id}Panel .rc-board`).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; }, id);
     check(f.sx <= 0 && f.left >= 0 && f.right <= 390 && f.bottom <= 844, `on a phone (${look === "paper" ? "light" : "dark"}) ${id} fits the screen ` + JSON.stringify(f));
+    await page.click("#arcadeBack"); await sleep(1300);
+  }
+  for (const id of ["bible", "fbs", "mascots", "pro"]) {
+    await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1300);
+    f = await page.evaluate((id) => { const r = document.querySelector(`#${id}Panel .rc-board`).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), sx: document.documentElement.scrollWidth - innerWidth }; }, id);
+    check(f.sx <= 0 && f.left >= 0 && f.right <= 390, `on a phone (${look === "paper" ? "light" : "dark"}) ${id} has no sideways scroll ` + JSON.stringify(f));
     await page.click("#arcadeBack"); await sleep(1300);
   }
 }

@@ -141,7 +141,7 @@
     "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -344,7 +344,7 @@
     gameism: { name: "Gameism.", title: "Gameism.", parent: "home", items: ["tetrism", "mineism", "linkism", "blockism", "pegs", "echo", "bricks"], art: "cabinet" },
     wordism: { name: "Wordism.", title: "Wordism.", parent: "home", items: ["guessism", "huntism"], art: "words" },
     // Recallism.: name every one in a list from memory (js/recall.js)
-    recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements"], art: "list" },
+    recallism: { name: "Recallism.", title: "Recallism.", parent: "home", items: ["presidents", "elements", "bible", "fbs", "mascots", "pro"], art: "list" },
     // Logicism.: puzzles worked out by logic (js/picture.js, js/flip.js, js/merge.js)
     logicism: { name: "Logicism.", title: "Logicism.", parent: "home", items: ["sudokism", "picture", "flip", "merge"], art: "pix" },
   };
@@ -356,6 +356,10 @@
     merge: { name: "Merge", parent: "logicism", meta: function () { var b = load("best:merge", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; }, open: function (from, kbd) { showArcade("merge", { from: from, kbd: kbd }); } },
     presidents: { name: "Presidents", parent: "recallism", meta: recallMeta("presidents"), open: function (from, kbd) { showArcade("presidents", { from: from, kbd: kbd }); } },
     elements: { name: "Elements", parent: "recallism", meta: recallMeta("elements"), open: function (from, kbd) { showArcade("elements", { from: from, kbd: kbd }); } },
+    bible: { name: "Bible Books", parent: "recallism", meta: recallMeta("bible"), open: function (from, kbd) { showArcade("bible", { from: from, kbd: kbd }); } },
+    fbs: { name: "FBS Teams", parent: "recallism", meta: recallMeta("fbs"), open: function (from, kbd) { showArcade("fbs", { from: from, kbd: kbd }); } },
+    mascots: { name: "FBS Mascots", parent: "recallism", meta: recallMeta("mascots"), open: function (from, kbd) { showArcade("mascots", { from: from, kbd: kbd }); } },
+    pro: { name: "Pro Teams", parent: "recallism", meta: recallMeta("pro"), open: function (from, kbd) { showArcade("pro", { from: from, kbd: kbd }); } },
     globeism: { name: "Globe", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "globeism", from: from, kbd: kbd }); } },
     americanism: { name: "America", parent: "geographism", meta: "", open: function (from, kbd) { showMenu({ quiz: "americanism", from: from, kbd: kbd }); } },
     tetrism: { name: "Stack", parent: "gameism", meta: function () { var b = load("best:tetrism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
@@ -555,6 +559,10 @@
     pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
     presidents: { module: "Recall", set: "presidents", panel: "presidentsPanel", desc: "", ctl: null },
     elements: { module: "Recall", set: "elements", panel: "elementsPanel", desc: "", ctl: null },
+    bible: { module: "Recall", set: "bible", panel: "biblePanel", desc: "", ctl: null },
+    fbs: { module: "Recall", set: "fbs", panel: "fbsPanel", desc: "", ctl: null },
+    mascots: { module: "Recall", set: "mascots", panel: "mascotsPanel", desc: "", ctl: null },
+    pro: { module: "Recall", set: "pro", panel: "proPanel", desc: "", ctl: null },
     picture: { module: "Picture", panel: "picturePanel", desc: "", ctl: null },
     flip: { module: "Flip", panel: "flipPanel", desc: "", ctl: null },
     merge: { module: "Merge", panel: "mergePanel", desc: "", ctl: null },
@@ -630,14 +638,29 @@
       "presidents": [
           "Name all 47 presidents before the time runs out. No need to press Enter.",
           "Last names are enough. A name two presidents share (Adams, Harrison, Johnson, Roosevelt, Bush) fills in both.",
-          "Grover Cleveland and Donald Trump each fill two spots.",
-          "After the game, tap the score card away to read the whole list."
+          "Grover Cleveland and Donald Trump each fill two spots."
       ],
       "elements": [
           "Name all 118 elements before the time runs out. No need to press Enter.",
           "Each one drops into its place on the periodic table.",
-          "Aluminium, sulphur and caesium count too.",
-          "After the game, tap the score card away to read the whole table."
+          "Aluminium, sulphur and caesium count too."
+      ],
+      "bible": [
+          "Name all 66 books of the Bible before the time runs out. No need to press Enter.",
+          "Write numbered books with a number or a word: 1 Samuel, First Samuel or I Samuel.",
+          "Song of Songs and Revelations count too."
+      ],
+      "fbs": [
+          "Name all 138 FBS college football teams of the 2026 season before the time runs out. No need to press Enter.",
+          "Short names count: Ole Miss, UCF, LSU, BYU, Pitt, UConn. Miami is the one in Florida; type Miami Ohio for the other."
+      ],
+      "mascots": [
+          "Each FBS school is listed. Name every team's nickname before the time runs out. No need to press Enter.",
+          "A nickname fills in every school that has it, so Tigers fills five."
+      ],
+      "pro": [
+          "Name all 124 NFL, NBA, NHL and MLB teams before the time runs out. No need to press Enter.",
+          "The nickname is enough. A nickname two teams share (Giants, Cardinals, Panthers, Jets, Kings, Rangers) fills in both."
       ],
       "huntism": [
           "Find words of 3 letters or more in three minutes.",
@@ -1992,7 +2015,7 @@
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
     go: go, SHELVES: SHELVES, GAMES: GAMES, QUIZZES: QUIZZES, get quiz() { return quiz; }, get place() { return place; }, get worldMap() { return worldMap; },
-    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; },
+    get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; }, get bible() { return ARCADE.bible.ctl; }, get fbs() { return ARCADE.fbs.ctl; }, get mascots() { return ARCADE.mascots.ctl; }, get pro() { return ARCADE.pro.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
   useQuiz("globeism");

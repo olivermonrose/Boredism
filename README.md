@@ -16,7 +16,7 @@ A home for quick games, grouped by genre. It opens on a launcher:
 - **Wordism.**: word games, fully offline (word lists bundled in `src/data/words.js`, built by `tools/build-words.mjs` from SCOWL).
   - **Guess**: find the five-letter word in six tries, a new word every game (`src/js/guessism.js`).
   - **Hunt**: trace words on a 4 by 4 letter grid in 3 minutes (`src/js/huntism.js`).
-- **Recallism.**: name everything in a list from memory (Presidents, Elements).
+- **Recallism.**: name everything in a list from memory (Presidents, Elements, Bible Books, FBS Teams, FBS Mascots, Pro Teams).
 - **Logicism.**: puzzles worked out by logic.
   - **Sudoku**: random sudoku, Standard and Hard (`src/js/sudokism.js`).
   - **Picture**: picture logic, 5, 10 or 15 squares a side (`src/js/picture.js`).
@@ -82,6 +82,14 @@ Name everything in a list from memory before the time runs out, typed like Geogr
 **Presidents.** All 47 in order, in four columns of numbered slots, 8:00. Last names are enough, and a last name fills every president who had it (both Adamses, both Harrisons, both Johnsons, both Roosevelts, both Bushes); Cleveland and Trump fill two slots each. Full names and FDR, JFK, LBJ, Ike also count.
 
 **Elements.** All 118 on the periodic table (the f-block set below), 15:00. Each name drops into its square as its symbol; aluminium, sulphur and caesium count too.
+
+**Bible Books.** The 66 books of the Protestant Bible in order, under Old and New Testament, 8:00. Numbered books take a digit, a word or a Roman numeral (1 Samuel, First Samuel, I Samuel).
+
+**FBS Teams.** All 138 FBS college football schools of the 2026 season, under their 11 conferences (Pac-12 and Mountain West as rebuilt for 2026, with Sacramento State and North Dakota State new to FBS), 15:00. Short names count (Ole Miss, UCF, LSU, BYU, Pitt, UConn); "Miami" is Miami (FL), "Miami Ohio" the other.
+
+**FBS Mascots.** The same 138 schools listed by conference; you name each team's nickname, 12:00. A nickname fills every school that has it (Tigers fills five).
+
+**Pro Teams.** All 124 NFL, NBA, NHL and MLB teams in four leagues, 12:00. The nickname is enough, and a shared nickname (Giants, Cardinals, Panthers, Jets, Kings, Rangers) fills both. City plus nickname counts too. These long lists scroll; the stat row and answer box stay pinned at the top.
 
 Named slots turn solid; after the game the missed ones show plain and nothing covers the list (the score sits in the closed answer box). The best (most named, then fastest) is kept as "best:recall:<set>" and shown in the stat row and on the list. Data: `src/data/recall.js`; game: `src/js/recall.js`.
 
