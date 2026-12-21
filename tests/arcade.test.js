@@ -408,6 +408,25 @@ test("Pegs: random shots never hang, and a stuck ball is freed", () => {
   }
 });
 
+test("Pegs: in fever the ball bounces off the bin posts and always lands in a bin", () => {
+  const T = Pegs.Game.TRAY, W = Pegs.Game.W;
+  for (let x = 2; x < W - 2; x += 7) {
+    const g = new Pegs.Game(Pegs.rng(x));
+    g.level.pegs.forEach((p) => { p.gone = true; });
+    g.fever = true;
+    g.shoot(0);
+    g.ball.x = x; g.ball.y = T.top - 60; g.ball.vx = 0; g.ball.vy = 60;
+    let ev = [], t = 0;
+    while (g.ball && t < 10) { ev = ev.concat(g.step(1 / 60)); t += 1 / 60; }
+    const bin = ev.find((e) => e.t === "bucket");
+    assert.ok(bin, "x " + x + " lands in a bin");
+    const k = Math.floor(x / (W / 5));
+    const postNear = Math.min(...[0, 1, 2, 3, 4, 5].map((j) => Math.abs(x - j * W / 5))) < T.post + Pegs.Game.BR;
+    if (!postNear) assert.equal(bin.k, k, "x " + x + " falls straight in");
+    else assert.ok(ev.some((e) => e.t === "post"), "x " + x + " touches a post");
+  }
+});
+
 test("Pegs: the free-ball cup catches a ball touching its outside walls, but not one beside them", () => {
   const W = Pegs.Game.CUP.w;
   for (const [dx, caught] of [[0, true], [-(W / 2 + 5), true], [-(W / 2 + 9), false]]) {

@@ -60,9 +60,9 @@ test("Snake can't turn back on itself, grows when it eats, and dies at a wall or
   assert.equal(g.turn("up"), true);
   g.status = "playing";
   g.tick();
-  assert.equal(g.cells[0].join(), "6,8");
+  assert.equal(g.cells[0].join(), "4,6");
   // food right in front
-  g.food = [6, 7];
+  g.food = [4, 5];
   assert.equal(g.tick(), "eat");
   assert.equal(g.cells.length, 4);
   assert.equal(g.score, 1);
@@ -76,4 +76,33 @@ test("Snake can't turn back on itself, grows when it eats, and dies at a wall or
   s.food = [0, 0];
   s.turn("down");
   assert.equal(s.tick(), "dead");
+});
+
+test("Snake is timed like the search-page snake: 17 by 15, a steady 135 ms a square, 3 long, first ring straight ahead, two turns queued", () => {
+  const g = new Snake.Game(seeded(3));
+  assert.equal(Snake.NX, 17);
+  assert.equal(Snake.NY, 15);
+  assert.equal(g.cells.length, 3);
+  assert.deepEqual(g.cells[0], [4, 7]);
+  assert.deepEqual(g.food, [12, 7]);
+  assert.equal(g.speed(), 135);
+  g.status = "playing";
+  for (let i = 0; i < 8; i++) g.tick();
+  assert.equal(g.score, 1);
+  assert.equal(g.cells.length, 4);
+  assert.equal(g.speed(), 135, "it never speeds up");
+  // a quick U-turn: up then left, both pressed within one step
+  const h = g.cells[0].slice();
+  assert.ok(g.turn("up") && g.turn("left"));
+  g.turn("down");
+  assert.equal(g.queue.length, 2, "only two turns wait at once");
+  g.tick(); g.tick();
+  assert.deepEqual(g.cells[0], [h[0] - 1, h[1] - 1]);
+  // the right wall at x = 16
+  const w = new Snake.Game(seeded(4));
+  w.status = "playing";
+  w.food = [0, 0];
+  let r, n = 0;
+  while (r !== "dead" && n < 30) { r = w.tick(); n++; }
+  assert.equal(n, 13, "x 4 to 16 is 12 moves, the 13th hits the wall");
 });

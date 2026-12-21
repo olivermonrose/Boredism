@@ -1481,9 +1481,14 @@ body::after {
 .snk { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .snk-canvas { display: block; transition: opacity .2s ease; touch-action: none; }
 .snk-canvas.snk-dim { opacity: .12; }
-.snk-pad { grid-template-areas: ". up ." "left down right"; margin-top: 0; }
+.snk-pad { grid-template-areas: ". up ." "left down right"; margin-top: 0; grid-template-columns: repeat(3, 76px); grid-auto-rows: 56px; gap: 10px; }
+.snk-pad .tet-pad-btn svg { width: 28px; height: 28px; stroke-width: 2.6; }
 .snk-pad-up { grid-area: up; } .snk-pad-left { grid-area: left; } .snk-pad-down { grid-area: down; } .snk-pad-right { grid-area: right; }
-@media (max-width: 760px) { .snk { gap: 10px; } }
+@media (max-width: 760px) {
+  .snk { gap: 10px; }
+  .snk-pad { grid-template-columns: repeat(3, 84px); grid-auto-rows: 62px; }
+  .snk-pad .tet-pad-btn svg { width: 30px; height: 30px; }
+}
 /* Chess (Gameism.) */
 :root, :root[data-look="paper"] { --chs-light: #e4e2db; --chs-dark: #bdbbb3; --cp-w: #f7f5ef; --cp-w-line: #1c1c1a; --cp-b: #1c1c1a; --cp-b-line: #f7f5ef; }
 :root[data-look="slate"] { --chs-light: #6e6d68; --chs-dark: #52514d; --cp-w: #efede6; --cp-w-line: #161615; --cp-b: #161615; --cp-b-line: #c9c7c0; }

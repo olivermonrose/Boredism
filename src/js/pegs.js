@@ -9,9 +9,9 @@
  *   Points: plain 10, target 100, bonus 500, times the multiplier, which
  *   goes x2, x3, x5, x10 as 10, 15, 19 and 22 targets are cleared.
  *   A free ball for 25,000, 75,000 and 125,000 points in one shot.
- *   Hit the last target and the bottom turns into five buckets
- *   (10,000 / 50,000 / 100,000 / 50,000 / 10,000); every ball left is
- *   worth 10,000 more.
+ *   Hit the last target and the bottom turns into five bins
+ *   (10,000 / 50,000 / 100,000 / 50,000 / 10,000) split by posts the
+ *   ball bounces off; every ball left is worth 10,000 more.
  *   A ball that gets stuck clears the pegs it's resting on.
  * Levels are random: arcs, rings, waves, spirals, chevrons and staggered
  * blocks, often mirrored, so every level is new.
@@ -24,8 +24,10 @@
   var W = 400, H = 560, PR = 8, BR = 6, GRAV = 560, SPEED = 520, BOUNCE = 0.8, WALL = 0.8;
   var LAUNCH = { x: W / 2, y: 26 };
   var TOP = 96, BOTTOM = 470, SPACING = 25;
-  var CUP = { w: 66, h: 16, y: H - 16 };
+  var CUP = { w: 66, h: 22, y: H - 22 };
   var BUCKETS = [10000, 50000, 100000, 50000, 10000];
+  // in fever the bottom becomes five bins split by posts with round peg caps
+  var TRAY = { top: H - 44, post: 4.5, floor: H - 12 };
   var BLUE = 0, ORANGE = 1, PURPLE = 2;
   var POINTS = [10, 100, 500];
   var BALLS = 10;
@@ -111,7 +113,7 @@
     this.levelNo = 1;
     this.newLevel();
   }
-  Game.W = W; Game.H = H; Game.PR = PR; Game.BR = BR; Game.LAUNCH = LAUNCH; Game.CUP = CUP; Game.BUCKETS = BUCKETS; Game.BOTTOM = BOTTOM;
+  Game.W = W; Game.H = H; Game.PR = PR; Game.BR = BR; Game.LAUNCH = LAUNCH; Game.CUP = CUP; Game.BUCKETS = BUCKETS; Game.BOTTOM = BOTTOM; Game.TRAY = TRAY;
   Game.prototype.newLevel = function () {
     this.level = new Level(this.random);
     this.balls = BALLS;
@@ -195,26 +197,52 @@
           var q = pegs[i];
           if (!q.gone && Math.hypot(b.x - q.x, b.y - q.y) < PR + BR + 6) { this.hitPeg(q, ev); q.gone = true; if (q.kind === ORANGE) this.cleared++; ev.push({ t: "unstick", x: q.x, y: q.y }); }
         }
+        // nothing to clear (balanced on a post cap): nudge it off
+        if (this.fever && b.y > TRAY.top - PR - BR) b.vx += (this.random() < 0.5 ? -1 : 1) * 40;
         b.still = 0; b.sx = b.x; b.sy = b.y;
       }
     }
-    // the bottom: the cup, or the buckets in fever
-    if (b.y > CUP.y - BR) {
-      if (this.fever) {
+    // fever: the bins. Posts with round caps the ball bounces off, then the bin it falls into
+    if (this.fever) {
+      if (b.y > TRAY.top - TRAY.post - BR) this.posts(b, ev);
+      if (b.y > TRAY.floor) {
         var k = Math.max(0, Math.min(4, Math.floor(b.x / (W / 5))));
         this.score += BUCKETS[k];
-        ev.push({ t: "bucket", k: k, pts: BUCKETS[k] });
+        ev.push({ t: "bucket", k: k, pts: BUCKETS[k], x: b.x });
         this.endShot(ev, false);
-        return;
       }
+      return;
+    }
+    // the bottom: the free-ball cup
+    if (b.y > CUP.y - BR) {
       var cx = this.cupX();
       // touching the cup anywhere, its two outside walls included, catches the ball
       if (Math.abs(b.x - cx) <= CUP.w / 2 + BR && b.y < CUP.y + 8) {
-        ev.push({ t: "cup" });
+        ev.push({ t: "cup", x: b.x - cx });
         this.endShot(ev, true);
         return;
       }
       if (b.y > H + BR) this.endShot(ev, false);
+    }
+  };
+  Game.prototype.posts = function (b, ev) {
+    var rr = TRAY.post + BR;
+    for (var k = 0; k <= 5; k++) {
+      var px = k * W / 5, dx = b.x - px;
+      if (Math.abs(dx) >= rr) continue;
+      if (b.y < TRAY.top) {
+        // the round cap, like a peg
+        var dy = b.y - TRAY.top, d = Math.hypot(dx, dy) || 0.0001;
+        if (d >= rr) continue;
+        var nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny;
+        b.x = px + nx * rr; b.y = TRAY.top + ny * rr;
+        if (vn < 0) { b.vx -= (1 + BOUNCE) * vn * nx; b.vy -= (1 + BOUNCE) * vn * ny; b.vx += (this.random() - 0.5) * 6; ev.push({ t: "post" }); }
+      } else {
+        // the post's sides (the two outer ones are half posts against the walls)
+        var side = k === 0 ? 1 : k === 5 ? -1 : dx < 0 ? -1 : 1;
+        b.x = px + side * rr;
+        if (b.vx * side < 0) { b.vx = -b.vx * WALL; ev.push({ t: "post" }); }
+      }
     }
   };
   Game.prototype.endShot = function (ev, caught) {
@@ -262,6 +290,8 @@
     function save(k, v) { if (opts.save) opts.save(k, v); }
     var el = K.el;
     var active = false, game = new Game(), colors = {}, scale = 1, raf = 0, last = 0, angle = 0, pops = [], popping = false, floaters = [], banner = null, keys = {};
+    // bottom animations: the tray rising at fever, the cup's bounce on a catch, a bin lighting up
+    var fx = { fever: 0, cup: null, bin: null };
 
     var wrap = el("div", "pegs");
     var bar = el("div", "mine-bar pegs-bar");
@@ -333,6 +363,80 @@
       if (p.kind === PURPLE) { g.beginPath(); g.arc(p.x, p.y, 3, 0, Math.PI * 2); g.fillStyle = colors.ink; g.fill(); }
       if (lit) { g.beginPath(); g.arc(p.x, p.y, PR + 3.5, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = colors.ink; g.stroke(); }
     }
+    function ease(k) { return k >= 1 ? 1 : 1 - Math.pow(1 - k, 3); }
+    // how far the fever tray has risen (0 hidden, 1 in place)
+    function risen(now) { return !game.fever ? 0 : fx.fever ? ease((now - fx.fever) / 560) : 1; }
+    function busy(now) {
+      return (fx.fever && now - fx.fever < 600) || (fx.cup && now - fx.cup.t < 520) || (fx.bin && now - fx.bin.t < 900);
+    }
+    // the free-ball cup: a rimmed bucket riding the floor, a ball on its front
+    function drawCup(g, now, sink) {
+      var cx = game.cupX(), dip = 0, hw = CUP.w / 2, ink = colors.ink;
+      if (fx.cup) {
+        var k = (now - fx.cup.t) / 520;
+        if (k < 1) {
+          dip = 3.4 * Math.sin(k * Math.PI * 2) * (1 - k) * (1 - k);
+          // the caught ball drops in behind the front
+          var d = Math.min(1, k * 2.4);
+          g.beginPath(); g.arc(cx + fx.cup.x * (1 - d), CUP.y - BR + d * 16, BR, 0, Math.PI * 2); g.fillStyle = ink; g.fill();
+        }
+      }
+      var y0 = CUP.y + dip + sink, top = y0 + 3.4;
+      g.beginPath();
+      g.moveTo(cx - hw + 2, top); g.lineTo(cx + hw - 2, top);
+      g.lineTo(cx + hw - 7, H + 2 + sink); g.lineTo(cx - hw + 7, H + 2 + sink);
+      g.closePath(); g.fillStyle = ink; g.fill();
+      // the rim, wider than the body with a sliver of paper between
+      g.beginPath(); g.moveTo(cx - hw - 1, y0); g.lineTo(cx + hw + 1, y0);
+      g.lineCap = "round"; g.lineWidth = 4.2; g.strokeStyle = ink; g.stroke(); g.lineCap = "butt";
+      var ey = (top + H) / 2 + 0.5 + sink;
+      g.beginPath(); g.arc(cx, ey, 4.4, 0, Math.PI * 2); g.fillStyle = colors.paper; g.fill();
+      // slats either side of the ball
+      g.lineWidth = 1.6; g.strokeStyle = colors.paper;
+      [-1, 1].forEach(function (sd) { g.beginPath(); g.moveTo(cx + sd * 10, ey); g.lineTo(cx + sd * (hw - 11), ey); g.stroke(); });
+    }
+    // fever: five bins split by posts with round peg caps; the middle bin is solid
+    function drawTray(g, now, rise) {
+      var off = (1 - rise) * 58, ink = colors.ink, paper = colors.paper, P = TRAY.post, sw = W / 5;
+      g.save(); g.translate(0, off);
+      var floor = H - 4;
+      for (var k = 0; k < 5; k++) {
+        var x0 = k * sw + P, x1 = (k + 1) * sw - P, mid = (x0 + x1) / 2, hit = 0;
+        // the bin the ball lands in fills with ink from the floor up and stays filled
+        if (fx.bin && fx.bin.k === k) hit = Math.max(0.0001, Math.min(1, (now - fx.bin.t) / 900));
+        var fill = k === 2 ? 1 : hit ? ease(Math.min(1, hit * 3.2)) : 0;
+        // a solid block set in the frame with a sliver of paper round it (like the cup's rim), so two filled bins never merge
+        if (fill > 0) { var gap = 1.7, fy = floor - gap - (floor - gap - TRAY.top) * fill; g.fillStyle = ink; g.fillRect(x0 + gap, fy, x1 - x0 - 2 * gap, floor - gap - fy); }
+        // the ball rests where it landed
+        if (hit) {
+          var rx = Math.max(x0 + BR + 1, Math.min(x1 - BR - 1, fx.bin.x)), drop = Math.min(1, hit * 4);
+          g.beginPath(); g.arc(rx, TRAY.top + (floor - BR - 1.5 - TRAY.top) * drop * drop, BR, 0, Math.PI * 2);
+          g.fillStyle = fill > 0.3 ? paper : ink; g.fill();
+        }
+        var size = k === 2 ? 15 : k === 1 || k === 3 ? 13.5 : 12.5;
+        var pulse = hit && hit < 1 ? 1 + 0.32 * Math.sin(Math.min(1, hit * 2.2) * Math.PI) : 1;
+        g.save(); g.translate(mid, TRAY.top + 15); g.scale(pulse, pulse);
+        g.font = "700 " + size + "px " + colors.font; g.textAlign = "center"; g.textBaseline = "middle";
+        // the text sits half on ink, half on paper while a bin fills, so pick by the fill level at its middle
+        g.fillStyle = fill > 0.55 ? paper : ink;
+        g.fillText((BUCKETS[k] / 1000) + "K", 0, 0);
+        g.restore();
+      }
+      // floor and posts
+      g.fillStyle = ink;
+      g.fillRect(0, floor, W, H - floor + 1);
+      for (k = 0; k <= 5; k++) {
+        var px = k * sw;
+        g.fillRect(px - P, TRAY.top, P * 2, H - TRAY.top);
+        g.beginPath(); g.arc(px, TRAY.top, P, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    }
+    function drawBottom(g, now) {
+      var rise = risen(now);
+      if (rise < 1) drawCup(g, now, rise * 34);
+      if (rise > 0) drawTray(g, now, rise);
+    }
     function draw() {
       if (!colors.ink) readColors();
       var g = canvas.getContext("2d"), dpr = root.devicePixelRatio || 1;
@@ -364,21 +468,7 @@
       g.fillStyle = colors.paper; g.fill(); g.lineWidth = 2; g.strokeStyle = colors.ink; g.lineJoin = "round"; g.stroke();
       g.restore();
       g.beginPath(); g.arc(LAUNCH.x, LAUNCH.y, 4, 0, Math.PI * 2); g.fillStyle = colors.ink; g.fill();
-      // bottom: the cup, or the fever buckets
-      if (game.fever) {
-        g.lineWidth = 1.5; g.strokeStyle = colors.ink; g.fillStyle = colors.ink; g.textAlign = "center"; g.font = "700 12px " + colors.font;
-        for (var k = 0; k < 5; k++) {
-          var x0 = k * W / 5;
-          if (k) { g.beginPath(); g.moveTo(x0, H - 30); g.lineTo(x0, H); g.stroke(); }
-          g.fillText((BUCKETS[k] / 1000) + "K", x0 + W / 10, H - 10);
-        }
-        g.beginPath(); g.moveTo(0, H - 30); g.lineTo(W, H - 30); g.stroke();
-      } else {
-        var cx = game.cupX();
-        g.beginPath();
-        g.moveTo(cx - CUP.w / 2, CUP.y); g.lineTo(cx - CUP.w / 2 + 6, H); g.lineTo(cx + CUP.w / 2 - 6, H); g.lineTo(cx + CUP.w / 2, CUP.y);
-        g.lineWidth = 2.4; g.strokeStyle = colors.ink; g.lineJoin = "round"; g.stroke();
-      }
+      drawBottom(g, now);
       if (game.ball) { g.beginPath(); g.arc(game.ball.x, game.ball.y, BR, 0, Math.PI * 2); g.fillStyle = colors.ink; g.fill(); }
       // points floating up from pegs
       floaters = floaters.filter(function (f) { return now - f.t < 700; });
@@ -415,13 +505,15 @@
           var semis = Math.floor(step / 5) * 12 + scale5[step % 5];
           K.tone(392 * Math.pow(2, semis / 12), 0.12, "triangle", 0.18);
           floaters.push({ x: e.x, y: e.y, text: String(e.pts), t: performance.now(), big: e.kind !== BLUE });
-        } else if (e.t === "fever") { banner = { text: "Last one!", t: performance.now() }; K.tone(784, 0.15, "triangle", 0.22); K.tone(988, 0.15, "triangle", 0.22, 0.15); K.tone(1175, 0.3, "triangle", 0.22, 0.3); }
-        else if (e.t === "cup") { banner = { text: "Free ball", t: performance.now() }; K.tone(660, 0.1, "triangle", 0.2); K.tone(880, 0.18, "triangle", 0.2, 0.1); }
-        else if (e.t === "bucket") floaters.push({ x: (e.k + 0.5) * W / 5, y: H - 40, text: "+" + e.pts.toLocaleString("en-US"), t: performance.now(), big: true });
+        } else if (e.t === "fever") { fx.fever = performance.now(); banner = { text: "Last one!", t: performance.now() }; K.tone(784, 0.15, "triangle", 0.22); K.tone(988, 0.15, "triangle", 0.22, 0.15); K.tone(1175, 0.3, "triangle", 0.22, 0.3); }
+        else if (e.t === "cup") { fx.cup = { t: performance.now(), x: e.x }; banner = { text: "Free ball", t: performance.now() }; K.tone(660, 0.1, "triangle", 0.2); K.tone(880, 0.18, "triangle", 0.2, 0.1); }
+        else if (e.t === "bucket") { fx.bin = { k: e.k, t: performance.now(), x: e.x }; floaters.push({ x: (e.k + 0.5) * W / 5, y: H - 44, text: "+" + e.pts.toLocaleString("en-US"), t: performance.now(), big: true }); K.tone(e.k === 2 ? 1047 : e.k === 1 || e.k === 3 ? 880 : 784, 0.22, "triangle", 0.2); }
+        else if (e.t === "post") K.tone(330, 0.04, "triangle", 0.12);
         else if (e.t === "end") endShot(e);
       });
       draw();
-      if (game.ball || popping || pops.length || floaters.length || (banner && performance.now() - banner.t < 1400) || !game.fever) raf = requestAnimationFrame(loop);
+      var now = performance.now();
+      if (game.ball || popping || pops.length || floaters.length || (banner && now - banner.t < 1400) || !game.fever || busy(now)) raf = requestAnimationFrame(loop);
     }
     function run() { if (!raf && active) { last = 0; raf = requestAnimationFrame(loop); } }
 
@@ -499,7 +591,7 @@
     noteBtn.addEventListener("click", function () {
       if (game.done) { game.next(); }
       else { game = new Game(); }
-      note.hidden = true; pops = []; floaters = []; banner = null; angle = 0;
+      note.hidden = true; pops = []; floaters = []; banner = null; angle = 0; fx = { fever: 0, cup: null, bin: null };
       noteBtn.hidden = true; shootBtn.hidden = false; bestLabel.textContent = "Best";
       draw(); run();
       canvas.focus({ preventScroll: true });

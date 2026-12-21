@@ -2202,7 +2202,7 @@ let sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status,
 check(sn.status === "ready" && sn.btn === "Play" && sn.best === "\u2013", "Snake waits for the first turn, with no box " + JSON.stringify(sn));
 await page.keyboard.press("ArrowUp"); await sleep(600);
 sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, head: window.Boredism.snake.game.cells[0].join(), btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent }));
-check(sn.status === "playing" && sn.btn === "Pause" && +sn.head.split(",")[1] < 8, "the first arrow starts it moving that way " + JSON.stringify(sn));
+check(sn.status === "playing" && sn.btn === "Pause" && +sn.head.split(",")[1] < 7, "the first arrow starts it moving that way " + JSON.stringify(sn));
 await page.keyboard.press(" "); await sleep(250);
 sn = await page.evaluate(() => ({ paused: window.Boredism.snake.paused, dim: document.querySelector("#snakePanel canvas").classList.contains("snk-dim"), btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent }));
 check(sn.paused && sn.dim && sn.btn === "Resume", "Space pauses and dims the board " + JSON.stringify(sn));

@@ -628,7 +628,8 @@
           "Clear all the solid pegs with ten balls to finish the level.",
           "Aim with the mouse, a finger or the arrow keys (Shift for fine aim). The dotted line shows the path.",
           "Click, tap, Shoot or Space shoots.",
-          "The peg with a dot is worth 500. Land in the moving cup for a free ball."
+          "The peg with a dot is worth 500. Land in the moving bucket for a free ball.",
+          "The last solid peg opens five bins worth 10K to 100K; every ball left adds 10,000."
       ],
       "guessism": [
           "Find the five-letter word in six tries.",
@@ -705,8 +706,8 @@
       ],
       "snake": [
           "Steer with the arrow keys, WASD, a swipe on the board or the arrows below it. The first turn starts the game.",
-          "Eat the rings to grow. Hitting a wall or yourself ends the game, and it gets faster as you grow.",
-          "Space or P pauses."
+          "Eat the rings to grow one square each. Hitting a wall or yourself ends the game. The speed stays the same all game.",
+          "Turns queue up, so two quick presses make a U-turn. Space or P pauses."
       ],
       "huntism": [
           "Find words of 3 letters or more in three minutes.",
