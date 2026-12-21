@@ -14,7 +14,8 @@
  * until someone pots a ball after the break, which gives them that group
  * (solids 1-7 or stripes 9-15). Pot your group, then the 8. Fouls (the cue
  * ball potted, nothing hit, or the wrong ball hit first) give the other
- * side ball in hand anywhere. Potting the 8 early, or on a foul, loses; an 8
+ * side ball in hand anywhere. On the 8 you call a pocket first: the 8 in that
+ * pocket wins, in any other pocket (or early, or on a foul) loses; an 8
  * potted on the break is set back on its spot.
  *
  * Drawing: the table is painted once to a layer; each ball is a small sphere
@@ -92,7 +93,7 @@
     this.on = new Uint8Array(16);
     this.spinX = 0; this.spinY = 0; this.travel = 0;
     this.slipX = 0; this.slipY = 0; this.slipT = 0;
-    this.first = -1; this.potted = []; this.rails = 0;
+    this.first = -1; this.potted = []; this.rails = 0; this.pocketOf = new Int8Array(16).fill(-1);
     this.events = null; // a list to fill with sounds, or null
   }
   Table.prototype.clone = function () {
@@ -132,7 +133,7 @@
     this.vx[0] = Math.cos(angle) * v; this.vy[0] = Math.sin(angle) * v;
     this.spinX = spinX || 0; this.spinY = spinY || 0; this.travel = 0;
     this.slipX = this.slipY = this.slipT = 0;
-    this.first = -1; this.potted = []; this.rails = 0;
+    this.first = -1; this.potted = []; this.rails = 0; this.pocketOf.fill(-1);
   };
   Table.prototype.free = function (px, py, skip) {
     if (px < R || px > L - R || py < R || py > W - R) return false;
@@ -218,6 +219,7 @@
         on[i] = 0; vx[i] = vy[i] = 0;
         if (i === 0) this.slipT = 0;
         this.potted.push(i);
+        this.pocketOf[i] = pk;
       }
     }
   };
@@ -261,6 +263,11 @@
     if (!g && !out.length && t.on[8]) out.push(8);
     return out;
   };
+  // side s is shooting at the 8 (and has to call a pocket)
+  Rules.prototype.onEight = function (t, s) {
+    var tg = this.targets(t, s);
+    return !this.isBreak && tg.length === 1 && tg[0] === 8;
+  };
   Rules.prototype.left = function (t, s) {
     var g = this.groups[s];
     if (!g) return null;
@@ -268,9 +275,9 @@
     for (var n = 1; n < 16; n++) if (t.on[n] && (g === "solid" ? solid(n) : stripe(n))) c++;
     return c;
   };
-  // after a shot on t (targets = what the shooter could hit, worked out before)
-  // returns { foul, again, msg }
-  Rules.prototype.judge = function (t, targets) {
+  // after a shot on t (targets = what the shooter could hit, worked out before;
+  // called = the pocket called for the 8); returns { foul, again }
+  Rules.prototype.judge = function (t, targets, called) {
     var s = this.turn, potted = t.potted, cueIn = potted.indexOf(0) >= 0, eightIn = potted.indexOf(8) >= 0;
     var first = t.first, brk = this.isBreak;
     var foul = cueIn || first < 0 || (!brk && targets.indexOf(first) < 0);
@@ -281,9 +288,10 @@
       if (brk) { t.spot(8, FOOT.x, FOOT.y, 1); eightIn = false; }
       else {
         var onEight = targets.length === 1 && targets[0] === 8;
+        var rightPocket = t.pocketOf[8] === called;
         this.status = "over";
-        this.winner = onEight && !foul ? s : other(s);
-        this.why = onEight ? (foul ? "eight-foul" : "eight") : "eight-early";
+        this.winner = onEight && !foul && rightPocket ? s : other(s);
+        this.why = !onEight ? "eight-early" : foul ? "eight-foul" : rightPocket ? "eight" : "eight-pocket";
         return { foul: foul, again: false };
       }
     }
@@ -409,9 +417,9 @@
     return { x: HEAD, y: W / 2 };
   }
   // how good a finished look-ahead is for side s
-  function outcome(t, rules, s, targets) {
+  function outcome(t, rules, s, targets, called) {
     var r = rules.clone();
-    var res = r.judge(t, targets);
+    var res = r.judge(t, targets, called);
     if (r.status === "over") return r.winner === s ? 1e6 : -1e6;
     if (res.foul) return -600;
     var mine = r.targets(t, s), theirs = r.targets(t, other(s));
@@ -422,7 +430,9 @@
     var opp = chances(t, theirs);
     return -(opp.length ? 300 * opp[0].score + 20 * Math.min(4, opp.length) : -100);
   }
-  // the computer's shot: { angle, power, spinX, spinY, place: {x, y} or null }
+  // the pocket nearest ball n, to call when no pot is on
+  function nearCall(t, n) { return t.on[n] ? nearestPocket(t.x[n], t.y[n]) : -1; }
+  // the computer's shot: { angle, power, spinX, spinY, place: {x, y} or null, call: pocket for the 8 or -1 }
   function plan(t, rules, hard, rnd) {
     rnd = rnd || Math.random;
     var s = rules.turn, place = null, work = t;
@@ -442,17 +452,17 @@
       if (list.length) {
         var pick = list[Math.min(list.length - 1, rnd() < 0.7 ? 0 : rnd() < 0.6 ? 1 : 2)];
         var err = (1.1 + (1 - pick.cut) * 2) * Math.PI / 180;
-        return { angle: pick.angle + gauss(rnd) * err, power: Math.min(1, pick.power * (1.15 + (rnd() - 0.5) * 0.3)), spinX: 0, spinY: 0, place: place };
+        return { angle: pick.angle + gauss(rnd) * err, power: Math.min(1, pick.power * (1.15 + (rnd() - 0.5) * 0.3)), spinX: 0, spinY: 0, place: place, call: pick.ball === 8 ? pick.pocket : -1 };
       }
       var n = targets[Math.floor(rnd() * targets.length)] || 8;
-      return { angle: Math.atan2(work.y[n] - work.y[0], work.x[n] - work.x[0]) + gauss(rnd) * 0.02, power: 0.35 + rnd() * 0.2, spinX: 0, spinY: 0, place: place };
+      return { angle: Math.atan2(work.y[n] - work.y[0], work.x[n] - work.x[0]) + gauss(rnd) * 0.02, power: 0.35 + rnd() * 0.2, spinX: 0, spinY: 0, place: place, call: nearCall(work, 8) };
     }
     // Hard: tries the best pots with different speeds and spins, and plays
     // for the next shot; with nothing on, it plays safe
     var tries = [];
     list.slice(0, 6).forEach(function (o) {
       [1.0, 1.35, 1.8].forEach(function (k) {
-        [0, 0.6, -0.6].forEach(function (sy) { tries.push({ angle: o.angle, power: Math.min(1, o.power * k + 0.02), spinX: 0, spinY: sy }); });
+        [0, 0.6, -0.6].forEach(function (sy) { tries.push({ angle: o.angle, power: Math.min(1, o.power * k + 0.02), spinX: 0, spinY: sy, call: o.ball === 8 ? o.pocket : -1 }); });
       });
     });
     if (!list.length || tries.length < 9) {
@@ -460,7 +470,7 @@
         var base = Math.atan2(work.y[n] - work.y[0], work.x[n] - work.x[0]), d = Math.hypot(work.y[n] - work.y[0], work.x[n] - work.x[0]);
         [-0.8, -0.4, 0, 0.4, 0.8].forEach(function (off) {
           var a = base + Math.asin(Math.max(-1, Math.min(1, off * 2 * R / Math.max(d, 2 * R))));
-          [0.22, 0.38, 0.6].forEach(function (pw) { tries.push({ angle: a, power: pw, spinX: 0, spinY: 0 }); });
+          [0.22, 0.38, 0.6].forEach(function (pw) { tries.push({ angle: a, power: pw, spinX: 0, spinY: 0, call: nearCall(work, 8) }); });
         });
       });
     }
@@ -469,11 +479,11 @@
       var sim = work.clone();
       sim.shoot(tr.angle, tr.power, tr.spinX, tr.spinY);
       sim.run();
-      var sc = outcome(sim, rules, s, targets);
+      var sc = outcome(sim, rules, s, targets, tr.call);
       if (sc > bestScore) { bestScore = sc; best = tr; }
     });
-    if (!best) best = { angle: 0, power: 0.4, spinX: 0, spinY: 0 };
-    return { angle: best.angle + gauss(rnd) * 0.0022, power: best.power * (1 + (rnd() - 0.5) * 0.03), spinX: best.spinX, spinY: best.spinY, place: place };
+    if (!best) best = { angle: 0, power: 0.4, spinX: 0, spinY: 0, call: nearCall(work, 8) };
+    return { angle: best.angle + gauss(rnd) * 0.0022, power: best.power * (1 + (rnd() - 0.5) * 0.03), spinX: best.spinX, spinY: best.spinY, place: place, call: best.call };
   }
 
   // the aim guide: where the cue ball meets the first ball or cushion
@@ -563,7 +573,7 @@
     var table = null, rules = null, breaker = "p", phase = "idle", active = false;
     var aim = 0, power = 0, setPower = 0.5, spinX = 0, spinY = 0, shotTargets = [], sinking = [];
     var colors = {}, scale = 6, dpr = 1, portrait = false, raf = 0, last = 0, acc = 0, cpuTimer = 0, cpuAnim = null, msgText = "";
-    var placing = false, strike = null, follow = null, PULL = 9;
+    var placing = false, strike = null, follow = null, PULL = 9, called = -1;
 
     var wrap = el("div", "pool");
     var bar = el("div", "mine-bar pool-bar");
@@ -934,6 +944,19 @@
         circle(g, table.x[0], table.y[0], R + 0.55); g.stroke();
         g.globalAlpha = 1;
       }
+      // calling the 8: dashed rings ask for a pocket, a solid ring marks the call
+      if (table.on[8] && (mustCall() || called >= 0)) {
+        g.strokeStyle = colors.line;
+        POCKETS.forEach(function (p, i) {
+          if (called >= 0 && i !== called) return;
+          g.lineWidth = (called >= 0 ? 2.4 : 1.5) * px;
+          g.globalAlpha = called >= 0 ? 1 : 0.75;
+          g.setLineDash(called >= 0 ? [] : [0.55, 0.45]);
+          circle(g, p.x, p.y, p.dr + 0.8); g.stroke();
+        });
+        g.setLineDash([]);
+        g.globalAlpha = 1;
+      }
       paintOver();
     }
     function paintOver() {
@@ -1060,6 +1083,7 @@
         elv.title = gp ? (gp === "solid" ? "Solids" : "Stripes") : "Open table";
         elv.parentNode.classList.toggle("pool-turn", !!(rules && rules.status !== "over" && rules.turn === s));
       }
+      wrap.classList.toggle("pool-calling", mustCall() && called < 0);
       sideStat(youEl, youLabel, "p", "You");
       sideStat(cpuEl, cpuLabel, "c", "Computer");
       var st = stats[mode];
@@ -1088,8 +1112,18 @@
       aim = 0;
       nextTurn();
     }
+    function mustCall() { return phase === "aim" && rules && rules.turn === "p" && !!table && rules.onEight(table, "p"); }
+    function callPocket(i) {
+      if (!mustCall() || i < 0 || i > 5) return;
+      called = i;
+      say("Pocket called. Your shot.");
+      if (Kit) Kit.tone(880, 0.05, "triangle", 0.08);
+      showStats();
+      draw();
+    }
     function nextTurn() {
       power = 0;
+      called = -1;
       paintPower();
       shotTargets = rules.targets(table, rules.turn);
       if (rules.status === "over") return finish();
@@ -1098,6 +1132,7 @@
         // the cue stays where it was: you aim it (on the break it points up the table)
         if (rules.isBreak) aim = Math.atan2(FOOT.y - table.y[0], FOOT.x - table.x[0]);
         if (!msgText) say(rules.isBreak ? "Your break." : rules.inHand ? "Ball in hand." : "Your shot.");
+        if (rules.onEight(table, "p")) say(/^(Your shot|Ball in hand)\.$/.test(msgText) ? "Pick a pocket for the 8." : msgText + " Pick a pocket for the 8.");
       } else {
         phase = "cpu";
         if (!msgText) say(rules.isBreak ? "The computer breaks." : "Computer's shot.");
@@ -1129,7 +1164,7 @@
     }
     function settle() {
       var shooter = rules.turn, before = rules.groups[shooter];
-      var res = rules.judge(table, shotTargets);
+      var res = rules.judge(table, shotTargets, called);
       var who = shooter === "p" ? "You" : "The computer";
       if (rules.status === "over") return finish();
       if (res.foul) {
@@ -1158,6 +1193,7 @@
         eight: won ? "You potted the 8. You win." : "The computer potted the 8. It wins.",
         "eight-early": won ? "The computer potted the 8 too early. You win." : "You potted the 8 too early. The computer wins.",
         "eight-foul": won ? "The computer fouled on the 8. You win." : "You fouled on the 8. The computer wins.",
+        "eight-pocket": won ? "The computer's 8 went in the wrong pocket. You win." : "The 8 went in the wrong pocket. The computer wins.",
       }[rules.why] || (won ? "You win." : "The computer wins.");
       say(how);
       showStats();
@@ -1168,6 +1204,8 @@
     function cpuTurn() {
       if (!active || phase !== "cpu") return;
       var p = plan(table, rules, mode === "hard");
+      called = rules.onEight(table, "c") ? (p.call >= 0 ? p.call : nearestPocket(table.x[8], table.y[8])) : -1;
+      if (called >= 0) say("The computer calls its pocket for the 8.");
       var steps = [];
       if (p.place) steps.push({ kind: "place", from: { x: table.x[0], y: table.y[0] }, to: p.place, ms: rules.isBreak ? 350 : 650 });
       steps.push({ kind: "aim", ms: 750 });
@@ -1276,8 +1314,8 @@
       var p = toTable(e.clientX, e.clientY);
       try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
       if (rules.inHand && Math.hypot(p.x - table.x[0], p.y - table.y[0]) < R * 2.8) { drag = { kind: "cue" }; placing = true; draw(); return; }
-      drag = { kind: "aim", x: e.clientX, y: e.clientY, moved: false, mouse: e.pointerType === "mouse", last: Math.atan2(p.y - table.y[0], p.x - table.x[0]) };
-      if (drag.mouse) aimAt(p);
+      drag = { kind: "aim", x: e.clientX, y: e.clientY, moved: false, mouse: e.pointerType === "mouse", last: Math.atan2(p.y - table.y[0], p.x - table.x[0]), pocket: mustCall() ? pocketAt(p) : -1 };
+      if (drag.mouse && drag.pocket < 0) aimAt(p);
     });
     canvas.addEventListener("pointermove", function (e) {
       if (!drag) return;
@@ -1289,7 +1327,7 @@
         return;
       }
       if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 5) drag.moved = true;
-      if (drag.mouse) { aimAt(p); return; }
+      if (drag.mouse) { if (drag.moved || drag.pocket < 0) aimAt(p); return; }
       // a finger turns the cue around the cue ball by as much as it turns around it,
       // more gently close to the ball, so it never jumps to where you touch
       var ang = Math.atan2(p.y - table.y[0], p.x - table.x[0]), d = wrapAngle(ang - drag.last), r = Math.hypot(p.x - table.x[0], p.y - table.y[0]);
@@ -1299,12 +1337,23 @@
     function endDrag(e) {
       if (!drag) return;
       if (drag.kind === "cue") placing = false;
+      else if (!drag.moved && drag.pocket >= 0) callPocket(drag.pocket); // a tap on a pocket calls it for the 8
       else if (!drag.moved && !drag.mouse && e && e.type === "pointerup") aimAt(toTable(e.clientX, e.clientY)); // a tap aims there
       drag = null;
       draw();
     }
     canvas.addEventListener("pointerup", endDrag);
     canvas.addEventListener("pointercancel", function () { if (drag && drag.kind === "cue") placing = false; drag = null; draw(); });
+    function pocketAt(p) {
+      var best = -1, bd = Infinity;
+      POCKETS.forEach(function (q, i) { var d = Math.hypot(p.x - q.x, p.y - q.y); if (d < q.dr + 2.8 && d < bd) { bd = d; best = i; } });
+      return best;
+    }
+    // no shot on the 8 until a pocket is called
+    function readyToShoot() {
+      if (mustCall() && called < 0) { say("Pick a pocket for the 8 first."); return false; }
+      return true;
+    }
     function aimAt(p) {
       if (Math.hypot(p.x - table.x[0], p.y - table.y[0]) < 0.5) return;
       aim = Math.atan2(p.y - table.y[0], p.x - table.x[0]);
@@ -1321,6 +1370,7 @@
     powerEl.addEventListener("pointerdown", function (e) {
       if (!yours()) return;
       e.preventDefault();
+      if (!readyToShoot()) return;
       pulling = { y: e.clientY, tr: travel() };
       try { powerEl.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
       power = 0;
@@ -1335,7 +1385,7 @@
     function release() {
       if (!pulling) return;
       pulling = null;
-      if (power > 0.02 && yours()) { rules.inHand = false; placing = false; strikeShot(aim, power, spinX, spinY); }
+      if (power > 0.02 && yours() && readyToShoot()) { rules.inHand = false; placing = false; strikeShot(aim, power, spinX, spinY); }
       else { power = 0; paintPower(); draw(); }
     }
     powerEl.addEventListener("pointerup", release);
@@ -1366,9 +1416,11 @@
       else if (k === "ArrowRight") { aim += step; draw(); e.preventDefault(); }
       else if (k === "ArrowUp") { setPower = Math.min(1, setPower + 0.05); flashPower(); e.preventDefault(); }
       else if (k === "ArrowDown") { setPower = Math.max(0.05, setPower - 0.05); flashPower(); e.preventDefault(); }
+      else if (/^[1-6]$/.test(k) && mustCall()) { callPocket(+k - 1); e.preventDefault(); }
       else if (k === " " || k === "Enter") {
         if (e.target && e.target.tagName === "BUTTON") return;
         e.preventDefault();
+        if (!readyToShoot()) return;
         rules.inHand = false;
         clearTimeout(flashPower.t);
         power = setPower;
@@ -1404,7 +1456,9 @@
       get aim() { return aim; },
       set aim(v) { aim = v; draw(); },
       get mode() { return mode; },
-      shoot: function (a, p, sx, sy) { if (yours()) { rules.inHand = false; shoot(a, p, sx || 0, sy || 0); return true; } return false; },
+      shoot: function (a, p, sx, sy) { if (yours() && !(mustCall() && called < 0)) { rules.inHand = false; shoot(a, p, sx || 0, sy || 0); return true; } return false; },
+      call: callPocket,
+      get called() { return called; },
       begin: begin,
       // tests: set up a table and whose turn it is
       setup: function (balls, turn, groups) {

@@ -310,6 +310,7 @@ check(await page.evaluate(() => document.getElementById("morphLayer").hidden), "
 await page.click("#backToMenu");
 // the logo goes home from anywhere, and stops a game in progress
 await play("map");
+check(await page.evaluate(() => window.Boredism.mapView.hideBorders === false), "Classic keeps every border");
 await page.click("#brandHome");
 const gone = await page.evaluate(() => ({ place: window.Boredism.place, status: window.Boredism.game.status, ticking: !!window.Boredism.game.interval, game: !document.getElementById("game").hidden }));
 check(gone.place === "home" && gone.status === "menu" && !gone.ticking && !gone.game, "the logo goes home from mid-game and stops the clock " + JSON.stringify(gone));
@@ -726,6 +727,7 @@ await page.waitForSelector("#answer", { visible: true });
 const sel = () => page.evaluate(() => window.Boredism.mapView.selected);
 const first = await sel();
 check(!!first, "a random country is selected at the start");
+check(await page.evaluate(() => window.Boredism.mapView.hideBorders === true), "Location draws no borders between countries you haven't found");
 await sleep(1000);
 check(await page.evaluate(() => { const v = window.Boredism.mapView; v.applyView(); return !!v.countryPath(v.selected); }), "the globe turns to show the selected country");
 check(await page.$eval("#mapBoard .pulse", (e) => e.style.display !== "none"), "a pulsing ring marks the selected country");
@@ -1103,6 +1105,7 @@ await play("click", { quiz: "americanism" });
 await sleep(300);
 let sel0 = await page.evaluate(() => window.Boredism.mapView.selected);
 check(!!sel0, "Location highlights a random state " + sel0);
+check(await page.evaluate(() => window.Boredism.mapView.hideBorders === true), "America's Location hides the state lines too");
 const nb = await page.evaluate((id) => { const R = (s) => window.GEO_STATES.find((x) => x.id === s).cont; return window.GEO_US.meta[id].n.filter((s) => R(s) === R(id)); }, sel0);
 const name0 = await page.evaluate((id) => window.GEO_STATES.find((s) => s.id === id).name, sel0);
 await typeSlow(name0.toLowerCase());
@@ -2287,7 +2290,7 @@ await sleep(100);
 await page.evaluate(() => window.Boredism.pool.shoot(Math.atan2(-Math.SQRT1_2, Math.SQRT1_2), 0.35));
 await page.waitForFunction(() => window.Boredism.pool.phase === "aim" || window.Boredism.pool.phase === "cpu", { timeout: 10000 }).catch(() => {});
 pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, g: window.Boredism.pool.rules.groups.p, msg: document.querySelector("#poolPanel .pool-msg").textContent, icon: !!document.querySelector("#poolPanel .tet-stat-value .pool-g-stripe"), stats: [...document.querySelectorAll("#poolPanel .tet-stat-value")].map((e) => e.textContent).join() }));
-check(pl.phase === "aim" && pl.g === "stripe" && pl.msg === "You have stripes." && pl.icon && pl.stats.startsWith("0,1,"), "potting the 11 gives you stripes and another shot; the stat row shows the groups " + JSON.stringify(pl));
+check(pl.phase === "aim" && pl.g === "stripe" && pl.msg === "You have stripes. Pick a pocket for the 8." && pl.icon && pl.stats.startsWith("0,1,"), "potting the 11 gives you stripes and another shot (now on the 8); the stat row shows the groups " + JSON.stringify(pl));
 // a foul: the computer gets ball in hand, places the cue ball and shoots
 await page.evaluate(() => window.Boredism.pool.setup([[0, 20, 20], [3, 60, 30], [12, 40, 10], [8, 50, 20]], "p", "stripe"));
 await page.evaluate(() => window.Boredism.pool.shoot(Math.atan2(10, 40), 0.3));
@@ -2314,6 +2317,14 @@ pl = await page.evaluate(() => Math.abs(window.Boredism.pool.aim) < 0.03);
 check(pl, "tapping on the table aims the cue there");
 // the 8 after your group wins: New best and Play again
 await page.evaluate(() => { const L = window.Pool.L, d = Math.SQRT1_2; window.Boredism.pool.setup([[8, L - 8, 8], [0, L - 8 - d * 12, 8 + d * 12], [3, 20, 30]], "p", "stripe"); });
+// on the 8 you call a pocket first: no shot until you do, then tap the pocket
+pl = await page.evaluate(() => ({ msg: document.querySelector("#poolPanel .pool-msg").textContent, shot: window.Boredism.pool.shoot(0, 0.3), called: window.Boredism.pool.called, calling: document.querySelector("#poolPanel .pool").classList.contains("pool-calling") }));
+check(pl.msg === "Pick a pocket for the 8." && pl.shot === false && pl.called === -1 && pl.calling, "on the 8 you must pick a pocket before shooting " + JSON.stringify(pl));
+let pk = await page.evaluate(() => { const i = window.Pool.POCKETS.findIndex((p) => !p.side && p.x > window.Pool.L && p.y < 0), p = window.Pool.POCKETS[i]; return { i, at: window.Boredism.pool.toScreen(p.x, p.y) }; });
+await page.mouse.click(pk.at.x, pk.at.y); await sleep(100);
+pl = await page.evaluate(() => ({ called: window.Boredism.pool.called, msg: document.querySelector("#poolPanel .pool-msg").textContent }));
+check(pl.called === pk.i && pl.msg === "Pocket called. Your shot.", "tapping a pocket calls it " + JSON.stringify(pl));
+await page.evaluate(() => window.Boredism.pool.aim = Math.atan2(-Math.SQRT1_2, Math.SQRT1_2));
 await page.evaluate(() => window.Boredism.pool.shoot(Math.atan2(-Math.SQRT1_2, Math.SQRT1_2), 0.35));
 await page.waitForFunction(() => window.Boredism.pool.phase === "over", { timeout: 10000 }).catch(() => {});
 pl = await page.evaluate(() => ({ phase: window.Boredism.pool.phase, msg: document.querySelector("#poolPanel .pool-msg").textContent, btn: document.querySelector("#poolPanel .mine-tools .ghost-btn").textContent, again: document.querySelector("#poolPanel .mine-tools .ghost-btn").classList.contains("is-again"), label: [...document.querySelectorAll("#poolPanel .tet-stat-label")].pop().textContent, best: JSON.parse(localStorage.getItem("boredism:best:pool") || "{}").normal }));

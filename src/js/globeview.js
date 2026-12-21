@@ -863,6 +863,9 @@
     }
     for (var b in groups) {
       if (b === "water") continue;
+      // Location Mode: no lines between places not found yet, so their shapes
+      // can't be hunted for; each one's outline comes in as it's found
+      if (this.hideBorders && (b === "land" || b === "neutral")) continue;
       ctx.strokeStyle = b === "found" ? col.foundBorder : b === "neutral" && col.neutralBorder ? col.neutralBorder : col.border;
       ctx.stroke(groups[b]);
     }
@@ -956,7 +959,7 @@
     }
 
     var flashing = false;
-    if (this.hovered && this.hovered !== this.selected && !this.flashes[this.hovered]) {
+    if (this.hovered && this.hovered !== this.selected && !this.flashes[this.hovered] && !(this.hideBorders && this.state[this.hovered] !== "found")) {
       paint(this.hovered, this.state[this.hovered] === "found" ? col.hoverFound : col.hover);
     }
     for (var id in this.flashes) {
@@ -1253,6 +1256,14 @@
 
   GlobeView.prototype.setShowLabels = function (on) {
     this.showLabels = on;
+    this.overlayVersion++;
+    this.schedule();
+  };
+
+  GlobeView.prototype.setHideBorders = function (on) {
+    if (this.hideBorders === !!on) return;
+    this.hideBorders = !!on;
+    this.stateVersion++;
     this.overlayVersion++;
     this.schedule();
   };

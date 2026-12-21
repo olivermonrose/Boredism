@@ -87,6 +87,7 @@
       desc: "Type the name of the highlighted {one}. After each one, a new random {one} lights up. Click any {one} to pick it yourself.",
       board: "map",
       selectable: true,
+      hideBorders: true, // outlines only for what's been found (Oliver)
     },
     // Flag Mode: every flag in a random order that stays put for the game.
     flag: {
@@ -696,9 +697,10 @@
       ],
       "pool": [
           "8-ball against the computer, Normal or Hard. Pot all of your group, solids (1 to 7) or stripes (9 to 15), then the 8.",
-          "Aim by touching or dragging on the table (arrow keys fine-tune). Pull the bar beside the table down and let go to shoot. Tap the small white ball to add spin: top follows through, bottom draws back, sides kick off the cushions.",
+          "Aim by dragging on the table, or tap where to aim (arrow keys fine-tune). Pull the bar beside the table down and let go to shoot. Tap the small white ball to add spin: top follows through, bottom draws back, sides kick off the cushions.",
           "The table is open after the break; the first ball potted after it picks your group. The circles next to You and Computer show each group and how many are left.",
-          "A foul (potting the cue ball, hitting nothing, or hitting another group's ball first) gives the other side the cue ball to place anywhere: drag it. Potting the 8 early, or with a foul, loses.",
+          "A foul (potting the cue ball, hitting nothing, or hitting another group's ball first) gives the other side the cue ball to place anywhere: drag it.",
+          "On the 8, tap the pocket you're calling before you shoot (keys 1 to 6 on a computer). The 8 in that pocket wins; in any other pocket, too early, or with a foul, it loses. The computer calls its pocket too, marked with a ring.",
           "Your streak counts wins in a row on each level."
       ],
       "snake": [
@@ -1382,6 +1384,7 @@
         };
       }
       mapView.setSelectable(cfg.selectable);
+      mapView.setHideBorders(!!cfg.hideBorders);
       mapView.setShowLabels(els.toggleLabels.checked);
       mapView.setShowMarkers(els.toggleLocations.checked);
       mapView.resize();

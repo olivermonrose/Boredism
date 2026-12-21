@@ -99,9 +99,32 @@ test("8-ball rules: groups, fouls, ball in hand, and the 8", () => {
   r = new P.Rules(); r.isBreak = false; r.groups = { p: "stripe", c: "solid" };
   targets = r.targets(t, "p");
   assert.deepEqual(targets, [8]);
+  assert.ok(r.onEight(t, "p"));
+  const corner = P.POCKETS.findIndex((p) => !p.side && p.x > P.L && p.y < 0);
   t.shoot(angle, 0.35); t.run();
-  r.judge(t, targets);
-  assert.ok(r.status === "over" && r.winner === "p" && r.why === "eight");
+  assert.equal(t.pocketOf[8], corner);
+  r.judge(t, targets, corner);
+  assert.ok(r.status === "over" && r.winner === "p" && r.why === "eight", "the 8 in the called pocket wins");
+  // the same shot with another pocket called loses
+  ({ t, angle } = straight(8));
+  r = new P.Rules(); r.isBreak = false; r.groups = { p: "stripe", c: "solid" };
+  targets = r.targets(t, "p");
+  t.shoot(angle, 0.35); t.run();
+  r.judge(t, targets, 0);
+  assert.ok(r.status === "over" && r.winner === "c" && r.why === "eight-pocket", "the 8 in another pocket loses");
+});
+
+test("on the 8 the computer calls the pocket it plays for", () => {
+  const rnd = seeded(7);
+  for (const hard of [true, false]) {
+    const { t } = straight(8);
+    t.on[12] = 1; t.x[12] = 15; t.y[12] = 26;
+    const r = new P.Rules(); r.isBreak = false; r.inHand = false; r.kitchen = false; r.turn = "c"; r.groups = { p: "stripe", c: "solid" };
+    const pl = P.plan(t, r, hard, rnd);
+    assert.ok(pl.call >= 0 && pl.call < 6, "a pocket is called");
+    t.shoot(pl.angle, pl.power, pl.spinX, pl.spinY); t.run();
+    if (t.potted.includes(8)) assert.equal(t.pocketOf[8], pl.call, (hard ? "hard" : "normal") + " pots the 8 where it called");
+  }
 });
 
 test("the computer finds a pot: Hard sinks a simple shot, Normal at least hits its own ball", () => {
