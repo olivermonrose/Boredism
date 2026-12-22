@@ -1442,6 +1442,7 @@ await page.screenshot({ path: SHOTS + "40-gameism.png" });
 await page.click('#hubList .card[data-to="tetrism"]');
 await sleep(900);
 let tet = await page.evaluate(() => ({ place: window.Boredism.place, arcade: !document.getElementById("arcade").hidden, title: document.getElementById("arcadeTitle").textContent, panel: !document.getElementById("tetrismPanel").hidden, mine: document.getElementById("mineismPanel").hidden, grow: document.getElementById("screenGrow").hidden, status: window.Boredism.tetrism.status }));
+check(await page.evaluate(() => { const c = document.querySelector(".tet-next"), g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height).data, ink = []; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 200) ink.push(1); const cell = c.width / 5; return Math.abs(ink.length / (cell * cell) - 3.5) < 1; }), "Stack shows one next piece");
 check(tet.place === "tetrism" && tet.arcade && tet.title === "Stack" && tet.panel && tet.mine && tet.grow && tet.status === "ready", "Stack opens ready to play " + JSON.stringify(tet));
 {
   // the rules sit behind "?" beside the name, and cover the game without moving it

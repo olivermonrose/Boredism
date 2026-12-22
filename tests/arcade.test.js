@@ -78,6 +78,23 @@ test("Tetrism has no hold", () => {
   assert.equal(e.hold, undefined);
 });
 
+test("Tetrism brings each new piece in whole, at the very top of the well", () => {
+  const e = new Engine({ random: seeded(4) });
+  const rows = () => Engine.ROT[e.cur.t][0].map((b) => b[1] + e.cur.y);
+  const seen = new Set();
+  while (seen.size < 7) {
+    seen.add(e.cur.t);
+    assert.equal(Math.min(...rows()), Engine.HIDDEN, e.cur.t + " starts in the top row, all of it in view");
+    e.next();
+  }
+  // a stack in the way: it comes in higher, and the game goes on
+  for (const top of [3, 2]) {
+    for (let r = 0; r < Engine.ROWS; r++) for (let c = 0; c < Engine.COLS; c++) e.board[r][c] = r >= top && c ? "J" : "";
+    e.spawn("T");
+    assert.ok(!e.over && Math.max(...rows()) === top - 1, "just above a stack that reaches row " + top);
+  }
+});
+
 test("Tetrism ends when a new piece has no room", () => {
   const e = new Engine({ random: seeded(6) });
   for (let r = 0; r < Engine.ROWS; r++) for (let c = 0; c < Engine.COLS; c++) e.board[r][c] = (c + r) % 2 ? "L" : "";

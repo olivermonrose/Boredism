@@ -4193,10 +4193,11 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
  *
  * Rules follow the modern standard for the genre, so it handles the way
  * players expect:
- *   - 10 x 20 well (plus 2 hidden rows above it where pieces appear)
+ *   - 10 x 20 well; a new piece appears whole in its top rows (2 hidden
+ *     rows above it make room when the stack is in the way)
  *   - the seven four-block pieces, dealt from shuffled bags of seven
  *   - rotation with wall kicks (the standard kick tables)
- *   - ghost piece and three pieces of preview (no hold)
+ *   - ghost piece and one piece of preview (no hold)
  *   - half a second to slide a piece once it lands (up to 15 moves)
  *   - level up every 7 lines; each level moves 1.5 levels along the standard
  *     speed curve up to level 5, then 0.75
@@ -4336,15 +4337,16 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 
   Engine.prototype.spawn = function (t) {
     var x = t === "O" ? 4 : 3;
-    var y = t === "I" ? 0 : 0; // the hidden rows
+    // all of it in view at the top of the well (an I's blocks are in its
+    // second row); if the stack is in the way, as much of it as there's room for
+    var y = t === "I" ? HIDDEN - 1 : HIDDEN;
+    while (y > 0 && !this.fits(t, 0, x, y)) y--;
     this.pieces = (this.pieces || 0) + 1;
     this.cur = { t: t, r: 0, x: x, y: y };
     this.lockMs = 0;
     this.lockMoves = 0;
     this.lowest = y;
     if (!this.fits(t, 0, x, y)) { this.over = true; return false; }
-    // straight into view if there's room, as the standard has it
-    if (this.fits(t, 0, x, y + 1)) { this.cur.y++; this.lowest = this.cur.y; }
     return true;
   };
 
@@ -4593,8 +4595,8 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
       // on a phone a narrow column of numbers sits beside the well
       cell = Math.max(13, K.snap(Math.min(r.h / 20, (r.w - (phone ? 104 : 420)) / 10, 38)));
       fitCanvas(wellC, cell * COLS, cell * (ROWS - HIDDEN));
-      var mini = phone ? Math.max(8, Math.floor(cell * 0.5)) : Math.max(10, Math.round(cell * 0.66));
-      fitCanvas(nextC, mini * 4.6, mini * 3 * 3);
+      var nextW = phone ? 84 : 104; // as wide as the button under it
+      fitCanvas(nextC, nextW, Math.round(nextW * 0.65));
       draw();
     }
 
@@ -4602,14 +4604,14 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
       ROT[t][r].forEach(function (b) { drawBlock(g, t, ox + b[0] * s, oy + b[1] * s, s, ink || colors.ink, colors.paper); });
     }
     // a piece centred in a box (next)
-    function drawMini(g, t, w, top, h, s, dim) {
+    function drawMini(g, t, w, top, h, s) {
       if (!t) return;
       var cells = ROT[t][0];
       var xs = cells.map(function (c) { return c[0]; }), ys = cells.map(function (c) { return c[1]; });
       var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs), minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
       var ox = (w - (maxX - minX + 1) * s) / 2 - minX * s;
       var oy = top + (h - (maxY - minY + 1) * s) / 2 - minY * s;
-      drawPiece(g, t, 0, ox, oy, s, dim ? colors.faint : colors.ink);
+      drawPiece(g, t, 0, ox, oy, s);
     }
 
     // the piece glides between squares, and the rows above a cleared line drop into place
@@ -4665,10 +4667,10 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
         g.restore();
       }
       // next
-      var mini = parseFloat(nextC.style.width) / 4.6;
+      var nw = parseFloat(nextC.style.width), nh = parseFloat(nextC.style.height), mini = Math.floor(nw / 5);
       var ng = nextC.getContext("2d");
       ng.clearRect(0, 0, nextC.width, nextC.height);
-      for (var i = 0; i < 3; i++) drawMini(ng, eng.queue[i], mini * 4.6, i * mini * 3, mini * 3, mini, false);
+      drawMini(ng, eng.queue[0], nw, 0, nh, mini);
       scoreEl.textContent = num(eng.score);
       levelEl.textContent = eng.level;
       linesEl.textContent = eng.lines;
@@ -4792,7 +4794,7 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
       else if (a === "rotate") { eng.rotate(1); K.sfx.move(); }
       else if (a === "rotateL") { eng.rotate(-1); K.sfx.move(); }
       else if (a === "down") { eng.fall(true); fallMs = 0; }
-      else if (a === "drop") { eng.hardDrop(); afterLock(); }
+      else if (a === "drop") { eng.hardDrop(); fallMs = 0; afterLock(); } // the next one gets its full moment at the top
       draw();
     }
     var lastDownTap = 0, DOUBLE_TAP_MS = 280;
