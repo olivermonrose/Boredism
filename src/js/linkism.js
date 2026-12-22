@@ -191,63 +191,32 @@
     if (!(n >= 5 && n <= 9)) n = 7;
     var level = null, paths = [], drawing = -1, won = false;
 
-    var wrap = el("div", "link");
-    var bar = el("div", "link-bar");
-    var sizes = el("div", "link-sizes");
-    sizes.setAttribute("role", "group");
-    sizes.setAttribute("aria-label", "Grid size");
-    [5, 6, 7, 8, 9].forEach(function (s) {
-      var b = el("button", "link-size", s + "\u00d7" + s);
-      b.type = "button";
-      b.setAttribute("data-size", s);
-      sizes.appendChild(b);
-    });
-    bar.appendChild(sizes);
-    // the same stat row as every game: joined pairs and how much is filled
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var joinedEl = stat("Joined"), filledEl = stat("Filled");
-    var tools = el("div", "link-tools");
-    var clearBtn = el("button", "ghost-btn", "Clear lines");
-    clearBtn.type = "button";
-    var newBtn = el("button", "ghost-btn", "New game"); // Next level once solved
-    newBtn.type = "button";
-    tools.appendChild(clearBtn);
-    tools.appendChild(newBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var K = root.ArcadeKit;
+    var wrap = el("div", "game link"), bar = K.bar();
+    var sizes = bar.choices("Grid size", "data-size", [5, 6, 7, 8, 9].map(function (s) { return [s, s + "\u00d7" + s]; }));
+    var joinedEl = bar.stat("Joined"), filledEl = bar.stat("Filled");
+    var newBtn = bar.button("New game"); // Play again once solved
+    wrap.appendChild(bar.el);
 
-    var field = el("div", "link-field");
+    var field = el("div", "link-field board-edge");
     var canvas = el("canvas", "link-canvas");
-    canvas.setAttribute("aria-label", "Link grid. Drag from a mark to its match.");
+    canvas.tabIndex = 0;
+    canvas.setAttribute("data-keys", "");
+    canvas.setAttribute("aria-label", "Link grid. Drag from a mark to its match, or use the arrow keys and Space.");
     field.appendChild(canvas);
-    var note = el("div", "mine-note link-note");
-    note.setAttribute("aria-live", "polite");
-    note.appendChild(el("p", "mine-note-text", "Solved."));
-    var nextBtn = el("button", "play-btn small", "Next level");
-    nextBtn.type = "button";
-    note.appendChild(nextBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
-    var status = el("p", "link-status");
-    wrap.appendChild(status);
-    wrap.appendChild(el("p", "mine-help", "Drag from a mark to the matching mark. Lines can't cross, and every square must be used. Drag back along a line to shorten it."));
+    var clearBtn = K.button("Clear lines");
+    wrap.appendChild(K.tools([clearBtn]));
     container.appendChild(wrap);
+    var cursor = -1, keyed = false; // where the keyboard is
+    var tip = null, ring = {}, raf = 0; // the newest bit of line slides out; a joined pair's rings open
 
     function readColors() {
       colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), a: css("--mine-a"), hover: css("--mine-hover") };
     }
     function size() {
-      var w = Math.min(container.clientWidth || 600, 560);
-      var h = root.innerHeight - (root.innerWidth < 760 ? 300 : 330);
-      cell = Math.max(30, Math.floor(Math.min(w, Math.max(h, 300)) / n));
+      var r = K.room(field);
+      cell = K.snap(Math.min(r.w, 600, Math.max(r.h, 260)) / n);
       var px = cell * n, dpr = root.devicePixelRatio || 1;
       canvas.style.width = px + "px";
       canvas.style.height = px + "px";
@@ -268,11 +237,16 @@
     }
 
     function centre(c) { var x = c % n, y = (c - x) / n; return [x * cell + cell / 2, y * cell + cell / 2]; }
-    function strokePath(g, p, style) {
+    function strokePath(g, p, style, k) {
       if (!p || p.length < 2) return;
+      var out = tip && tip.k === k && tip.len === p.length ? ease(tip.t, 90) : 1;
       var w = Math.max(4, cell * 0.26);
       g.lineCap = "round"; g.lineJoin = "round";
-      function trace() { g.beginPath(); p.forEach(function (c, i) { var q = centre(c); g[i ? "lineTo" : "moveTo"](q[0], q[1]); }); }
+      function trace() { g.beginPath(); p.forEach(function (c, i) {
+        var q = centre(c);
+        if (i && i === p.length - 1 && out < 1) { var b = centre(p[i - 1]); q = [b[0] + (q[0] - b[0]) * out, b[1] + (q[1] - b[1]) * out]; }
+        g[i ? "lineTo" : "moveTo"](q[0], q[1]);
+      }); }
       g.strokeStyle = colors.ink;
       if (style === 0) { g.lineWidth = w; trace(); g.stroke(); }
       else if (style === 1) { // double: a thick line with a paper core
@@ -283,6 +257,15 @@
         g.lineWidth = Math.max(1.5, w * 0.22); trace(); g.stroke();
       }
     }
+
+    function ease(t0, ms) { var t = Math.max(0, Math.min(1, (performance.now() - t0) / ms)); return 1 - (1 - t) * (1 - t); }
+    function animate() {
+      raf = 0;
+      draw();
+      var now = performance.now();
+      if ((tip && now - tip.t < 100) || Object.keys(ring).some(function (k) { return now - ring[k] < 230; })) raf = requestAnimationFrame(animate);
+    }
+    function moving() { if (!raf) raf = requestAnimationFrame(animate); }
 
     function draw() {
       if (!level) return;
@@ -297,24 +280,37 @@
       }
       g.fillStyle = colors.rule;
       for (var i = 1; i < n; i++) { g.fillRect(i * cell - 0.5, 0, 1, px); g.fillRect(0, i * cell - 0.5, px, 1); }
-      paths.forEach(function (p, k) { strokePath(g, p, k % 3); });
+      paths.forEach(function (p, k) { strokePath(g, p, k % 3, k); });
       level.pairs.forEach(function (pr, k) {
         pr.forEach(function (c) {
           var q = centre(c);
           drawMark(g, MARKS[k % MARKS.length], q[0], q[1], cell * 0.27, colors.ink, colors.paper);
-          if (joined(k)) { g.strokeStyle = colors.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(q[0], q[1], cell * 0.42, 0, Math.PI * 2); g.stroke(); }
+          if (joined(k)) {
+            var e = ring[k] === undefined ? 1 : ease(ring[k], 220);
+            g.strokeStyle = colors.ink; g.lineWidth = Math.max(1.5, cell * 0.035); g.globalAlpha = e;
+            g.beginPath(); g.arc(q[0], q[1], cell * (0.27 + 0.15 * e), 0, Math.PI * 2); g.stroke();
+            g.globalAlpha = 1;
+          }
         });
       });
+      if (keyed && cursor >= 0 && !won) {
+        g.strokeStyle = colors.ink; g.lineWidth = 2;
+        g.strokeRect(cursor % n * cell + 3, Math.floor(cursor / n) * cell + 3, cell - 6, cell - 6);
+      }
       var done = 0, filled = o.filter(function (v) { return v >= 0; }).length;
       for (var k = 0; k < level.pairs.length; k++) if (joined(k)) done++;
       joinedEl.textContent = done + "/" + level.pairs.length;
       filledEl.textContent = Math.round(filled / (n * n) * 100) + "%";
     }
 
-    function newLevel() {
-      level = new Level(n);
-      paths = level.pairs.map(function () { return null; });
-      drawing = -1; won = false; note.hidden = true;
+    // each size keeps its own game, so changing size never loses one
+    var kept = {};
+    function going() { return !!level && !won && paths.some(Boolean); }
+    function keepGame() { if (going()) kept[level.n] = { level: level, paths: paths }; else if (level) delete kept[level.n]; }
+    function newLevel(saved) {
+      level = saved && saved.level ? saved.level : new Level(n);
+      paths = saved && saved.level ? saved.paths : level.pairs.map(function () { return null; });
+      drawing = -1; won = false; tip = null; ring = {}; cursor = -1;
       newBtn.textContent = "New game"; newBtn.classList.remove("is-again");
       [].forEach.call(sizes.children, function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-size") === n)); });
       size();
@@ -337,6 +333,13 @@
         drawing = k;
       }
     }
+    function grew(was) {
+      var k = drawing, p = paths[k];
+      if (!p || p.length <= was) return;
+      tip = { k: k, len: p.length, t: performance.now() };
+      if (joined(k)) { ring[k] = performance.now(); K.sfx.right(level.pairs.filter(function (e, i) { return joined(i); }).length - 4); }
+      moving();
+    }
     function step(c) {
       var p = paths[drawing], head = p[p.length - 1];
       if (c === head) return;
@@ -357,6 +360,7 @@
     function moveTo(c) {
       // a fast drag can skip squares: walk there one square at a time
       var guard = 0;
+      var was = drawing >= 0 && paths[drawing] ? paths[drawing].length : 0;
       while (drawing >= 0 && c >= 0 && guard++ < 2 * n) {
         var p = paths[drawing], head = p[p.length - 1];
         if (head === c) break;
@@ -368,6 +372,7 @@
         p = paths[drawing];
         if (p.length === before && p[p.length - 1] === beforeHead) break; // blocked
       }
+      if (drawing >= 0) grew(was);
     }
     function finish() {
       if (drawing >= 0 && paths[drawing] && paths[drawing].length < 2 && !(paths[drawing][0] in level.end)) paths[drawing] = null;
@@ -376,7 +381,8 @@
       if (level.solved(paths)) {
         won = true;
         // no box over the solved grid (Oliver): the button moves you on
-        newBtn.textContent = "Next level"; newBtn.classList.add("is-again");
+        newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
+        K.finish(field, true);
         newBtn.focus({ preventScroll: true });
       }
     }
@@ -384,6 +390,7 @@
     canvas.addEventListener("pointerdown", function (e) {
       if (e.button > 0) return;
       e.preventDefault();
+      keyed = false;
       canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
       start(cellAt(e));
       draw();
@@ -398,20 +405,50 @@
     sizes.addEventListener("click", function (e) {
       var b = e.target.closest(".link-size");
       if (!b) return;
+      if (+b.getAttribute("data-size") === n) return;
+      keepGame();
       n = +b.getAttribute("data-size");
       if (opts.save) opts.save("linkism:size", n);
-      newLevel();
+      newLevel(kept[n]);
     });
-    clearBtn.addEventListener("click", function () { if (won) return; paths = level.pairs.map(function () { return null; }); draw(); });
-    newBtn.addEventListener("click", newLevel);
-    nextBtn.addEventListener("click", newLevel);
+    canvas.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey || won) return;
+      var d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
+      if (cursor < 0) cursor = level.pairs[0][0];
+      if (d) {
+        var x = cursor % n, y = (cursor - x) / n;
+        if (!((d === -1 && !x) || (d === 1 && x === n - 1) || (d === -n && !y) || (d === n && y === n - 1))) {
+          if (drawing >= 0) { moveTo(cursor + d); cursor = paths[drawing][paths[drawing].length - 1]; } else cursor += d;
+        }
+      } else if (e.key === " " || e.key === "Enter") { if (drawing >= 0) finish(); else start(cursor); }
+      else return;
+      e.preventDefault();
+      keyed = true;
+      if (!won && drawing >= 0 && joined(drawing)) finish();
+      draw();
+    });
+    canvas.addEventListener("blur", function () { keyed = false; draw(); });
+    clearBtn.addEventListener("click", function () { if (won) return; K.sfx.undo(); paths = level.pairs.map(function () { return null; }); draw(); });
+    K.sure(newBtn, going, function () { newLevel(); });
     root.addEventListener("resize", function () { if (active) size(); });
 
+    ((opts.saved || {}).games || []).forEach(function (s) {
+      if (!(s.n >= 5 && s.n <= 9) || !s.pairs || !s.solution || !s.paths) return;
+      var l = Object.create(Level.prototype);
+      l.n = s.n; l.pairs = s.pairs; l.solution = s.solution; l.end = s.end;
+      kept[s.n] = { level: l, paths: s.paths };
+    });
+
     return {
-      show: function () { active = true; readColors(); if (!level) newLevel(); else size(); },
+      snapshot: function () {
+        keepGame();
+        var games = Object.keys(kept).map(function (k) { var l = kept[k].level; return { n: l.n, pairs: l.pairs, solution: l.solution, end: l.end, paths: kept[k].paths }; });
+        return games.length ? { games: games } : null;
+      },
+      show: function () { active = true; readColors(); if (!level) newLevel(kept[n]); else size(); },
       hide: function () { active = false; drawing = -1; },
       readColors: function () { readColors(); draw(); },
-      newLevel: newLevel,
+      newLevel: function () { newLevel(); },
       frame: canvas,
       get level() { return level; },
       get paths() { return paths; },

@@ -164,41 +164,19 @@
     var game = new Game(), active = false, colors = {}, cell = 44, mini = 22;
     var drag = null, flash = null, bestSaved = false;
 
-    var wrap = el("div", "blk");
-    var bar = el("div", "mine-bar blk-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var scoreEl = stat("Score");
-    var streakEl = stat("Streak");
-    var bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    var wrap = el("div", "game blk"), bar = K.bar();
+    var scoreEl = bar.stat("Score"), streakEl = bar.stat("Streak"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var newBtn = el("button", "ghost-btn", "New game");
-    newBtn.type = "button";
-    var tools = el("div", "mine-tools");
-    tools.appendChild(newBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var newBtn = bar.button("New game"); // Play again at the end
+    wrap.appendChild(bar.el);
 
-    var field = el("div", "blk-field");
+    var field = el("div", "blk-field board-edge");
     var canvas = el("canvas", "blk-canvas");
-    canvas.setAttribute("aria-label", "Blocks board, 8 by 8");
+    canvas.tabIndex = 0;
+    canvas.setAttribute("data-keys", "");
+    canvas.setAttribute("aria-label", "Blocks board, 8 by 8. Press 1, 2 or 3 to pick up a piece, the arrow keys to move it and Enter to place it.");
     field.appendChild(canvas);
-    var note = el("div", "mine-note");
-    note.setAttribute("aria-live", "polite");
-    var noteText = el("p", "mine-note-text");
-    var againBtn = el("button", "play-btn small", "Play again");
-    againBtn.type = "button";
-    note.appendChild(el("p", "tet-over-title", "No room left"));
-    note.appendChild(noteText);
-    note.appendChild(againBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
 
     var tray = el("div", "blk-tray");
@@ -209,9 +187,6 @@
       return c;
     });
     wrap.appendChild(tray);
-    var bestEl = el("p", "mine-best");
-    // (no best line under the game: Oliver; bests show on the game lists)
-    wrap.appendChild(el("p", "mine-help", "Drag a piece onto the board. Fill a row or column to clear it. The game ends when none of your pieces fit."));
     container.appendChild(wrap);
 
     var floatC = el("canvas", "blk-float");
@@ -223,12 +198,10 @@
     }
     function size() {
       // the board and the tray of pieces (2.5 squares tall) both fit on screen
-      var phone = root.innerWidth < 760;
-      var w = Math.min(container.clientWidth || 600, 520);
-      var h = root.innerHeight - (phone ? 250 : 350);
-      cell = Math.max(30, Math.floor(Math.min(w / N, Math.max(h, 300) / (N + 2.6))));
+      var r = K.room(field), h = r.h + tray.offsetHeight;
+      cell = Math.max(28, K.snap(Math.min(r.w / N, 560 / N, Math.max(h, 300) / (N + 2.6))));
       fit(canvas, cell * N, cell * N);
-      mini = Math.max(12, Math.floor(Math.min(cell * 0.5, (w - 40) / 15)));
+      mini = Math.max(11, K.snap(Math.min(cell * 0.5, (cell * N - 24) / 15)));
       slots.forEach(function (c) { fit(c, mini * 5, mini * 5); });
       draw();
     }
@@ -237,7 +210,6 @@
     function showBest() {
       var b = best();
       bestStat.textContent = b ? num(b.score) : "\u2013";
-      bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
     // where a dragged piece would land, if it fits
@@ -269,6 +241,10 @@
         if (game.board[i]) block(g, x * cell, y * cell, cell, mark[i] ? colors.muted : colors.ink);
         if (flash && flash.cells[i] && flashA > 0) { g.globalAlpha = flashA; g.fillStyle = colors.ink; g.fillRect(x * cell, y * cell, cell, cell); g.globalAlpha = 1; }
       }
+      if (!land && drag && drag.id === "keys") { // held over squares it can't go on: an outline
+        g.strokeStyle = colors.ink; g.lineWidth = 2;
+        game.hand[drag.slot].forEach(function (c) { g.strokeRect((drag.x + c[0]) * cell + 5, (drag.y + c[1]) * cell + 5, cell - 10, cell - 10); });
+      }
       if (land) { g.save(); g.globalAlpha = 0.35; piece(g, game.hand[drag.slot], drag.x * cell, drag.y * cell, cell, colors.ink); g.restore(); }
       // lines this piece would clear: a bold outline around each
       if (lines) {
@@ -293,21 +269,28 @@
       if (!game.over) return;
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
-      noteText.textContent = num(game.score) + " points." + (isBest && game.score > 0 ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
       // no box over the board (Oliver): the stat row and the button say it
       bestLabel.textContent = isBest && game.score > 0 ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       showBest();
+      K.finish(field, isBest && game.score > 0);
+      if (isBest && game.score > 0 && opts.onRecord) opts.onRecord();
       newBtn.focus({ preventScroll: true });
     }
 
     function newGame() {
       game.reset();
-      note.hidden = true;
       newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       flash = null;
       bestSaved = false;
+      dealt();
       draw();
+    }
+
+    // a fresh hand pops in, one piece after the other
+    function dealt() {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      slots.forEach(function (c, i) { if (c.animate) c.animate([{ transform: "scale(.7)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, delay: i * 50, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" }); });
     }
 
     // ---------- dragging ----------
@@ -325,7 +308,7 @@
     }
     tray.addEventListener("pointerdown", function (e) {
       var c = e.target.closest(".blk-slot");
-      if (!c || game.over || flash) return;
+      if (!c || game.over || flash || drag) return;
       var s = +c.getAttribute("data-slot"), b = game.hand[s];
       if (!b) return;
       e.preventDefault();
@@ -333,6 +316,9 @@
       var ext = extent(b), fg = fit(floatC, ext.w * cell, ext.h * cell);
       piece(fg, b, 0, 0, cell, colors.ink);
       floatC.hidden = false;
+      floatC.getAnimations().forEach(function (a) { a.cancel(); });
+      floatC.animate([{ transform: "scale(" + mini / cell + ")" }, { transform: "none" }], { duration: 130, easing: "cubic-bezier(.2,.7,.3,1)" });
+      K.sfx.move();
       updateDrag(e);
     });
     document.addEventListener("pointermove", function (e) {
@@ -343,9 +329,19 @@
     function drop(e) {
       if (!drag || (e && e.pointerId !== drag.id)) return;
       var d = drag;
-      drag = null;
-      floatC.hidden = true;
-      if (d.x != null) placeAt(d.slot, d.x, d.y);
+      if (d.x != null && game.fits(game.hand[d.slot], d.x, d.y)) {
+        drag = null;
+        floatC.hidden = true;
+        placeAt(d.slot, d.x, d.y);
+        draw();
+        return;
+      }
+      // no room there: the piece glides back to its place in the hand
+      var a = floatC.getBoundingClientRect(), b = slots[d.slot].getBoundingClientRect();
+      d.id = -1;
+      floatC.animate([{ transform: "none" }, { transform: "translate(" + (b.left + b.width / 2 - a.left - a.width / 2) + "px," + (b.top + b.height / 2 - a.top - a.height / 2) + "px) scale(" + mini / cell + ")" }],
+        { duration: 170, easing: "cubic-bezier(.25,.1,.25,1)" }).onfinish = function () { if (drag === d) { drag = null; floatC.hidden = true; draw(); } };
+      d.x = null;
       draw();
     }
     document.addEventListener("pointerup", drop);
@@ -354,6 +350,8 @@
     function placeAt(slot, x, y) {
       var res = game.place(slot, x, y);
       if (!res) return false;
+      if (res.lines) K.sfx.clear(res.lines + 1); else K.sfx.place();
+      if (game.hand.every(Boolean)) dealt();
       if (res.lines) {
         // the cleared squares flash, e-paper style, as they go
         var cells = {};
@@ -370,10 +368,38 @@
     }
 
     newBtn.addEventListener("click", newGame);
-    againBtn.addEventListener("click", newGame);
+    // with the keyboard: 1, 2, 3 pick up a piece, arrows move it, Enter sets it down, Esc puts it back
+    canvas.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey || game.over || flash) return;
+      var held = drag && drag.id === "keys", used = true, ext = held ? extent(game.hand[drag.slot]) : null;
+      if (/^[123]$/.test(e.key) && game.hand[e.key - 1] && (!drag || held)) {
+        var ext2 = extent(game.hand[e.key - 1]);
+        drag = { slot: e.key - 1, id: "keys", x: held ? Math.min(drag.x, N - ext2.w) : Math.floor((N - ext2.w) / 2), y: held ? Math.min(drag.y, N - ext2.h) : Math.floor((N - ext2.h) / 2) };
+      } else if (held && e.key === "ArrowLeft") drag.x = Math.max(0, drag.x - 1);
+      else if (held && e.key === "ArrowRight") drag.x = Math.min(N - ext.w, drag.x + 1);
+      else if (held && e.key === "ArrowUp") drag.y = Math.max(0, drag.y - 1);
+      else if (held && e.key === "ArrowDown") drag.y = Math.min(N - ext.h, drag.y + 1);
+      else if (held && e.key === "Escape") drag = null;
+      else if (held && (e.key === "Enter" || e.key === " ")) {
+        var d = drag;
+        if (game.fits(game.hand[d.slot], d.x, d.y)) { drag = null; placeAt(d.slot, d.x, d.y); } else K.sfx.wrong();
+      } else used = false;
+      if (used) { e.preventDefault(); draw(); }
+    });
+    canvas.addEventListener("blur", function () { if (drag && drag.id === "keys") { drag = null; draw(); } });
     root.addEventListener("resize", function () { if (active) size(); });
 
+    var s = opts.saved;
+    if (s && s.board && s.board.length === N * N && s.hand && s.hand.some(Boolean)) {
+      s.board.forEach(function (v, i) { game.board[i] = v; });
+      game.hand = s.hand; game.score = s.score; game.streak = s.streak; game.sinceClear = s.sinceClear; game.lines = s.lines; game.placed = s.placed;
+    }
+
     return {
+      snapshot: function () {
+        if (game.over || !game.placed) return null;
+        return { board: Array.from(game.board), hand: game.hand, score: game.score, streak: game.streak, sinceClear: game.sinceClear, lines: game.lines, placed: game.placed };
+      },
       show: function () { active = true; readColors(); size(); showBest(); },
       hide: function () { active = false; drag = null; floatC.hidden = true; },
       readColors: function () { readColors(); draw(); },

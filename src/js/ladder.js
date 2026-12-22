@@ -9,7 +9,6 @@
 (function (root) {
   "use strict";
   var LEN = 4;
-  var KEY_ROWS = ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"];
 
   // ---------------------------------------------------------------- rules
   function fourOf(list) { return list.filter(function (w) { return w.length === LEN; }); }
@@ -125,24 +124,13 @@
     var stats = load("ladder:stats", null) || { played: 0, par: 0, streak: 0, best: 0, bestDate: 0 };
 
     var wrap = el("div", "gs ld");
-    var bar = el("div", "mine-bar gs-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var stepsEl = stat("Steps"), parEl = stat("Par"), streakEl = stat("Streak"), bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var stepsEl = bar.stat("Steps"), parEl = bar.stat("Par"), streakEl = bar.stat("Streak"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var actBtn = el("button", "ghost-btn", "Give up"); // "Next ladder" once it's over
-    actBtn.type = "button";
-    tools.appendChild(actBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
-
+    var actBtn = bar.button("Give up"); // Play again once it's over
+    wrap.appendChild(bar.el);
     var board = el("div", "gs-board ld-board");
     board.setAttribute("aria-label", "Ladder");
     var field = el("div", "gs-field ld-field");
@@ -152,24 +140,7 @@
     msg.setAttribute("aria-live", "polite");
     wrap.appendChild(msg);
 
-    var kb = el("div", "gs-keys");
-    kb.setAttribute("aria-label", "Keyboard");
-    KEY_ROWS.forEach(function (line) {
-      var kr = el("div", "gs-key-row");
-      line.split("").forEach(function (ch) {
-        var b = el("button", "gs-key");
-        b.type = "button";
-        if (ch === "+") { b.textContent = "Enter"; b.classList.add("wide"); b.setAttribute("data-k", "Enter"); }
-        else if (ch === "-") {
-          b.classList.add("wide");
-          b.setAttribute("data-k", "Backspace");
-          b.setAttribute("aria-label", "Delete");
-          b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></svg>';
-        } else { b.textContent = ch.toUpperCase(); b.setAttribute("data-k", ch); }
-        kr.appendChild(b);
-      });
-      kb.appendChild(kr);
-    });
+    var kb = K.keyboard(true).el;
     wrap.appendChild(kb);
     container.appendChild(wrap);
 
@@ -180,11 +151,8 @@
       return middle + 2;
     }
     function size() {
-      var phone = root.innerWidth < 760;
-      var rows = Math.max(6, rowCount());
-      var w = Math.min(container.clientWidth || 400, 360);
-      var h = root.innerHeight - (phone ? 440 : 490);
-      var t = Math.floor(Math.max(28, Math.min(58, (w - 24) / LEN, (h - 6 * rows) / rows)));
+      var rows = Math.max(7, rowCount()), r = K.room(field);
+      var t = Math.floor(Math.max(26, Math.min(60, (r.w - 24) / LEN, (r.h - 6 * rows) / rows)));
       board.style.setProperty("--gs-tile", t + "px");
     }
     root.addEventListener("resize", function () { if (active) size(); });
@@ -266,26 +234,34 @@
       save("ladder:stats", stats);
       if (stats.best) save("best:ladder", { streak: stats.best, date: stats.bestDate });
       bestLabel.textContent = newBest ? "New best" : "Best";
-      actBtn.textContent = "Next ladder";
+      actBtn.textContent = "Play again";
       actBtn.classList.add("is-again");
       persist();
       paint();
       if (game.status === "won") {
         var d = game.steps.length - game.par;
-        msg.textContent = d < 0 ? "Under par!" : d === 0 ? "In par." : d + " over par.";
+        msg.textContent = d < 0 ? "Under par" : d === 0 ? "Par" : d + " over par";
+        // the rungs hop in turn, from the top down
+        [].forEach.call(board.children, function (r, i) { if (r.animate) r.animate([{ transform: "none" }, { transform: "translateY(-6px)", offset: 0.4 }, { transform: "none" }], { duration: 340, delay: 60 + i * 60, easing: "cubic-bezier(.3,.6,.4,1)" }); });
       }
+      K.finish(field, game.status === "won");
+      if (newBest && opts.onRecord) opts.onRecord();
+      actBtn.focus({ preventScroll: true });
     }
     function enter() {
       if (!game || game.status !== "playing") return;
       var res = game.play(typed);
-      if (res === "short") { say("Not enough letters"); shake(); return; }
-      if (res === "same") { say("Change one letter"); shake(); return; }
-      if (res === "used") { say("Already on the ladder"); shake(); return; }
-      if (res === "unknown") { say("Not in the dictionary"); shake(); return; }
+      if (res === "short") { say("Not enough letters"); K.sfx.wrong(); shake(); return; }
+      if (res === "same") { say("Change one letter"); K.sfx.wrong(); shake(); return; }
+      if (res === "used") { say("Already on the ladder"); K.sfx.wrong(); shake(); return; }
+      if (res === "unknown") { say("Not in the dictionary"); K.sfx.wrong(); shake(); return; }
       typed = "";
       persist();
       if (res === "won") return finish();
+      K.sfx.right(game.steps.length - 2);
       paint();
+      var made = board.children[game.steps.length];
+      if (made && made.animate) made.animate([{ opacity: 0.3, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,.7,.3,1)" });
     }
     function press(k) {
       if (!game) return;
@@ -295,10 +271,14 @@
         // an empty row steps back up the ladder
         if (typed) typed = typed.slice(0, -1);
         else { game.undo(); persist(); }
+        K.sfx.undo();
         paint();
       } else if (/^[a-z]$/.test(k) && typed.length < LEN) {
         typed += k;
+        K.sfx.move();
         paint();
+        var t = board.querySelectorAll(".ld-now .gs-tile")[typed.length - 1];
+        if (t && t.animate) t.animate([{ transform: "scale(1.08)" }, { transform: "none" }], { duration: 110, easing: "ease-out" });
       }
     }
     function onKey(e) {
@@ -316,8 +296,9 @@
       press(b.getAttribute("data-k"));
       if (e.detail > 0) b.blur();
     });
-    actBtn.addEventListener("click", function () {
-      if (game && game.status === "playing") { game.giveUp(); finish(); }
+    K.sure(actBtn, function () { return game && game.status === "playing"; }, function () {
+      if (!game) return;
+      if (game.status === "playing") { game.giveUp(); finish(); }
       else begin();
     });
 

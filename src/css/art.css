@@ -1,0 +1,221 @@
+/* The large mark on the home screen and each genre's shelf, and the loops it
+   plays: the cabinet, the word board, the list and the picture grid. */
+
+/* ---------- Gameism. ---------- */
+/* The cabinet: the mark's square, shrunk into a screen, with the cabinet
+   drawn around it in the mark's line. */
+#hubSquare { transform-box: view-box; transform-origin: 0 0; }
+.hub-mark .cab { display: none; }
+.hub-mark[data-art="cabinet"] .cab, .hub-mark.cab-out .cab { display: inline; }
+.hub-mark[data-art="cabinet"] .mk-only { display: none; }
+.hub-mark.cab-in .mk-only { display: inline; }
+.hub-mark[data-art="cabinet"] #hubSquare { transform: translate(71.678px, 55.678px) scale(.40268); stroke-width: 3.973; }
+.hub-mark .cab-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+.hub-mark .cab-fill { fill: var(--fg); stroke: none; }
+.hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
+.hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
+.hub-mark .cab-logo { stroke-width: 1.1; }
+/* One 4.8 s loop; each change eases in quickly (Oliver asked for smooth, not stepped). */
+.hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above {
+  transform-box: view-box; animation: 4.8s ease-in-out infinite;
+}
+.hub-mark .cab-t-top { animation-name: cab-t-top; }
+.hub-mark .cab-t-stem { animation-name: cab-t-stem; }
+.hub-mark .cab-row { animation-name: cab-row; }
+.hub-mark .cab-above { animation-name: cab-above; }
+@keyframes cab-t-top { 0% { transform: translateY(0); } 12% { transform: translateY(0); } 16.167% { transform: translateY(12px); } 18% { transform: translateY(12px); } 22.167% { transform: translateY(24px); } 24% { transform: translateY(24px); } 28.167% { transform: translateY(36px); } 30% { transform: translateY(36px); } 34.167% { transform: translateY(48px); } 36% { transform: translateY(48px); } 40.167% { transform: translateY(60px); } 42% { transform: translateY(60px); } 46.167% { transform: translateY(72px); } 62% { transform: translateY(72px); } 66.167% { transform: translateY(84px); } 90% { transform: translateY(84px); } 94.167% { transform: translateY(0); } 100% { transform: translateY(0); } }
+@keyframes cab-t-stem { 0% { transform: translateY(0); opacity: 1; } 12% { transform: translateY(0); } 16.167% { transform: translateY(12px); } 18% { transform: translateY(12px); } 22.167% { transform: translateY(24px); } 24% { transform: translateY(24px); } 28.167% { transform: translateY(36px); } 30% { transform: translateY(36px); } 34.167% { transform: translateY(48px); } 36% { transform: translateY(48px); } 40.167% { transform: translateY(60px); } 42% { transform: translateY(60px); } 46.167% { transform: translateY(72px); } 47% { opacity: 1; } 50.542% { opacity: 0; } 52% { opacity: 0; } 55.542% { opacity: 1; } 57% { opacity: 1; } 60.542% { opacity: 0; } 90% { transform: translateY(72px); opacity: 0; } 93.542% { opacity: 1; } 94.167% { transform: translateY(0); } 100% { transform: translateY(0); opacity: 1; } }
+@keyframes cab-row { 0% { opacity: 1; } 47% { opacity: 1; } 50.542% { opacity: 0; } 52% { opacity: 0; } 55.542% { opacity: 1; } 57% { opacity: 1; } 60.542% { opacity: 0; } 90% { opacity: 0; } 93.542% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes cab-above { 0% { transform: translateY(0); } 62% { transform: translateY(0); } 66.167% { transform: translateY(12px); } 90% { transform: translateY(12px); } 94.167% { transform: translateY(0); } 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above { animation: none; }
+  .hub-mark .cab-t-top, .hub-mark .cab-t-stem { transform: translateY(72px); }
+}
+
+/* Wordism.: the triangle shrinks to the size and place of the A in the
+   first word (Oliver) and becomes that letter; the letter squares draw in around it,
+   then guesses fill in row by row. */
+#hubTri { transform-box: view-box; transform-origin: 0 0; }
+.hub-mark .wd { display: none; }
+.hub-mark[data-art="words"] .wd, .hub-mark.wd-out .wd { display: inline; }
+.hub-mark[data-art="words"] .mk-only, .hub-mark[data-art="words"] #hubSquare { display: none; }
+.hub-mark.wd-in .mk-only, .hub-mark.wd-in #hubSquare, .hub-mark.wd-out #hubTri { display: inline; }
+.hub-mark[data-art="words"] #hubTri { transform: translate(111.96px, 48.1px) scale(.06753); stroke-width: 44; }
+.hub-mark .wd-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+.hub-mark .wd rect.wd-right { fill: var(--fg); stroke: none; }
+.hub-mark .wd rect.wd-moved { fill: none; stroke: var(--fg); stroke-width: 3.2; }
+.hub-mark .wd text { font: 700 22px var(--font); text-anchor: middle; dominant-baseline: central; stroke: none; }
+.hub-mark .wd text.wd-right { fill: var(--bg); }
+.hub-mark .wd text.wd-moved { fill: var(--fg); }
+.hub-mark .wd text.wd-out { fill: var(--faint); }
+.hub-mark .wd text.wd-a { fill: var(--fg); }
+/* one 10 s loop in hard steps: each guess is typed a letter at a time,
+   then its marks show square by square; then the answer, and it starts over (no black flash: Oliver).
+   The first word types fast, around the A as it lands (Oliver); the loop
+   restarts when the board has drawn in (settleArt in js/game.js). */
+.hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-a { animation-duration: 10s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
+.hub-mark[data-art="words"] .wd-a { animation-name: wd-a; }
+/* each letter rests in its final mark (the loop takes over while it runs) */
+.hub-mark[data-art="words"] .wd-l00 { animation-name: wd-l00; }
+@keyframes wd-l00 { 0% { opacity: 0; fill: var(--fg); } 0.5% { opacity: 0; } 2.2% { opacity: 1; } 4.5% { fill: var(--fg); } 6.2% { fill: var(--faint); } 94% { opacity: 1; fill: var(--faint); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l00 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-l01 { animation-name: wd-l01; }
+@keyframes wd-l01 { 0% { opacity: 0; fill: var(--fg); } 1.2% { opacity: 0; } 2.9% { opacity: 1; } 5.4% { fill: var(--fg); } 7.1% { fill: var(--faint); } 94% { opacity: 1; fill: var(--faint); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l01 { fill: var(--faint); }
+@keyframes wd-a { 0% { fill: var(--fg); } 6.3% { fill: var(--fg); } 8% { fill: var(--bg); } 94% { fill: var(--bg); } 95.7% { fill: var(--fg); } 100% { fill: var(--fg); } }
+.hub-mark[data-art="words"] .wd-f02 { animation-name: wd-f02; }
+@keyframes wd-f02 { 0% { opacity: 0; } 6.3% { opacity: 0; } 8% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l03 { animation-name: wd-l03; }
+@keyframes wd-l03 { 0% { opacity: 0; fill: var(--fg); } 1.9% { opacity: 0; } 3.6% { opacity: 1; } 7.2% { fill: var(--fg); } 8.9% { fill: var(--faint); } 94% { opacity: 1; fill: var(--faint); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l03 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-l04 { animation-name: wd-l04; }
+@keyframes wd-l04 { 0% { opacity: 0; fill: var(--fg); } 2.6% { opacity: 0; } 4.3% { opacity: 1; } 8.1% { fill: var(--fg); } 9.8% { fill: var(--faint); } 94% { opacity: 1; fill: var(--faint); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l04 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-f10 { animation-name: wd-f10; }
+@keyframes wd-f10 { 0% { opacity: 0; } 24.5% { opacity: 0; } 26.2% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l10 { animation-name: wd-l10; }
+@keyframes wd-l10 { 0% { opacity: 0; fill: var(--fg); } 13% { opacity: 0; } 14.7% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l10 { fill: var(--fg); }
+.hub-mark[data-art="words"] .wd-f11 { animation-name: wd-f11; }
+@keyframes wd-f11 { 0% { opacity: 0; } 25.7% { opacity: 0; } 27.4% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l11 { animation-name: wd-l11; }
+@keyframes wd-l11 { 0% { opacity: 0; fill: var(--fg); } 14.8% { opacity: 0; } 16.5% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l11 { fill: var(--fg); }
+.hub-mark[data-art="words"] .wd-f12 { animation-name: wd-f12; }
+@keyframes wd-f12 { 0% { opacity: 0; } 26.9% { opacity: 0; } 28.6% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l12 { animation-name: wd-l12; }
+@keyframes wd-l12 { 0% { opacity: 0; fill: var(--fg); } 16.6% { opacity: 0; } 18.3% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l12 { fill: var(--fg); }
+.hub-mark[data-art="words"] .wd-f13 { animation-name: wd-f13; }
+@keyframes wd-f13 { 0% { opacity: 0; } 28.1% { opacity: 0; } 29.8% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l13 { animation-name: wd-l13; }
+@keyframes wd-l13 { 0% { opacity: 0; fill: var(--fg); } 18.4% { opacity: 0; } 20.1% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l13 { fill: var(--fg); }
+.hub-mark[data-art="words"] .wd-l14 { animation-name: wd-l14; }
+@keyframes wd-l14 { 0% { opacity: 0; fill: var(--fg); } 20.2% { opacity: 0; } 21.9% { opacity: 1; } 29.3% { fill: var(--fg); } 31% { fill: var(--faint); } 94% { opacity: 1; fill: var(--faint); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l14 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-f20 { animation-name: wd-f20; }
+@keyframes wd-f20 { 0% { opacity: 0; } 45% { opacity: 0; } 46.7% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l20 { animation-name: wd-l20; }
+@keyframes wd-l20 { 0% { opacity: 0; fill: var(--fg); } 33.5% { opacity: 0; } 35.2% { opacity: 1; } 45% { fill: var(--fg); } 46.7% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l20 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f21 { animation-name: wd-f21; }
+@keyframes wd-f21 { 0% { opacity: 0; } 46.2% { opacity: 0; } 47.9% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l21 { animation-name: wd-l21; }
+@keyframes wd-l21 { 0% { opacity: 0; fill: var(--fg); } 35.3% { opacity: 0; } 37% { opacity: 1; } 46.2% { fill: var(--fg); } 47.9% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l21 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f22 { animation-name: wd-f22; }
+@keyframes wd-f22 { 0% { opacity: 0; } 47.4% { opacity: 0; } 49.1% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l22 { animation-name: wd-l22; }
+@keyframes wd-l22 { 0% { opacity: 0; fill: var(--fg); } 37.1% { opacity: 0; } 38.8% { opacity: 1; } 47.4% { fill: var(--fg); } 49.1% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l22 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-l23 { animation-name: wd-l23; }
+@keyframes wd-l23 { 0% { opacity: 0; fill: var(--fg); } 38.9% { opacity: 0; } 40.6% { opacity: 1; } 48.6% { fill: var(--fg); } 50.3% { fill: var(--faint); } 94% { opacity: 1; fill: var(--faint); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l23 { fill: var(--faint); }
+.hub-mark[data-art="words"] .wd-f24 { animation-name: wd-f24; }
+@keyframes wd-f24 { 0% { opacity: 0; } 49.8% { opacity: 0; } 51.5% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l24 { animation-name: wd-l24; }
+@keyframes wd-l24 { 0% { opacity: 0; fill: var(--fg); } 40.7% { opacity: 0; } 42.4% { opacity: 1; } 49.8% { fill: var(--fg); } 51.5% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l24 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f30 { animation-name: wd-f30; }
+@keyframes wd-f30 { 0% { opacity: 0; } 65.5% { opacity: 0; } 67.2% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l30 { animation-name: wd-l30; }
+@keyframes wd-l30 { 0% { opacity: 0; fill: var(--fg); } 54% { opacity: 0; } 55.7% { opacity: 1; } 65.5% { fill: var(--fg); } 67.2% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l30 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f31 { animation-name: wd-f31; }
+@keyframes wd-f31 { 0% { opacity: 0; } 66.7% { opacity: 0; } 68.4% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l31 { animation-name: wd-l31; }
+@keyframes wd-l31 { 0% { opacity: 0; fill: var(--fg); } 55.8% { opacity: 0; } 57.5% { opacity: 1; } 66.7% { fill: var(--fg); } 68.4% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l31 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f32 { animation-name: wd-f32; }
+@keyframes wd-f32 { 0% { opacity: 0; } 67.9% { opacity: 0; } 69.6% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l32 { animation-name: wd-l32; }
+@keyframes wd-l32 { 0% { opacity: 0; fill: var(--fg); } 57.6% { opacity: 0; } 59.3% { opacity: 1; } 67.9% { fill: var(--fg); } 69.6% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l32 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f33 { animation-name: wd-f33; }
+@keyframes wd-f33 { 0% { opacity: 0; } 69.1% { opacity: 0; } 70.8% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l33 { animation-name: wd-l33; }
+@keyframes wd-l33 { 0% { opacity: 0; fill: var(--fg); } 59.4% { opacity: 0; } 61.1% { opacity: 1; } 69.1% { fill: var(--fg); } 70.8% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l33 { fill: var(--bg); }
+.hub-mark[data-art="words"] .wd-f34 { animation-name: wd-f34; }
+@keyframes wd-f34 { 0% { opacity: 0; } 70.3% { opacity: 0; } 72% { opacity: 1; } 94% { opacity: 1; } 95.7% { opacity: 0; } 100% { opacity: 0; } }
+.hub-mark[data-art="words"] .wd-l34 { animation-name: wd-l34; }
+@keyframes wd-l34 { 0% { opacity: 0; fill: var(--fg); } 61.2% { opacity: 0; } 62.9% { opacity: 1; } 70.3% { fill: var(--fg); } 72% { fill: var(--bg); } 94% { opacity: 1; fill: var(--bg); } 95.7% { opacity: 0; fill: var(--fg); } 100% { opacity: 0; fill: var(--fg); } }
+.hub-mark .wd text.wd-l34 { fill: var(--bg); }
+/* while the board draws in, the loop waits (it starts from the top once the A has landed) */
+.hub-mark.wd-in .wd text, .hub-mark.wd-in .wd rect { animation-name: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-a { animation: none; }
+  .hub-mark .wd text.wd-a { fill: var(--bg); }
+}
+
+/* ---------- Recallism.: the globe's lines straighten into a numbered list ---------- */
+.hub-mark .rc { display: none; }
+.hub-mark[data-art="list"] .rc, .hub-mark.rc-in .rc, .hub-mark.rc-out .rc { display: inline; }
+.hub-mark[data-art="list"] .mk-only { display: none; }
+.hub-mark.rc-in .mk-only, .hub-mark.rc-out .mk-only { display: inline; }
+.hub-mark.rc-in .hub-lines, .hub-mark.rc-out .hub-lines { display: none; }
+.hub-mark .rc-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
+.hub-mark .rc text { font: 700 17px var(--font); fill: var(--fg); stroke: none; dominant-baseline: central; }
+.hub-mark .rc-nums text { text-anchor: end; font-size: 15px; }
+/* the names fill in one by one, then the page clears and starts again (no flash) */
+.hub-mark .rc-names text { opacity: 0; }
+.hub-mark[data-art="list"] .rc-names text { animation: 7.2s ease-in-out infinite; }
+.hub-mark[data-art="list"] .rc-names text.rc-n1 { animation-name: rc-n1; }
+.hub-mark[data-art="list"] .rc-names text.rc-n2 { animation-name: rc-n2; }
+.hub-mark[data-art="list"] .rc-names text.rc-n3 { animation-name: rc-n3; }
+.hub-mark[data-art="list"] .rc-names text.rc-n4 { animation-name: rc-n4; }
+.hub-mark[data-art="list"] .rc-names text.rc-n5 { animation-name: rc-n5; }
+.hub-mark[data-art="list"] .rc-names text.rc-n6 { animation-name: rc-n6; }
+@keyframes rc-n1 { 0% { opacity: 0; } 18% { opacity: 0; } 20.361% { opacity: 1; } 92% { opacity: 1; } 94.361% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes rc-n2 { 0% { opacity: 0; } 30% { opacity: 0; } 32.361% { opacity: 1; } 92% { opacity: 1; } 94.361% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes rc-n3 { 0% { opacity: 0; } 42% { opacity: 0; } 44.361% { opacity: 1; } 92% { opacity: 1; } 94.361% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes rc-n4 { 0% { opacity: 0; } 54% { opacity: 0; } 56.361% { opacity: 1; } 92% { opacity: 1; } 94.361% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes rc-n5 { 0% { opacity: 0; } 66% { opacity: 0; } 68.361% { opacity: 1; } 92% { opacity: 1; } 94.361% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes rc-n6 { 0% { opacity: 0; } 78% { opacity: 0; } 80.361% { opacity: 1; } 92% { opacity: 1; } 94.361% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark[data-art="list"] .rc-names text { animation: none; opacity: 1; }
+}
+
+/* ---------- Logicism.: the mark becomes a picture-logic grid ---------- */
+.hub-mark .px { display: none; }
+.hub-mark[data-art="pix"] .px, .hub-mark.px-in .px, .hub-mark.px-out .px { display: inline; }
+.hub-mark[data-art="pix"] .mk-only { display: none; }
+.hub-mark.px-in .mk-only, .hub-mark.px-out .mk-only { display: inline; }
+.hub-mark[data-art="pix"] #hubSquare { transform: translate(54.4765px, 60.4765px) scale(.65436); stroke-width: 2.445; }
+.hub-mark .px-line { stroke: var(--fg); stroke-width: .6; fill: none; }
+.hub-mark .px-rows rect { fill: var(--fg); stroke: none; }
+.hub-mark .px text { font: 700 9.5px var(--font); fill: var(--fg); stroke: none; dominant-baseline: central; }
+.hub-mark .px-rc { text-anchor: end; letter-spacing: .04em; }
+.hub-mark .px-cc { text-anchor: middle; }
+/* the picture fills in row by row, then clears and starts again (no flash) */
+.hub-mark .px-r { opacity: 0; }
+.hub-mark[data-art="pix"] .px-rows .px-r { animation: 6s ease-in-out infinite; }
+.hub-mark[data-art="pix"] .px-rows .px-r0 { animation-name: px-r0; }
+.hub-mark[data-art="pix"] .px-rows .px-r1 { animation-name: px-r1; }
+.hub-mark[data-art="pix"] .px-rows .px-r2 { animation-name: px-r2; }
+.hub-mark[data-art="pix"] .px-rows .px-r3 { animation-name: px-r3; }
+.hub-mark[data-art="pix"] .px-rows .px-r4 { animation-name: px-r4; }
+.hub-mark[data-art="pix"] .px-rows .px-r5 { animation-name: px-r5; }
+.hub-mark[data-art="pix"] .px-rows .px-r6 { animation-name: px-r6; }
+.hub-mark[data-art="pix"] .px-rows .px-r7 { animation-name: px-r7; }
+.hub-mark[data-art="pix"] .px-rows .px-r8 { animation-name: px-r8; }
+.hub-mark[data-art="pix"] .px-rows .px-r9 { animation-name: px-r9; }
+.hub-mark[data-art="pix"] .px-rows .px-r10 { animation-name: px-r10; }
+.hub-mark[data-art="pix"] .px-rows .px-r11 { animation-name: px-r11; }
+@keyframes px-r0 { 0% { opacity: 0; } 8% { opacity: 0; } 10.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r1 { 0% { opacity: 0; } 14% { opacity: 0; } 16.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r2 { 0% { opacity: 0; } 20% { opacity: 0; } 22.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r3 { 0% { opacity: 0; } 26% { opacity: 0; } 28.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r4 { 0% { opacity: 0; } 32% { opacity: 0; } 34.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r5 { 0% { opacity: 0; } 38% { opacity: 0; } 40.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r6 { 0% { opacity: 0; } 44% { opacity: 0; } 46.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r7 { 0% { opacity: 0; } 50% { opacity: 0; } 52.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r8 { 0% { opacity: 0; } 56% { opacity: 0; } 58.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r9 { 0% { opacity: 0; } 62% { opacity: 0; } 64.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r10 { 0% { opacity: 0; } 68% { opacity: 0; } 70.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes px-r11 { 0% { opacity: 0; } 74% { opacity: 0; } 76.833% { opacity: 1; } 92% { opacity: 1; } 94.833% { opacity: 0; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hub-mark[data-art="pix"] .px-rows .px-r { animation: none; opacity: 1; }
+}
+

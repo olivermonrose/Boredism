@@ -368,50 +368,20 @@
     var game = null, sel = -1, keyed = false, notesOn = false, undo = [];
     var t0 = 0, elapsed = 0, tick = null, making = false;
 
-    var wrap = el("div", "sud");
-    var bar = el("div", "sud-bar");
-    var modes = el("div", "link-sizes sud-modes");
-    modes.setAttribute("role", "group");
-    modes.setAttribute("aria-label", "Difficulty");
-    ["standard", "hard"].forEach(function (m) {
-      var b = el("button", "link-size", MODE_NAMES[m]);
-      b.type = "button";
-      b.setAttribute("data-mode", m);
-      modes.appendChild(b);
-    });
-    bar.appendChild(modes);
-    var timeBox = el("div", "tet-stat sud-time");
-    var timeEl = el("div", "tet-stat-value", "0:00");
-    timeBox.appendChild(timeEl);
-    timeBox.appendChild(el("div", "tet-stat-label", "Time"));
-    bar.appendChild(timeBox);
-    var bestBox = el("div", "tet-stat sud-time");
-    var bestStat = el("div", "tet-stat-value", "–");
-    bestBox.appendChild(bestStat);
-    var bestLabel = el("div", "tet-stat-label", "Best");
-    bestBox.appendChild(bestLabel);
-    bar.appendChild(bestBox);
-    var newBtn = el("button", "ghost-btn", "New game"); // Play again once solved
-    newBtn.type = "button";
-    bar.appendChild(newBtn);
-    wrap.appendChild(bar);
-
-    var field = el("div", "sud-field");
+    var K = root.ArcadeKit;
+    var wrap = el("div", "game sud"), bar = K.bar();
+    var modes = bar.choices("Difficulty", "data-mode", ["standard", "hard"].map(function (m) { return [m, MODE_NAMES[m]]; }));
+    var timeEl = bar.stat("Time", "0:00"), bestStat = bar.stat("Best", "\u2013");
+    var bestLabel = bestStat.nextSibling;
+    var newBtn = bar.button("New game"); // Play again once solved
+    wrap.appendChild(bar.el);
+    var field = el("div", "sud-field board-edge");
     var canvas = el("canvas", "sud-canvas");
     canvas.tabIndex = 0;
+    canvas.setAttribute("data-keys", "");
     canvas.setAttribute("aria-label", "Sudoku grid. Arrow keys move, number keys fill a square, N switches notes.");
     field.appendChild(canvas);
-    var note = el("div", "mine-note");
-    note.setAttribute("aria-live", "polite");
-    var noteText = el("p", "mine-note-text");
-    var againBtn = el("button", "play-btn small", "New puzzle");
-    againBtn.type = "button";
-    note.appendChild(noteText);
-    note.appendChild(againBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
-
     var pad = el("div", "sud-pad");
     pad.setAttribute("role", "group");
     pad.setAttribute("aria-label", "Numbers");
@@ -424,32 +394,20 @@
       pad.appendChild(nb);
     }
     wrap.appendChild(pad);
-    var tools = el("div", "sud-tools");
-    var undoBtn = el("button", "ghost-btn", "Undo");
-    undoBtn.type = "button";
-    var eraseBtn = el("button", "ghost-btn", "Erase");
-    eraseBtn.type = "button";
-    var notesBtn = el("button", "ghost-btn sud-notes", "Notes");
-    notesBtn.type = "button";
+    var undoBtn = K.button("Undo"), eraseBtn = K.button("Erase"), notesBtn = K.button("Notes", "When on, numbers go in as small notes (N)");
+    notesBtn.classList.add("sud-notes");
     notesBtn.setAttribute("aria-pressed", "false");
-    notesBtn.title = "When on, numbers go in as small notes (N)";
-    tools.appendChild(undoBtn);
-    tools.appendChild(eraseBtn);
-    tools.appendChild(notesBtn);
+    var tools = K.tools([undoBtn, eraseBtn, notesBtn]);
+    tools.classList.add("sud-tools");
     wrap.appendChild(tools);
-    wrap.appendChild(el("p", "mine-help sud-help", "Pick a square, then a number. Numbers that clash with another in the same row, column or box are underlined. Keys: arrows move, 1 to 9 fill, N notes, Backspace erases, Z undoes."));
-    var bestEl = el("p", "mine-best");
-    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function readColors() {
       colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), muted: css("--muted"), wash: css("--wash"), hi: css("--hi"), a: css("--mine-a"), font: css("--font") };
     }
     function size() {
-      var w = Math.min(container.clientWidth || 600, 540);
-      var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 300 : 445);
-      cell = Math.max(28, Math.floor(Math.min(w, Math.max(h, 270)) / 9));
+      var r = K.room(field);
+      cell = Math.max(26, K.snap(Math.min(r.w, r.h, 594) / 9));
       var px = cell * 9, dpr = root.devicePixelRatio || 1;
       canvas.style.width = px + "px";
       canvas.style.height = px + "px";
@@ -467,6 +425,31 @@
       var p = PEERS[i];
       for (var k = 0; k < p.length; k++) if (valueAt(p[k]) === v) return true;
       return false;
+    }
+
+    // numbers pop as they go in; a finished row, column or box sweeps once;
+    // a solved grid sweeps corner to corner in solid ink
+    var pops = {}, sweep = {}, sweepEnd = 0, solidSweep = false, raf = 0;
+    function part(t0, ms) { return Math.max(0, Math.min(1, (performance.now() - t0) / ms)); }
+    function moving() { if (!raf) raf = requestAnimationFrame(animate); }
+    function animate() {
+      raf = 0;
+      draw();
+      var now = performance.now();
+      Object.keys(pops).forEach(function (i) { if (now - pops[i] > 160) delete pops[i]; });
+      if (now > sweepEnd) sweep = {};
+      if (Object.keys(pops).length || now < sweepEnd) raf = requestAnimationFrame(animate);
+      else draw();
+    }
+    function sweepOver(list, from, gap, solid) {
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      var fx = from % 9, fy = Math.floor(from / 9), now = performance.now();
+      solidSweep = !!solid;
+      list.forEach(function (i) {
+        sweep[i] = now + Math.hypot(i % 9 - fx, Math.floor(i / 9) - fy) * gap;
+        sweepEnd = Math.max(sweepEnd, sweep[i] + 420);
+      });
+      moving();
     }
 
     function draw() {
@@ -488,6 +471,16 @@
           if (fill) { g.fillStyle = fill; g.fillRect(x, y, cell, cell); }
         }
       }
+      var lit = {};
+      Object.keys(sweep).forEach(function (i) {
+        var k = part(sweep[i], 400), a = Math.sin(k * Math.PI);
+        if (a <= 0) return;
+        g.globalAlpha = solidSweep ? a : a * 0.75;
+        g.fillStyle = solidSweep ? colors.ink : colors.a;
+        g.fillRect((i % 9) * cell, Math.floor(i / 9) * cell, cell, cell);
+        g.globalAlpha = 1;
+        lit[i] = solidSweep && a > 0.5;
+      });
       // lines: thin between squares, thick between boxes
       g.fillStyle = colors.rule;
       for (var l = 1; l < 9; l++) if (l % 3) { g.fillRect(l * cell - 0.5, 0, 1, px); g.fillRect(0, l * cell - 0.5, px, 1); }
@@ -499,12 +492,13 @@
       for (i = 0; i < 81; i++) {
         x = (i % 9) * cell; y = Math.floor(i / 9) * cell;
         if (game.puzzle[i]) {
-          g.fillStyle = colors.ink;
+          g.fillStyle = lit[i] ? colors.paper : colors.ink;
           g.font = "700 " + big + "px " + colors.font;
           g.fillText(String(game.puzzle[i]), x + cell / 2, y + cell / 2 + 1);
         } else if (game.entries[i]) {
-          g.fillStyle = colors.ink;
-          g.font = "400 " + big + "px " + colors.font;
+          g.fillStyle = lit[i] ? colors.paper : colors.ink;
+          var grow = pops[i] ? 1 + 0.25 * Math.pow(1 - part(pops[i], 160), 2) : 1;
+          g.font = "400 " + Math.round(big * grow) + "px " + colors.font;
           g.fillText(String(game.entries[i]), x + cell / 2, y + cell / 2 + 1);
           if (clashes(i)) g.fillRect(x + cell * 0.3, y + cell * 0.8, cell * 0.4, Math.max(2, cell * 0.06));
         } else if (game.notes[i]) {
@@ -543,14 +537,13 @@
     function persist() {
       if (!game) return;
       if (tick) elapsed = performance.now() - t0;
-      save("sudokism:game", { mode: game.mode, puzzle: game.puzzle, solution: game.solution, entries: game.entries, notes: game.notes, elapsed: Math.round(elapsed), won: game.won });
+      save("sudokism:game:" + game.mode, { mode: game.mode, puzzle: game.puzzle, solution: game.solution, entries: game.entries, notes: game.notes, elapsed: Math.round(elapsed), won: game.won });
     }
     function bestKey(m) { return "best:sudokism:" + m; }
     function best(m) { return load(bestKey(m || mode), null); }
     function showBest() {
       var b = best();
       bestStat.textContent = b ? clock(b.ms) : "–";
-      bestEl.textContent = b ? MODE_NAMES[mode] + " best time " + clock(b.ms) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No " + MODE_NAMES[mode] + " best time yet";
     }
     function markModes() {
       [].forEach.call(modes.children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-mode") === mode)); });
@@ -558,12 +551,11 @@
 
     function begin(p) {
       game = { mode: p.mode, puzzle: p.puzzle, solution: p.solution, entries: new Array(81).fill(0), notes: new Array(81).fill(0), won: false };
-      elapsed = 0; undo = []; sel = -1; note.hidden = true; making = false;
+      elapsed = 0; undo = []; sel = -1; making = false; sweep = {};
       newBtn.textContent = "New game"; newBtn.disabled = false; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       field.classList.remove("sud-making");
       persist();
-      draw();
-      if (active) startClock();
+      draw(); // the clock waits for the first number
     }
     function newPuzzle() {
       stopClock();
@@ -580,7 +572,6 @@
       setTimeout(function () {
         var p = null;
         while (!p) p = make(mode);
-        againBtn.hidden = false;
         begin(p);
       }, 40);
     }
@@ -604,6 +595,17 @@
         PEERS[sel].forEach(function (p) { if (game.notes[p] & (1 << (d - 1))) setCell(p, game.entries[p], game.notes[p] & ~(1 << (d - 1)), rec); });
       }
       undo.push(rec);
+      if (game.entries[sel]) {
+        pops[sel] = performance.now();
+        var done = false, here = sel;
+        UNITS.forEach(function (u) {
+          if (u.indexOf(here) < 0 || !u.every(function (i) { return valueAt(i) === game.solution[i]; })) return;
+          sweepOver(u, here, 26);
+          done = true;
+        });
+        if (done) K.sfx.clear(2); else K.sfx.place();
+        moving();
+      } else K.sfx.move();
       after();
     }
     function erase() {
@@ -611,6 +613,7 @@
       var rec = [];
       setCell(sel, 0, 0, rec);
       undo.push(rec);
+      K.sfx.undo();
       after();
     }
     function back() {
@@ -618,6 +621,7 @@
       var rec = undo.pop();
       for (var k = rec.length - 1; k >= 0; k--) { game.entries[rec[k].i] = rec[k].v; game.notes[rec[k].i] = rec[k].n; }
       sel = rec[0].i;
+      K.sfx.undo();
       after();
     }
     function after() {
@@ -633,17 +637,20 @@
       game.won = true;
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
-      noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
       // no box over the solved grid (Oliver)
       bestLabel.textContent = isBest ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       showBest();
+      var all = [];
+      for (var i = 0; i < 81; i++) all.push(i);
+      sweepOver(all, sel >= 0 ? sel : 0, 42, true);
+      K.finish(field, true);
+      if (isBest && opts.onRecord) opts.onRecord();
       newBtn.focus({ preventScroll: true });
     }
     function setNotes(on) {
       notesOn = on;
       notesBtn.setAttribute("aria-pressed", String(on));
-      notesBtn.textContent = on ? "Notes on" : "Notes";
       pad.classList.toggle("noting", on);
     }
 
@@ -707,24 +714,30 @@
       var b = e.target.closest(".link-size");
       if (!b || making) return;
       var m = b.getAttribute("data-mode");
-      if (m === mode && game && !game.won) return;
+      if (m === mode) return;
+      stopClock();
+      persist();
       mode = m;
       save("sudokism:mode", mode);
-      newPuzzle();
+      if (!pickUp()) newPuzzle();
+      else { markModes(); showBest(); draw(); if (elapsed) startClock(); }
     });
-    newBtn.addEventListener("click", function () { if (!making) newPuzzle(); });
-    againBtn.addEventListener("click", function () { newPuzzle(); canvas.focus({ preventScroll: true }); });
+    K.sure(newBtn, function () { return !!game && !game.won && game.entries.some(Boolean); }, function () { if (!making) newPuzzle(); });
     root.addEventListener("resize", function () { if (active) size(); });
 
-    // pick up a puzzle left half-way
-    (function () {
-      var g = load("sudokism:game", null);
-      if (g && g.puzzle && g.puzzle.length === 81 && MODES[g.mode] && !g.won) {
-        game = { mode: g.mode, puzzle: g.puzzle, solution: g.solution, entries: g.entries, notes: g.notes, won: false };
-        mode = g.mode;
-        elapsed = g.elapsed || 0;
-      }
-    })();
+    // Each level keeps its own puzzle. Picks up this level's, if one was left half-way.
+    function pickUp() {
+      var g = load("sudokism:game:" + mode, null);
+      if (!g || !g.puzzle || g.puzzle.length !== 81 || g.won || g.mode !== mode) return false;
+      game = { mode: g.mode, puzzle: g.puzzle, solution: g.solution, entries: g.entries, notes: g.notes, won: false };
+      elapsed = g.elapsed || 0;
+      undo = []; sel = -1; sweep = {};
+      newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
+      return true;
+    }
+    var old = load("sudokism:game", null); // before each level kept its own
+    if (old && old.mode && MODES[old.mode]) { save("sudokism:game:" + old.mode, old); save("sudokism:game", null); mode = old.mode; }
+    pickUp();
 
     return {
       show: function () {

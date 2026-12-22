@@ -1,5 +1,6 @@
-/* Small shared pieces for the newer arcade games (Echo, Bricks, Pegs):
- * DOM helpers, a crisp canvas, the shared sound switch and simple tones.
+/* The pieces every game shares: the bar of numbers and buttons above the
+ * board, the row of tools under it, the on-screen keyboard, how big a board
+ * may be, the finishing flourish, a crisp canvas, and every sound.
  *
  * Sound is made on the spot with the Web Audio API (no files, so it works
  * offline). One switch for every game, remembered as "sound" (on unless
@@ -81,16 +82,39 @@
     try { root.localStorage.setItem("boredism:sound", JSON.stringify(on)); } catch (e) {}
     listeners.forEach(function (f) { f(on); });
   }
-  // A "Sound" switch button that stays in step across games.
-  function soundButton() {
-    var b = el("button", "ghost-btn kit-sound");
-    b.type = "button";
-    function show(v) { b.textContent = v ? "Sound on" : "Sound off"; b.setAttribute("aria-pressed", String(v)); }
-    show(on);
-    listeners.push(show);
-    b.addEventListener("click", function () { setSound(!on); if (on) tone(660, 0.08, "triangle", 0.15); });
-    return b;
+  // One family of quiet sounds for every game: a soft wooden mallet (a sine
+  // with a short, higher knock on top) played high for good news, low for bad.
+  function mallet(freq, vol, when, ring) {
+    var a = audio();
+    if (!a) return;
+    var t = a.currentTime + (when || 0), len = ring || 0.22;
+    [[1, vol, len], [3.9, vol * 0.28, 0.045]].forEach(function (p) {
+      var o = a.createOscillator(), g = a.createGain();
+      o.type = "sine";
+      o.frequency.value = freq * p[0];
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, p[1]), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + p[2]);
+      o.connect(g); g.connect(a.destination);
+      o.start(t); o.stop(t + p[2] + 0.02);
+    });
   }
+  // a scale the good notes climb (C major pentatonic), so any run of them sounds right
+  var SCALE = [392, 440, 523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5];
+  function step(n) { return SCALE[Math.max(0, Math.min(SCALE.length - 1, n))]; }
+  var sfx = {
+    move: function () { mallet(294, 0.07, 0, 0.07); },              // a step, a slide, a letter
+    place: function () { mallet(220, 0.13, 0, 0.12); },             // something set down
+    undo: function () { mallet(196, 0.08, 0, 0.08); },              // something taken back
+    right: function (n) { mallet(step(4 + (n || 0)), 0.13); },      // a right answer; n climbs with a run
+    clear: function (n) {                                           // lines, words, groups: more is longer
+      for (var i = 0; i < Math.min(5, Math.max(1, n || 1)) + 1; i++) mallet(step(3 + i), 0.12, i * 0.055);
+    },
+    wrong: function () { mallet(165, 0.16, 0, 0.12); mallet(147, 0.14, 0.09, 0.16); },
+    win: function () { [2, 4, 5, 7].forEach(function (k, i) { mallet(step(k), 0.15, i * 0.09, i === 3 ? 0.6 : 0.25); }); },
+    lose: function () { [294, 247, 196].forEach(function (f, i) { mallet(f, 0.14, i * 0.13, i === 2 ? 0.5 : 0.25); }); },
+  };
+
   // wake the audio on the first tap or key press, as browsers require
   function unlock() { if (on) audio(); }
   if (typeof document !== "undefined") {
@@ -98,7 +122,158 @@
     document.addEventListener("keydown", unlock, { once: true, capture: true });
   }
 
-  var api = { el: el, css: css, fitCanvas: fitCanvas, tone: tone, hold: hold, soundButton: soundButton, get soundOn() { return on; }, setSound: setSound };
+  // ---------- layout ----------
+  // The bar above every board: choices (size, level, side) first, then the
+  // numbers, then the one main button at the right end.
+  function bar(cls) {
+    var box = el("div", "mine-bar" + (cls ? " " + cls : ""));
+    var row = el("div", "bar-row"), stats = el("div", "bar-stats"), main = el("div", "mine-tools");
+    var opts = null, seen = "";
+    row.appendChild(stats);
+    row.appendChild(main);
+    box.appendChild(row);
+    // long scores: the numbers step down in size together until the row fits
+    function fit() {
+      var now = stats.textContent.length + "/" + main.textContent.length + "/" + box.clientWidth;
+      if (now === seen || !box.clientWidth) return;
+      seen = now;
+      for (var k = 0; k < 6; k++) {
+        stats.style.setProperty("--shrink", 1 - k * 0.09);
+        if (stats.scrollWidth <= stats.clientWidth + 1) break;
+      }
+    }
+    if (root.MutationObserver) new MutationObserver(fit).observe(row, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    if (root.ResizeObserver) new ResizeObserver(fit).observe(box);
+    return {
+      el: box,
+      // a number with its name under it; returns the number (its name is .nextSibling)
+      stat: function (label, start) {
+        var s = el("div", "tet-stat"), v = el("div", "tet-stat-value", start === undefined ? "0" : start);
+        s.appendChild(v);
+        s.appendChild(el("div", "tet-stat-label", label));
+        stats.appendChild(s);
+        return v;
+      },
+      // a row of choices, one of them pressed: list = [value, text, spoken name]
+      choices: function (name, attr, list) {
+        if (!opts) { opts = el("div", "bar-choices"); box.insertBefore(opts, row); }
+        var g = el("div", "link-sizes");
+        g.setAttribute("role", "group");
+        g.setAttribute("aria-label", name);
+        g.style.setProperty("--n", list.length);
+        list.forEach(function (c) {
+          var b = el("button", "link-size", c[1]);
+          b.type = "button";
+          b.setAttribute(attr, c[0]);
+          if (c[2]) b.setAttribute("aria-label", c[2]);
+          g.appendChild(b);
+        });
+        opts.appendChild(g);
+        return g;
+      },
+      button: function (text, again) {
+        var b = el("button", "ghost-btn" + (again ? " is-again" : ""), text);
+        b.type = "button";
+        main.appendChild(b);
+        return b;
+      },
+    };
+  }
+  // the row under the board, for what you use while playing (Undo, Flag, Mark)
+  function tools(list) {
+    var t = el("div", "game-tools");
+    (list || []).forEach(function (b) { t.appendChild(b); });
+    return t;
+  }
+  function button(text, title) {
+    var b = el("button", "ghost-btn", text);
+    b.type = "button";
+    if (title) b.title = title;
+    return b;
+  }
+  // A button that would throw a game away asks once: it reads "Sure?" for a
+  // moment, and only a second press does it. needed() says if there's a game to lose.
+  function sure(btn, needed, fn) {
+    var timer = 0, was = "";
+    function off() { if (!timer) return; clearTimeout(timer); timer = 0; if (btn.textContent === "Sure?") btn.textContent = was; btn.classList.remove("is-sure"); }
+    btn.addEventListener("click", function () {
+      if (timer || !needed()) { off(); fn(); return; }
+      was = btn.textContent;
+      btn.textContent = "Sure?";
+      btn.classList.add("is-sure");
+      timer = setTimeout(off, 2600);
+    });
+    // anything else pressed means no
+    ["pointerdown", "keydown"].forEach(function (ev) {
+      document.addEventListener(ev, function (e) { if (timer && !btn.contains(e.target)) off(); }, true);
+    });
+  }
+  // spoken to screen readers only
+  function say(text) {
+    var live = document.getElementById("live");
+    if (live) live.textContent = text;
+  }
+  // The room a board has: the page's width, and the height left under what's
+  // above it and over what's below it. extra = height to keep free besides.
+  function phone() { return root.matchMedia("(max-width: 760px)").matches; }
+  function room(field, extra) {
+    var game = field.closest(".game"), box = game.getBoundingClientRect(), f = field.getBoundingClientRect();
+    var top = 0;
+    for (var e = field; e; e = e.offsetParent) top += e.offsetTop;
+    var pad = parseFloat(getComputedStyle(document.querySelector("main")).paddingBottom) || 0;
+    // on a computer the name sits beside the board: keep clear of it, on both sides
+    var side = root.matchMedia("(min-width: 1180px)").matches ? 380 : 0;
+    return { w: game.clientWidth - side, h: document.documentElement.clientHeight - top - Math.max(0, box.bottom - f.bottom) - pad - (extra || 0) };
+  }
+  // whole device pixels, so lines stay crisp and boards fill the width
+  function snap(x) { var d = root.devicePixelRatio || 1; return Math.floor(x * d + 0.001) / d; }
+
+  // The on-screen keyboard: letters, and Enter and Delete when asked for.
+  function keyboard(words) {
+    var rows = words ? ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"] : ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+    var kb = el("div", "gs-keys"), keys = {};
+    kb.setAttribute("role", "group");
+    kb.setAttribute("aria-label", "Keyboard");
+    rows.forEach(function (line) {
+      var r = el("div", "gs-key-row");
+      line.split("").forEach(function (ch) {
+        var b = el("button", "gs-key" + (ch === "+" || ch === "-" ? " wide" : ""), ch === "+" ? "Enter" : ch === "-" ? "" : ch.toUpperCase());
+        b.type = "button";
+        b.setAttribute("data-k", ch === "+" ? "Enter" : ch === "-" ? "Backspace" : ch);
+        if (ch === "-") {
+          b.setAttribute("aria-label", "Delete");
+          b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></svg>';
+        }
+        if (/[a-z]/.test(ch)) keys[ch] = b;
+        r.appendChild(b);
+      });
+      kb.appendChild(r);
+    });
+    return { el: kb, keys: keys };
+  }
+
+  // The same finish for every win: the board's outline lifts off twice and fades.
+  var still = root.matchMedia ? root.matchMedia("(prefers-reduced-motion: reduce)") : { matches: true };
+  function flourish(field) {
+    if (still.matches || !field.animate) return;
+    [0, 150].forEach(function (delay) {
+      var r = el("div", "flourish");
+      field.appendChild(r);
+      r.animate(
+        [{ inset: "0px", opacity: 0 }, { inset: "-2px", opacity: 1, offset: 0.12 }, { inset: "-22px", opacity: 0 }],
+        { duration: 720, delay: delay, easing: "cubic-bezier(.2,.7,.2,1)", fill: "both" }
+      ).onfinish = function () { r.remove(); };
+    });
+  }
+  // the end of a game: win or lose sound, and the flourish for a win
+  function finish(field, won) {
+    if (won) { sfx.win(); flourish(field); } else sfx.lose();
+  }
+
+  var api = {
+    el: el, css: css, fitCanvas: fitCanvas, tone: tone, hold: hold, setSound: setSound, get soundOn() { return on; },
+    sfx: sfx, mallet: mallet, bar: bar, tools: tools, button: button, room: room, phone: phone, snap: snap, sure: sure, say: say, keyboard: keyboard, flourish: flourish, finish: finish,
+  };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ArcadeKit = api;
 })(typeof window !== "undefined" ? window : this);

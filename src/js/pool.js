@@ -576,33 +576,13 @@
     var placing = false, strike = null, follow = null, PULL = 9, called = -1;
 
     var wrap = el("div", "pool");
-    var bar = el("div", "mine-bar pool-bar");
-    var modes = el("div", "link-sizes");
-    modes.setAttribute("role", "group");
-    modes.setAttribute("aria-label", "Computer");
-    [["normal", "Normal"], ["hard", "Hard"]].forEach(function (m) {
-      var b = el("button", "link-size", m[1]);
-      b.type = "button";
-      b.setAttribute("data-mode", m[0]);
-      modes.appendChild(b);
-    });
-    bar.appendChild(modes);
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var youEl = stat("You"), cpuEl = stat("Computer"), streakEl = stat("Streak"), bestStat = stat("Best");
+    wrap.classList.add("game");
+    var bar = Kit.bar("pool-bar");
+    var modes = bar.choices("Computer", "data-mode", [["normal", "Normal"], ["hard", "Hard"]]);
+    var youEl = bar.stat("You"), cpuEl = bar.stat("Computer"), streakEl = bar.stat("Streak"), bestStat = bar.stat("Best");
     var youLabel = youEl.nextSibling, cpuLabel = cpuEl.nextSibling, bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var newBtn = el("button", "ghost-btn", "New game");
-    newBtn.type = "button";
-    tools.appendChild(newBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var newBtn = bar.button("New game"); // Play again once it's over
+    wrap.appendChild(bar.el);
 
     var field = el("div", "pool-field");
     var canvas = el("canvas", "pool-canvas");
@@ -675,17 +655,14 @@
 
     // ------------------------------------------------------------ layout
     var g = null, og = null, OX = 0, OY = 0, bgc = document.createElement("canvas"), cw = 0, ch = 0;
-    function docTop(e) { var y = 0; while (e) { y += e.offsetTop; e = e.offsetParent; } return y; }
     function size() {
-      var phone = root.innerWidth < 760;
-      portrait = phone && root.innerHeight > root.innerWidth;
+      var phone = Kit.phone();
+      portrait = phone && document.documentElement.clientHeight > document.documentElement.clientWidth;
       var sideW = phone ? 40 : 54, gap = phone ? 8 : 14;
-      var availW = Math.min(container.clientWidth || 600, 1060) - sideW - gap;
-      var top = docTop(field) || (phone ? 240 : 260);
-      var availH = root.innerHeight - top - (phone ? 40 : 56);
+      var r = Kit.room(field), availW = Math.min(r.w, 1100) - sideW - gap, availH = r.h;
       var TL = L + 2 * RAIL, TW = W + 2 * RAIL;
       var sW = portrait ? availW / TW : availW / TL, sH = portrait ? availH / TL : availH / TW;
-      scale = Math.max(sW * 0.7, Math.min(sW, sH)); // a short window scrolls rather than shrinking the table to nothing
+      scale = Math.max(sW * 0.6, Math.min(sW, sH)); // a short window scrolls rather than shrinking the table to nothing
       scale = Math.max(2.4, scale);
       cw = Math.round((portrait ? TW : TL) * scale); ch = Math.round((portrait ? TL : TW) * scale);
       dpr = Math.min(3, root.devicePixelRatio || 1);
@@ -1117,11 +1094,34 @@
       if (!mustCall() || i < 0 || i > 5) return;
       called = i;
       say("Pocket called. Your shot.");
-      if (Kit) Kit.tone(880, 0.05, "triangle", 0.08);
+      Kit.sfx.move();
       showStats();
       draw();
     }
+    // each level keeps its own table, as it stood before the last shot
+    var kept = {};
+    function keepTable() {
+      if (rules.status === "over" || rules.isBreak) { delete kept[mode]; return; }
+      kept[mode] = { x: Array.from(table.x), y: Array.from(table.y), on: Array.from(table.on), groups: rules.groups, turn: rules.turn, inHand: rules.inHand, kitchen: rules.kitchen, breaker: breaker };
+    }
+    function resume() {
+      var s = kept[mode];
+      if (!s || !s.on || s.on.length !== 16 || !s.on[8]) { begin(); return; }
+      clearTimeout(cpuTimer);
+      cpuAnim = null; strike = null; follow = null; sinking = []; spinX = spinY = 0; aim = 0;
+      table = new Table();
+      table.x.set(s.x); table.y.set(s.y); table.on.set(s.on);
+      upright();
+      rules = new Rules();
+      rules.groups = s.groups; rules.turn = s.turn; rules.inHand = s.inHand; rules.kitchen = s.kitchen; rules.isBreak = false;
+      breaker = s.breaker;
+      paintSpin();
+      bestLabel.textContent = "Best";
+      msgText = "";
+      nextTurn();
+    }
     function nextTurn() {
+      keepTable();
       power = 0;
       called = -1;
       paintPower();
@@ -1146,7 +1146,7 @@
       shotTargets = rules.targets(table, rules.turn);
       table.events = [];
       table.shoot(a, p, sx, sy);
-      if (Kit) { Kit.tone(420 + p * 260, 0.035, "triangle", 0.1 + p * 0.1); Kit.tone(170, 0.05, "sine", 0.06 + p * 0.08); }
+      { Kit.tone(420 + p * 260, 0.035, "triangle", 0.1 + p * 0.1); Kit.tone(170, 0.05, "sine", 0.06 + p * 0.08); }
       phase = "roll";
       say("");
       wrap.classList.remove("pool-yours");
@@ -1196,6 +1196,7 @@
         "eight-pocket": won ? "The computer's 8 went in the wrong pocket. You win." : "The 8 went in the wrong pocket. The computer wins.",
       }[rules.why] || (won ? "You win." : "The computer wins.");
       say(how);
+      Kit.finish(field, won);
       showStats();
       draw();
     }
@@ -1271,11 +1272,11 @@
               var p = POCKETS[e.p];
               roll(e.n, e.x - lastX[e.n], e.y - lastY[e.n]);
               sinking.push({ n: e.n, x: e.x, y: e.y, hx: p.x, hy: p.y, r: p.dr, t: 0 });
-              if (Kit) { Kit.tone(150, 0.07, "triangle", 0.16); Kit.tone(96, 0.12, "sine", 0.14, 0.05); }
+              { Kit.tone(150, 0.07, "triangle", 0.16); Kit.tone(96, 0.12, "sine", 0.14, 0.05); }
             } else if (e.t === "ball" && e.v > 6) {
-              if (Kit) Kit.tone(1900 + Math.min(500, e.v * 2), 0.022, "sine", Math.min(0.16, e.v / 900));
+              Kit.tone(1900 + Math.min(500, e.v * 2), 0.022, "sine", Math.min(0.16, e.v / 900));
             } else if (e.t === "rail" && e.v > 14) {
-              if (Kit) Kit.tone(160, 0.045, "sine", Math.min(0.1, e.v / 1600));
+              Kit.tone(160, 0.045, "sine", Math.min(0.1, e.v / 1600));
             }
           });
           table.events = [];
@@ -1431,20 +1432,23 @@
     document.addEventListener("keydown", onKey);
     modes.addEventListener("click", function (e) {
       var b = e.target.closest(".link-size");
-      if (!b) return;
+      if (!b || b.getAttribute("data-mode") === mode) return;
       mode = b.getAttribute("data-mode");
       save("pool:mode", mode);
       breaker = "p";
-      begin();
+      resume();
     });
-    newBtn.addEventListener("click", function () { begin(); });
+    Kit.sure(newBtn, function () { return !!kept[mode] && rules.status !== "over"; }, function () { begin(); });
+    if (opts.saved && opts.saved.normal) kept.normal = opts.saved.normal;
+    if (opts.saved && opts.saved.hard) kept.hard = opts.saved.hard;
 
     return {
+      snapshot: function () { return kept.normal || kept.hard ? kept : null; },
       show: function () {
         active = true;
         readColors();
         size();
-        if (!table) begin();
+        if (!table) resume();
         else { showStats(); if (phase === "cpu" && !cpuAnim) cpuTimer = setTimeout(cpuTurn, 400); kick(); }
       },
       hide: function () { active = false; clearTimeout(cpuTimer); },

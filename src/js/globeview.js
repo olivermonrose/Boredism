@@ -324,6 +324,7 @@
     this.rings = {};
     this.markers = {};
     this.labels = {};
+    this.shown = {}; // the names showing now
     for (var j = 0; j < this.countries.length; j++) {
       var cid = this.countries[j].id;
       if (this.meta[cid].t) {
@@ -341,7 +342,7 @@
     zc.innerHTML =
       '<button type="button" data-z="in" aria-label="Zoom in" title="Zoom in">+</button>' +
       '<button type="button" data-z="out" aria-label="Zoom out" title="Zoom out">&minus;</button>' +
-      '<button type="button" data-z="reset">&#8634;</button>';
+      '<button type="button" data-z="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M4.5 4v4.5H9"/></svg></button>';
     var resetLabel = (this.home && this.home.label) || "Show the whole globe";
     zc.lastChild.setAttribute("aria-label", resetLabel);
     zc.lastChild.setAttribute("title", resetLabel);
@@ -477,6 +478,7 @@
   GlobeView.prototype.resize = function () {
     var r = this.stage.getBoundingClientRect();
     if (!r.width || !r.height) return;
+    var atHome = this.home && this.fitR && Math.abs(this.k - this.homeK()) < 1e-6; // still the old size's home view
     this.cw = r.width;
     this.ch = r.height;
     this.dpr = Math.min(2, root.devicePixelRatio || 1);
@@ -484,6 +486,7 @@
     this.canvas.width = this.base.width = W;
     this.canvas.height = this.base.height = H;
     this.fitR = Math.max(60, Math.min(this.cw, this.ch) / 2 - 22);
+    if (atHome) this.k = this.homeK();
     this.svg.setAttribute("width", this.cw);
     this.svg.setAttribute("height", this.ch);
     this.proj.clipExtent([[-4, -4], [this.cw + 4, this.ch + 4]]);
@@ -1094,6 +1097,25 @@
     function hit(a, b) {
       return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
     }
+    // Names never sit on top of each other. The latest answer and the picked
+    // place come first, then answers, then whatever was already showing (so
+    // nothing flickers as the globe turns), then the bigger places. The rest
+    // step in as you zoom.
+    var GAP = 3;
+    function rank(it) {
+      return (it.id === self.selected || it.id === self.flashId ? 1e6 : 0) + (it.st === "found" ? 1e4 : 0) +
+        (self.shown[it.id] ? 60 : 0) + Math.min(50, self.meta[it.id].s || 0);
+    }
+    items.forEach(function (it) { it.rank = rank(it); });
+    var placed = [], culled = [];
+    items.slice().sort(function (a, b) { return b.rank - a.rank; }).forEach(function (it) {
+      var bx = box(it, false);
+      var wide = [bx[0] - GAP, bx[1] + 1, bx[2] + GAP, bx[3] - 1];
+      if (placed.some(function (p) { return hit(wide, p); })) culled.push(it);
+      else { placed.push(bx); it.on = true; }
+    });
+    this.shown = {};
+    items = items.filter(function (it) { if (it.on) self.shown[it.id] = true; return it.on; });
     // Full names only when zoomed in and the longer label touches nothing.
     if (this.k >= FULL_NAME_ZOOM && items.length) {
       var boxes = items.map(function (it) { return box(it, it.useFull); });
@@ -1130,6 +1152,14 @@
       g._rect.setAttribute("y", -H / 2);
       g._rect.setAttribute("width", w.toFixed(1));
       g.style.display = "";
+    });
+    // names that lost their place fade out where they are
+    culled.forEach(function (it) {
+      var g = self.labels[it.id];
+      if (!g || g.style.display === "none") return;
+      seen[it.id] = true;
+      g.setAttribute("class", "label " + it.st + " off");
+      g.setAttribute("transform", "translate(" + it.x.toFixed(1) + "," + it.y.toFixed(1) + ")");
     });
     for (var lid in this.labels) {
       if (!seen[lid]) this.labels[lid].style.display = "none";
@@ -1222,17 +1252,19 @@
     this.schedule();
   };
 
-  // A newly found country flashes yellow, then settles to green, so each
-  // answer gets a moment of feedback (like the Blind Mode slots).
+  // A newly found country flashes, then settles, so each answer gets a
+  // moment of feedback (like Blind's slots).
   GlobeView.prototype.reveal = function (id) {
     if (!reduceMotion) this.flashes[id] = performance.now();
     this.flashId = id;
     this.setState(id, "found");
   };
 
-  GlobeView.prototype.revealMissed = function (ids) {
-    var self = this;
-    ids.forEach(function (id) { self.state[id] = "missed"; });
+  // A run picked up again: its answers, without the flashes.
+  GlobeView.prototype.restore = function (ids) { this.setAll(ids, "found"); };
+  GlobeView.prototype.revealMissed = function (ids) { this.setAll(ids, "missed"); };
+  GlobeView.prototype.setAll = function (ids, st) {
+    ids.forEach(function (id) { this.state[id] = st; }, this);
     this.stateVersion++;
     this.overlayVersion++;
     this.schedule();

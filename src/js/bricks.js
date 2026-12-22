@@ -201,55 +201,28 @@
     var active = false, game = new Game(), colors = {}, scale = 1, raf = 0, last = 0, paused = false, keys = {}, fades = [], combo = 0;
 
     var wrap = el("div", "brk");
-    var bar = el("div", "mine-bar brk-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var scoreEl = stat("Score"), levelEl = stat("Level"), livesEl = stat("Balls"), bestStat = stat("Best");
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var scoreEl = bar.stat("Score"), levelEl = bar.stat("Level"), livesEl = bar.stat("Balls"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var actBtn = el("button", "ghost-btn", "Pause"); // Resume while paused, Play again at the end
-    actBtn.type = "button";
-    tools.appendChild(actBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
-    var field = el("div", "brk-field");
+    var actBtn = bar.button("Pause"); // Resume while paused, Play again at the end
+    wrap.appendChild(bar.el);
+    var field = el("div", "brk-field board-edge");
     var canvas = el("canvas", "brk-canvas");
     canvas.tabIndex = 0;
     canvas.setAttribute("aria-label", "Bricks. Move the paddle with the mouse, a finger or the arrow keys; tap, click or press Space to launch.");
     field.appendChild(canvas);
-    var note = el("div", "mine-note brk-note");
-    note.setAttribute("aria-live", "polite");
-    var noteText = el("p", "mine-note-text");
-    var noteBtn = el("button", "play-btn small", "Play again");
-    noteBtn.type = "button";
-    note.appendChild(noteText);
-    note.appendChild(noteBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
-    wrap.appendChild(el("p", "mine-help", "Move the paddle with the mouse or by dragging a finger anywhere on the board, or with the arrow keys. Tap, click or press Space to launch the ball. P pauses."));
-    var bestEl = el("p", "mine-best");
-    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
     function best() { return load("best:bricks", null); }
     function showBest() {
       var b = best();
-      bestEl.textContent = b ? "Best " + b.score.toLocaleString("en-US") + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
       bestStat.textContent = b ? b.score.toLocaleString("en-US") : "\u2013";
     }
     function size() {
-      var w = Math.min(container.clientWidth || 400, 460);
-      var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 250 : 400);
-      var cw = Math.floor(Math.max(240, Math.min(w, h * W / H)));
+      var r = K.room(field), cw = Math.floor(Math.max(240, Math.min(r.w, r.h * W / H, 560)));
       scale = cw / W;
       K.fitCanvas(canvas, cw, Math.round(H * scale));
       draw();
@@ -266,9 +239,15 @@
         var c = game.cells[i];
         if (!c) continue;
         var x = (i % COLS) * BW, y = TOP + Math.floor(i / COLS) * BH;
+        // a new wall comes in row by row, each brick opening from its middle
+        var k = wallAt ? Math.max(0, Math.min(1, (performance.now() - wallAt - Math.floor(i / COLS) * 45 - (i % COLS) * 12) / 240)) : 1;
+        if (k <= 0) continue;
+        k = 1 - (1 - k) * (1 - k);
+        var bw = (BW - gap) * k, bh = (BH - gap) * k;
         g.fillStyle = c >= 2 ? colors.ink : colors.grey;
-        g.fillRect(x + gap / 2, y + gap / 2, BW - gap, BH - gap);
+        g.fillRect(x + (BW - bw) / 2, y + (BH - bh) / 2, bw, bh);
       }
+      if (wallAt && performance.now() - wallAt > 1000) wallAt = 0;
       // broken bricks step away
       var now = performance.now();
       fades = fades.filter(function (f) { return now - f.t < 180; });
@@ -285,10 +264,12 @@
       // paddle and ball
       g.fillStyle = colors.ink;
       var half = game.pw / 2;
-      roundRect(g, game.px - half, PY, game.pw, PH, PH / 2);
+      var dip = hitAt ? Math.sin(Math.min(1, (performance.now() - hitAt) / 140) * Math.PI) * 2.5 : 0; // it gives a little under the ball
+      roundRect(g, game.px - half, PY + dip, game.pw, PH, PH / 2);
       g.fill();
       g.beginPath();
-      g.arc(game.bx, game.by, R, 0, Math.PI * 2);
+      var grow = ballAt ? Math.min(1, (performance.now() - ballAt) / 220) : 1; // a new ball grows in
+      g.arc(game.bx, game.by, R * (1 - (1 - grow) * (1 - grow)), 0, Math.PI * 2);
       g.fill();
       scoreEl.textContent = game.score.toLocaleString("en-US");
       levelEl.textContent = game.level;
@@ -300,6 +281,7 @@
       g.lineTo(x + r, y + h); g.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); g.closePath();
     }
 
+    var wallAt = 0, hitAt = 0, ballAt = 0;
     function loop(t) {
       raf = 0;
       if (!active || paused) return;
@@ -311,12 +293,12 @@
       ev.forEach(function (e) {
         if (e.t === "brick") {
           combo++;
-          K.tone(Math.min(1400, 440 * Math.pow(1.06, combo)), 0.07, "square", 0.08);
+          K.mallet(Math.min(1500, 392 * Math.pow(1.0595, combo)), 0.11, 0, 0.12);
           if (e.broke) fades.push({ i: e.i, t: performance.now() });
-        } else if (e.t === "paddle") { combo = 0; K.tone(220, 0.06, "triangle", 0.18); }
-        else if (e.t === "wall") K.tone(160, 0.04, "triangle", 0.1);
-        else if (e.t === "clear") { K.tone(523, 0.12, "triangle", 0.2); K.tone(659, 0.12, "triangle", 0.2, 0.12); K.tone(784, 0.2, "triangle", 0.2, 0.24); fades = []; }
-        else if (e.t === "miss") { combo = 0; K.tone(110, 0.35, "sawtooth", 0.12); }
+        } else if (e.t === "paddle") { combo = 0; hitAt = performance.now(); K.sfx.place(); }
+        else if (e.t === "wall") K.mallet(180, 0.07, 0, 0.06);
+        else if (e.t === "clear") { K.finish(field, true); fades = []; wallAt = ballAt = performance.now(); }
+        else if (e.t === "miss") { combo = 0; ballAt = performance.now(); if (game.over) K.sfx.lose(); else K.sfx.wrong(); }
       });
       draw();
       if (game.over) { finish(); return; }
@@ -331,6 +313,8 @@
       bestLabel.textContent = isBest ? "New best" : "Best";
       setAct();
       showBest();
+      if (isBest) K.flourish(field);
+      if (isBest && opts.onRecord) opts.onRecord();
       actBtn.focus({ preventScroll: true });
     }
     function setAct() {
@@ -338,11 +322,10 @@
       actBtn.classList.toggle("is-again", game.over);
       wrap.classList.toggle("brk-paused", paused && !game.over);
     }
-    function newGame() { game = new Game(); note.hidden = true; paused = false; fades = []; combo = 0; bestLabel.textContent = "Best"; setAct(); draw(); run(); canvas.focus({ preventScroll: true }); }
+    function newGame() { game = new Game(); paused = false; fades = []; combo = 0; wallAt = ballAt = performance.now(); bestLabel.textContent = "Best"; setAct(); draw(); run(); canvas.focus({ preventScroll: true }); }
     function pause(on) {
       if (game.over) return;
       paused = on;
-      note.hidden = true;
       if (!on) run();
       setAct();
       draw();
@@ -385,11 +368,20 @@
       else if (e.key === "p" || e.key === "P" || e.key === "Escape") { if (!game.over) pause(!paused); }
     });
     document.addEventListener("keyup", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") keys[e.key] = false; });
-    noteBtn.addEventListener("click", function () { if (paused && !game.over) { pause(false); canvas.focus({ preventScroll: true }); } else newGame(); });
     root.addEventListener("resize", function () { if (active) size(); });
-    document.addEventListener("visibilitychange", function () { if (document.hidden && active && !game.over && !game.stuck) pause(true); });
+
+    var s = opts.saved;
+    if (s && s.cells && s.cells.length === COLS * ROWS) {
+      ["cells", "shape", "left", "level", "score", "lives", "pw", "speed"].forEach(function (k) { game[k] = s[k]; });
+      game.serve();
+    }
 
     return {
+      // the wall as it stands (the ball starts again from the paddle)
+      snapshot: function () {
+        if (game.over || (!game.score && game.stuck)) return null;
+        return { cells: Array.from(game.cells), shape: game.shape, left: game.left, level: game.level, score: game.score, lives: game.lives, pw: game.pw, speed: game.speed };
+      },
       show: function () { active = true; readColors(); size(); showBest(); run(); },
       hide: function () { active = false; keys = {}; if (!game.over && !game.stuck && !paused) pause(true); },
       readColors: function () { readColors(); draw(); },

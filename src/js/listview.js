@@ -114,12 +114,22 @@
     });
   };
 
+  ListView.prototype.write = function (id, cls) {
+    var li = this.slots[id], name = this.byId[id].name;
+    li.firstChild.textContent = name;
+    li.title = name;
+    li.classList.toggle("long", name.length > 24);
+    li.classList.add(cls);
+    return li;
+  };
+
+  // A run picked up again: its answers, without the flashes.
+  ListView.prototype.restore = function (ids) {
+    ids.forEach(function (id) { this.write(id, "found"); }, this);
+  };
+
   ListView.prototype.reveal = function (id) {
-    var li = this.slots[id];
-    li.firstChild.textContent = this.byId[id].name;
-    li.title = this.byId[id].name;
-    li.classList.toggle("long", this.byId[id].name.length > 24);
-    li.classList.add("found");
+    var li = this.write(id, "found");
     if (this.lastFlash) this.lastFlash.classList.remove("flash");
     // restart the animation even if this slot flashed before
     void li.offsetWidth;
@@ -128,14 +138,7 @@
   };
 
   ListView.prototype.revealMissed = function (ids) {
-    var self = this;
-    ids.forEach(function (id) {
-      var li = self.slots[id];
-      li.firstChild.textContent = self.byId[id].name;
-      li.title = self.byId[id].name;
-      li.classList.toggle("long", self.byId[id].name.length > 24);
-      li.classList.add("missed");
-    });
+    ids.forEach(function (id) { this.write(id, "missed"); }, this);
   };
 
   ListView.prototype.reset = function () {

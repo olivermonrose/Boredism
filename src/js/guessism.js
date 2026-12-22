@@ -74,7 +74,6 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
-  var KEY_ROWS = ["qwertyuiop", "asdfghjkl", "+zxcvbnm-"]; // + Enter, - Backspace
   var MARK_CLASS = ["out", "moved", "right"];
   var REVEAL_MS = 110; // per letter
 
@@ -91,25 +90,13 @@
     var stats = load("guessism:stats", null) || { played: 0, won: 0, streak: 0, best: 0, bestDate: 0 };
 
     var wrap = el("div", "gs");
-    // the same stat row as every game (Oliver): streak, solved, best, and Play again at the end
-    var bar = el("div", "mine-bar gs-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var streakEl = stat("Streak"), solvedEl = stat("Solved"), bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var streakEl = bar.stat("Streak"), solvedEl = bar.stat("Solved"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var barTools = el("div", "mine-tools");
-    var againBtn = el("button", "ghost-btn is-again", "Play again");
-    againBtn.type = "button";
-    againBtn.hidden = true;
-    barTools.appendChild(againBtn);
-    bar.appendChild(barTools);
-    wrap.appendChild(bar);
+    var mainBtn = bar.button("Give up"); // Play again once it's over
+    wrap.appendChild(bar.el);
     var board = el("div", "gs-board");
     board.setAttribute("role", "grid");
     board.setAttribute("aria-label", "Guesses");
@@ -124,56 +111,17 @@
     }
     var field = el("div", "gs-field");
     field.appendChild(board);
-    var note = el("div", "mine-note gs-note");
-    note.setAttribute("aria-live", "polite");
-    var noteText = el("p", "mine-note-text");
-    var nextBtn = el("button", "play-btn small", "Next word");
-    nextBtn.type = "button";
-    note.appendChild(noteText);
-    note.appendChild(nextBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
     var msg = el("p", "gs-msg");
     msg.setAttribute("aria-live", "polite");
     wrap.appendChild(msg);
 
-    var kb = el("div", "gs-keys");
-    kb.setAttribute("aria-label", "Keyboard");
-    var keyEls = {};
-    KEY_ROWS.forEach(function (line) {
-      var kr = el("div", "gs-key-row");
-      line.split("").forEach(function (ch) {
-        var b = el("button", "gs-key");
-        b.type = "button";
-        if (ch === "+") { b.textContent = "Enter"; b.classList.add("wide"); b.setAttribute("data-k", "Enter"); }
-        else if (ch === "-") {
-          b.classList.add("wide");
-          b.setAttribute("data-k", "Backspace");
-          b.setAttribute("aria-label", "Delete");
-          b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5m0-5l-5 5"/></svg>';
-        } else { b.textContent = ch.toUpperCase(); b.setAttribute("data-k", ch); keyEls[ch] = b; }
-        kr.appendChild(b);
-      });
-      kb.appendChild(kr);
-    });
+    var pad = K.keyboard(true), kb = pad.el, keyEls = pad.keys;
     wrap.appendChild(kb);
-    var key = el("div", "gs-legend");
-    key.setAttribute("aria-label", "What the marks mean");
-    [["right", "Right spot"], ["moved", "Wrong spot"], ["out", "Not in the word"]].forEach(function (k) {
-      var item = el("span", "gs-legend-item");
-      item.appendChild(el("span", "gs-tile gs-mini " + k[0], "A"));
-      item.appendChild(document.createTextNode(k[1]));
-      key.appendChild(item);
-    });
-    // (the key to the marks lives behind "?" now, like every game's rules)
     container.appendChild(wrap);
 
     function size() {
-      var phone = root.innerWidth < 760;
-      var w = Math.min(container.clientWidth || 400, 420);
-      var h = root.innerHeight - (phone ? 440 : 490); // room for the heading, stat row and keyboard
-      var t = Math.floor(Math.max(36, Math.min(62, (w - 24) / 5, (h - 30) / 6)));
+      var r = K.room(field), t = Math.floor(Math.max(34, Math.min(66, (r.w - 24) / 5, (r.h - 30) / 6)));
       board.style.setProperty("--gs-tile", t + "px");
     }
     root.addEventListener("resize", function () { if (active) size(); });
@@ -205,14 +153,18 @@
       save("guessism:game", { answer: game.answer, rows: game.rows.map(function (r) { return r.word; }), status: game.status });
     }
 
+    function setMain() {
+      var over = game.status !== "playing";
+      mainBtn.textContent = over ? "Play again" : "Give up";
+      mainBtn.classList.toggle("is-again", over);
+    }
     function begin(answer, rows) {
       game = new Game(words, answer);
       (rows || []).forEach(function (w) { game.guess(w); });
       blank(); busy = false;
-      note.hidden = true;
       msg.textContent = "";
       msg.classList.remove("gs-answer");
-      againBtn.hidden = game.status === "playing";
+      setMain();
       if (game.status !== "playing" && game.status !== "won") { msg.textContent = game.answer.toUpperCase(); msg.classList.add("gs-answer"); }
       bestLabel.textContent = "Best";
       paint();
@@ -234,9 +186,9 @@
 
     function enter() {
       if (busy || !game || game.status !== "playing") return;
-      if (typed.indexOf("") >= 0) { say("Not enough letters"); shake(); return; }
+      if (typed.indexOf("") >= 0) { say("Not enough letters"); K.sfx.wrong(); shake(); return; }
       var res = game.guess(typed.join(""));
-      if (res === "unknown") { say("Not in the word list"); shake(); return; }
+      if (res === "unknown") { say("Not in the dictionary"); K.sfx.wrong(); shake(); return; }
       var r = game.rows.length - 1;
       blank();
       persist();
@@ -247,7 +199,9 @@
         setTimeout(function () {
           var t = tiles[r][c];
           t.classList.add(MARK_CLASS[res.marks[c]]);
-          if (t.animate) t.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: REVEAL_MS * 1.4, easing: "ease-out" });
+          var m = MARK_CLASS[res.marks[c]];
+          K.mallet(m === "right" ? [523.3, 587.3, 659.3, 784, 880][c] : m === "moved" ? 392 : 220, m === "out" ? 0.07 : 0.12, 0, 0.12);
+          if (t.animate) t.animate([{ opacity: 0.2, transform: "scale(.9)" }, { opacity: 1, transform: "none" }], { duration: REVEAL_MS * 1.5, easing: "cubic-bezier(.2,.7,.3,1)" });
         }, c * REVEAL_MS);
       })(c);
       setTimeout(function () {
@@ -264,11 +218,10 @@
         stats.won++;
         stats.streak++;
         if (stats.streak > stats.best) { stats.best = stats.streak; stats.bestDate = Date.now(); newBest = true; }
-        var n = game.rows.length;
-        noteText.textContent = ["Got it in one!", "Got it in 2.", "Got it in 3.", "Got it in 4.", "Got it in 5.", "Got it in 6. Close one."][n - 1];
+        // the winning letters hop, one after the other
+        tiles[game.rows.length - 1].forEach(function (t, c) { if (t.animate) t.animate([{ transform: "none" }, { transform: "translateY(-10px)", offset: 0.4 }, { transform: "none" }], { duration: 380, delay: 60 + c * 70, easing: "cubic-bezier(.3,.6,.4,1)" }); });
       } else {
         stats.streak = 0;
-        noteText.textContent = "The word was " + game.answer.toUpperCase() + ".";
       }
       save("guessism:stats", stats);
       if (stats.best) save("best:guessism", { streak: stats.best, date: stats.bestDate });
@@ -277,8 +230,11 @@
       // no box over the board (Oliver): a miss shows the word under it, and the button says Play again
       if (game.status !== "won") { clearTimeout(say.t); msg.textContent = game.answer.toUpperCase(); msg.classList.add("gs-answer"); }
       bestLabel.textContent = newBest ? "New best" : "Best";
-      againBtn.hidden = false;
-      againBtn.focus({ preventScroll: true });
+      setMain();
+      K.finish(field, game.status === "won");
+      K.say(game.status === "won" ? "Solved in " + game.rows.length : "The word was " + game.answer);
+      if (newBest && opts.onRecord) opts.onRecord();
+      mainBtn.focus({ preventScroll: true });
     }
 
     function press(k) {
@@ -289,6 +245,7 @@
         // clear this square, or if it's empty, step back and clear that one
         if (!typed[cur] && cur > 0) cur--;
         typed[cur] = "";
+        K.sfx.undo();
         paint();
       } else if (k === "Delete") { typed[cur] = ""; paint(); }
       else if (k === "ArrowLeft") { cur = Math.max(0, cur - 1); paint(); }
@@ -301,6 +258,7 @@
         for (var i = at + 1; i < LEN; i++) if (!typed[i]) { next = i; break; }
         cur = next >= 0 ? next : Math.min(LEN - 1, at + 1);
         paint();
+        K.sfx.move();
         var t = tiles[game.rows.length][at];
         if (t.animate) t.animate([{ transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 110, easing: "ease-out" });
       }
@@ -322,8 +280,10 @@
       press(b.getAttribute("data-k"));
       if (e.detail > 0) b.blur(); // so Enter on a real keyboard sends the guess, not the last key again
     });
-    nextBtn.addEventListener("click", function () { begin(); });
-    againBtn.addEventListener("click", function () { begin(); });
+    K.sure(mainBtn, function () { return game && game.status === "playing"; }, function () {
+      if (!game || busy) return;
+      if (game.status === "playing") { game.status = "lost"; blank(); paint(); finish(); } else begin();
+    });
     // tap a square in the row you're on to type there
     board.addEventListener("pointerdown", function (e) {
       var t = e.target.closest(".gs-tile");

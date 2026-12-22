@@ -159,53 +159,24 @@
     var markMode = false, cur = { r: 0, c: 0 }, stroke = null;
 
     var wrap = el("div", "pic");
-    var bar = el("div", "mine-bar pic-bar");
-    var sizes = el("div", "link-sizes");
-    sizes.setAttribute("role", "group");
-    sizes.setAttribute("aria-label", "Size");
-    SIZES.forEach(function (n) {
-      var b = el("button", "link-size", n + "\u00d7" + n);
-      b.type = "button";
-      b.setAttribute("data-n", n);
-      sizes.appendChild(b);
-    });
-    bar.appendChild(sizes);
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var timeEl = stat("Time"), bestStat = stat("Best");
-    var timeLabel = timeEl.nextSibling, bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var markBtn = el("button", "ghost-btn", "Mark \u2715");
-    markBtn.type = "button";
-    markBtn.setAttribute("aria-pressed", "false");
-    markBtn.title = "When on, a tap marks a square as empty (X)";
-    var newBtn = el("button", "ghost-btn", "New game"); // Play again once solved
-    newBtn.type = "button";
-    tools.appendChild(markBtn);
-    tools.appendChild(newBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
-
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var sizes = bar.choices("Size", "data-n", SIZES.map(function (n) { return [n, n + "\u00d7" + n]; }));
+    var timeEl = bar.stat("Time", "0:00"), bestStat = bar.stat("Best");
+    var bestLabel = bestStat.nextSibling;
+    var newBtn = bar.button("New game"); // Play again once solved
+    wrap.appendChild(bar.el);
     var field = el("div", "pic-field");
     var board = el("div", "pic-board");
     board.tabIndex = 0;
+    board.setAttribute("data-keys", "");
     field.appendChild(board);
-    var note = el("div", "mine-note");
-    note.setAttribute("aria-live", "polite");
-    var noteText = el("p", "mine-note-text");
-    var againBtn = el("button", "play-btn small", "New puzzle");
-    againBtn.type = "button";
-    note.appendChild(noteText);
-    note.appendChild(againBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
+    var markBtn = K.button("Mark \u2715", "When on, a tap marks a square as empty (X)");
+    markBtn.setAttribute("aria-pressed", "false");
+    var clearBtn = K.button("Clear");
+    wrap.appendChild(K.tools([markBtn, clearBtn]));
     container.appendChild(wrap);
 
     var cells = [], rowClues = [], colClues = [], frameEl = null;
@@ -273,15 +244,13 @@
       sizes.querySelectorAll(".link-size").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.getAttribute("data-n") === N)); });
     }
     function size() {
-      var w = Math.min(container.clientWidth || 600, 640);
-      var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 250 : 330);
+      var room = K.room(field), w = room.w, h = room.h;
       // the number areas are as big as the longest row and column need, in squares
       var most = function (lines) { return Math.max(1, Math.max.apply(null, lines.map(function (l) { return l.length; }))); };
       var digits = puzzle.clues.rows.some(function (l) { return l.some(function (n) { return n > 9; }); }) ? .35 : 0;
       var clueW = most(puzzle.clues.rows) * .78 + .55 + digits, clueH = most(puzzle.clues.cols) * .62 + .5;
-      var cell = Math.floor(Math.min(w / (N + clueW), Math.max(h, 220) / (N + clueH)));
-      cell = Math.max(16, Math.min(46, cell));
+      var cell = K.snap(Math.min(w / (N + clueW), Math.max(h, 220) / (N + clueH), 52));
+      cell = Math.max(15, cell);
       board.style.setProperty("--cell", cell + "px");
       board.style.setProperty("--clue", Math.round(cell * clueW) + "px");
       board.style.setProperty("--clue-h", Math.round(cell * clueH) + "px");
@@ -290,15 +259,22 @@
     function run() { stop(); t0 = performance.now() - elapsed; tick = setInterval(function () { elapsed = performance.now() - t0; timeEl.textContent = clock(elapsed); }, 250); }
     function stop() { if (tick) { clearInterval(tick); tick = null; } }
 
-    function newPuzzle(n) {
+    // each size keeps its own puzzle, so changing size never loses one
+    var kept = {};
+    function going() { return !!puzzle && status === "playing" && marks.some(function (r) { return r.some(Boolean); }); }
+    function keepGame() {
+      if (tick) elapsed = performance.now() - t0;
+      if (going()) kept[N] = { grid: puzzle.grid, clues: puzzle.clues, marks: marks, elapsed: Math.round(elapsed) };
+      else if (puzzle) delete kept[N];
+    }
+    function newPuzzle(n, saved) {
+      stop();
       if (n) { N = n; save("picture:size", N); }
-      puzzle = generate(N);
-      marks = puzzle.grid.map(function (row) { return row.map(function () { return 0; }); });
+      puzzle = saved ? { grid: saved.grid, clues: saved.clues } : generate(N);
+      marks = saved ? saved.marks : puzzle.grid.map(function (row) { return row.map(function () { return 0; }); });
       status = "playing";
-      elapsed = 0;
+      elapsed = saved ? saved.elapsed : 0;
       cur = { r: 0, c: 0 };
-      note.hidden = true;
-      timeLabel.textContent = "Time";
       bestLabel.textContent = "Best";
       newBtn.textContent = "New game"; newBtn.classList.remove("is-again");
       build();
@@ -306,8 +282,8 @@
       paintAll();
       markSizes();
       showBest();
-      timeEl.textContent = "0:00";
-      if (active) run();
+      timeEl.textContent = clock(elapsed); // the clock waits for the first square
+      if (active && elapsed) run();
     }
     function isSolved() {
       for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if ((marks[r][c] === 1) !== (puzzle.grid[r][c] === 1)) return false;
@@ -315,8 +291,10 @@
     }
     function set(r, c, v) {
       if (status !== "playing" || marks[r][c] === v) return;
+      if (!tick) run();
       marks[r][c] = v;
       paint(r, c);
+      if (v) K.sfx.move(); else K.sfx.undo();
     }
     function after() {
       clueState();
@@ -331,12 +309,14 @@
       if (isBest) save("best:picture:" + N, { ms: Math.round(elapsed), date: Date.now() });
       showBest();
       // no box over the finished picture: the stat row says it instead
-      noteText.textContent = "Solved in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
-      timeLabel.textContent = "Solved";
       bestLabel.textContent = isBest ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
+      K.finish(frameEl, true);
+      if (isBest && opts.onRecord) opts.onRecord();
+      // the lines between the squares go, and the picture hops into place from its corner out
       board.classList.add("pic-won");
-      setTimeout(function () { board.classList.remove("pic-won"); }, 600);
+      for (r = 0; r < N; r++) for (c = 0; c < N; c++) if (marks[r][c] === 1 && cells[r][c].animate) cells[r][c].animate([{ transform: "scale(1)" }, { transform: "scale(.72)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 360, delay: (r + c) * (240 / N), easing: "ease-in-out" });
+      newBtn.focus({ preventScroll: true });
     }
 
     // a stroke: the first square decides (fill, mark or clear), dragging repeats it
@@ -351,7 +331,7 @@
       var r = +cell.getAttribute("data-r"), c = +cell.getAttribute("data-c");
       var want = e.button === 2 || markMode ? 2 : 1;
       var v = marks[r][c] === want ? 0 : want;
-      stroke = { v: v, id: e.pointerId };
+      stroke = { v: v, from: marks[r][c], id: e.pointerId }; // a drag only changes squares like the first one
       var old = cur;
       cur = { r: r, c: c };
       paint(old.r, old.c);
@@ -362,7 +342,7 @@
     board.addEventListener("pointermove", function (e) {
       if (!stroke || e.pointerId !== stroke.id) return;
       var cell = cellAt(e.clientX, e.clientY);
-      if (cell) set(+cell.getAttribute("data-r"), +cell.getAttribute("data-c"), stroke.v);
+      if (cell && marks[+cell.getAttribute("data-r")][+cell.getAttribute("data-c")] === stroke.from) set(+cell.getAttribute("data-r"), +cell.getAttribute("data-c"), stroke.v);
     });
     function endStroke() { if (stroke) { stroke = null; after(); } }
     board.addEventListener("pointerup", endStroke);
@@ -388,22 +368,31 @@
       markMode = !markMode;
       markBtn.setAttribute("aria-pressed", String(markMode));
     });
-    newBtn.addEventListener("click", function () { newPuzzle(); });
-    againBtn.addEventListener("click", function () { newPuzzle(); });
-    sizes.addEventListener("click", function (e) {
-      var b = e.target.closest(".link-size");
-      if (b) newPuzzle(+b.getAttribute("data-n"));
+    clearBtn.addEventListener("click", function () {
+      if (!going()) return;
+      marks = marks.map(function (r) { return r.map(function () { return 0; }); });
+      K.sfx.undo();
+      paintAll();
     });
+    K.sure(newBtn, going, function () { newPuzzle(); board.focus({ preventScroll: true }); });
+    sizes.addEventListener("click", function (e) {
+      var b = e.target.closest(".link-size"), n = b && +b.getAttribute("data-n");
+      if (!b || n === N) return;
+      keepGame();
+      newPuzzle(n, kept[n]);
+    });
+    if (opts.saved) SIZES.forEach(function (n) { var s = opts.saved[n]; if (s && s.grid && s.grid.length === n && s.marks && s.clues) kept[n] = s; });
     root.addEventListener("resize", function () { if (active) size(); });
 
     return {
       show: function () {
         active = true;
-        if (!puzzle) newPuzzle();
+        if (!puzzle) newPuzzle(0, kept[N]);
         size();
         showBest();
-        if (status === "playing") run();
+        if (status === "playing" && elapsed) run();
       },
+      snapshot: function () { keepGame(); return Object.keys(kept).length ? kept : null; },
       hide: function () { active = false; stop(); },
       readColors: function () {},
       get frame() { return frameEl || board; },

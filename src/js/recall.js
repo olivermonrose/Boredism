@@ -77,25 +77,15 @@
     var active = false, game = null, status = "ready", left = LIMIT, t0 = 0, tick = null, pending = null;
 
     var wrap = el("div", "rc-game rc-" + set.layout);
-    var bar = el("div", "mine-bar rc-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var scoreEl = stat("Named"), timeEl = stat("Time"), bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar("rc-bar");
+    var scoreEl = bar.stat("Named"), timeEl = bar.stat("Time"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var giveBtn = el("button", "ghost-btn", "Give up"); // "Play again" once it's over
-    giveBtn.type = "button";
-    giveBtn.hidden = true;
-    tools.appendChild(giveBtn);
-    bar.appendChild(tools);
+    var giveBtn = bar.button("Give up"); // "Play again" once it's over
+    giveBtn.disabled = true; // nothing to give up until the first letter
     var head = el("div", "rc-head"); // stays in view while a long list scrolls
-    head.appendChild(bar);
+    head.appendChild(bar.el);
     wrap.appendChild(head);
 
     var answerRow = el("label", "rc-answer");
@@ -119,6 +109,27 @@
       board.removeAttribute("aria-label");
       if (set.items.some(function (it) { return it.clue; })) wrap.classList.add("rc-clued");
     }
+    // Elements on a phone: the table comes apart into its blocks, so the
+    // squares are big enough to read. 40 thin tracks: 8 squares across for the
+    // main groups and the two long rows, 10 for the transition metals.
+    function small(c, it) {
+      var f = it.row > 7, main = !f && (it.col < 3 || it.col > 12), n, row, span;
+      if (main) { n = it.col < 3 ? it.col - 1 : it.col - 11; row = 1 + it.row; span = 5; }
+      else if (!f) { n = it.col - 3; row = 6 + it.row; span = 4; }
+      else {
+        n = it.n - (it.n < 89 ? 57 : 89);
+        row = (it.n < 89 ? 15 : 18) + Math.floor(n / 8);
+        n = n % 8; span = 5;
+      }
+      c.style.setProperty("--pr", row);
+      c.style.setProperty("--pc", n * span + 1);
+      c.style.setProperty("--ps", span);
+    }
+    if (set.layout === "table") [["Main groups", 1], ["Transition metals", 9], ["Lanthanides", 14], ["Actinides", 17]].forEach(function (b) {
+      var h = el("div", "rc-group-name rc-block", b[0]);
+      h.style.gridRow = b[1];
+      board.appendChild(h);
+    });
     var cells = set.items.map(function (it) {
       var c = el("div", "rc-cell");
       c.setAttribute("role", "listitem");
@@ -141,8 +152,9 @@
         return c;
       }
       if (set.layout === "table") {
-        c.style.gridRow = it.row;
-        c.style.gridColumn = it.col;
+        c.style.setProperty("--r", it.row);
+        c.style.setProperty("--c", it.col);
+        small(c, it);
         c.appendChild(el("span", "rc-num", String(it.n)));
         c.appendChild(el("span", "rc-sym", ""));
       } else {
@@ -153,16 +165,6 @@
       return c;
     });
     field.appendChild(board);
-    var cover = el("div", "mine-note rc-cover");
-    var coverTitle = el("p", "tet-over-title", set.items.length + " " + set.name.toLowerCase());
-    var coverText = el("p", "mine-note-text", "");
-    var startBtn = el("button", "play-btn small", "Start");
-    startBtn.type = "button";
-    cover.appendChild(coverTitle);
-    cover.appendChild(coverText);
-    cover.appendChild(startBtn);
-    cover.hidden = true; // no box before the game (Oliver): the clock starts at your first letter
-    field.appendChild(cover);
     wrap.appendChild(field);
     container.appendChild(wrap);
 
@@ -205,8 +207,7 @@
       status = "playing";
       left = LIMIT;
       clearBoard();
-      cover.hidden = true;
-      giveBtn.hidden = false;
+      giveBtn.disabled = false;
       giveBtn.textContent = "Give up"; giveBtn.classList.remove("is-again");
       input.disabled = false;
       if (!keep) input.value = "";
@@ -228,6 +229,7 @@
       input.value = "";
       stats();
       if (game.score() === set.items.length) end("done");
+      else K.sfx.right(game.score() % 5 - 1);
     }
     function check() {
       if (status === "ready" && input.value.trim()) start(true);
@@ -260,13 +262,19 @@
       stats();
       // no box over the board at the end, so every answer stays in view: the
       // result sits in the (now closed) answer box instead
-      input.placeholder = (n === set.items.length ? "All " + n + "!" : n + " of " + set.items.length) + " in " + clock(ms) + "." + (isBest ? " New best!" : b ? " Best: " + b.n + "." : "");
+      input.placeholder = (n === set.items.length ? "All " + n : n + " of " + set.items.length) + " in " + clock(ms) + "." + (isBest ? " New best!" : b ? " Best: " + b.n + "." : "");
       if (opts.onRecord && isBest) opts.onRecord();
+      if (n === set.items.length || isBest) { K.sfx.win(); K.flourish(answerRow); } else K.sfx.lose();
+      K.say(input.placeholder);
     }
 
     input.addEventListener("input", check);
     input.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
-    startBtn.addEventListener("click", function () { start(); });
+    // after a game, tap an element to read its name
+    if (set.layout === "table") board.addEventListener("click", function (e) {
+      var i = cells.indexOf(e.target.closest(".rc-cell"));
+      if (status === "over" && i >= 0) input.placeholder = set.items[i].n + ". " + set.items[i].name;
+    });
     // after a game: back to an empty board, the clock waiting for your first letter
     function reset() {
       stop();
@@ -274,7 +282,8 @@
       game = null;
       left = LIMIT;
       clearBoard();
-      giveBtn.hidden = true;
+      giveBtn.textContent = "Give up";
+      giveBtn.disabled = true;
       giveBtn.classList.remove("is-again");
       bestLabel.textContent = "Best";
       input.disabled = false;
@@ -283,7 +292,15 @@
       stats();
       input.focus({ preventScroll: true });
     }
-    giveBtn.addEventListener("click", function () { if (status === "playing") end("giveup"); else reset(); });
+    K.sure(giveBtn, function () { return status === "playing" && game.score() > 0; }, function () { if (status === "playing") end("giveup"); else reset(); });
+    var s = opts.saved;
+    if (s && s.found && s.found.length && s.left > 0) {
+      game = new Game(set);
+      status = "playing";
+      left = s.left;
+      giveBtn.disabled = false;
+      s.found.forEach(function (k) { game.name(k).forEach(function (i) { fill(i, false); }); });
+    }
     stats();
 
     return {
@@ -295,6 +312,10 @@
       hide: function () {
         active = false;
         if (status === "playing") stop();
+      },
+      snapshot: function () {
+        if (status !== "playing" || !game.found.size) return null;
+        return { found: Array.from(game.found), left: Math.round(left) };
       },
       readColors: function () {},
       frame: field,

@@ -51,14 +51,16 @@
   // Returns { moved, gained, merged: [squares that joined], spawned }
   Game.prototype.move = function (dir) {
     if (this.over) return { moved: false };
-    var self = this, moved = false, gained = 0, merged = [];
+    var self = this, moved = false, gained = 0, merged = [], slides = [];
     lines(dir).forEach(function (line) {
-      var vals = line.map(function (i) { return self.board[i]; }).filter(Boolean), out = [];
+      var from = line.filter(function (i) { return self.board[i]; }), vals = from.map(function (i) { return self.board[i]; }), out = [];
       for (var k = 0; k < vals.length; k++) {
+        slides.push([from[k], line[out.length]]); // where each tile goes
         if (k + 1 < vals.length && vals[k] === vals[k + 1]) {
           out.push(vals[k] * 2);
           gained += vals[k] * 2;
           merged.push(line[out.length - 1]);
+          slides.push([from[k + 1], line[out.length - 1]]);
           k++;
         } else out.push(vals[k]);
       }
@@ -72,7 +74,7 @@
     this.score += gained;
     var spawned = this.spawn();
     if (!this.canMove()) this.over = true;
-    return { moved: true, gained: gained, merged: merged, spawned: spawned };
+    return { moved: true, gained: gained, merged: merged, spawned: spawned, slides: slides };
   };
   Game.prototype.canMove = function () {
     for (var i = 0; i < N * N; i++) {
@@ -99,73 +101,83 @@
     var active = false, game = null, touch = null;
 
     var wrap = el("div", "merge");
-    var bar = el("div", "mine-bar merge-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var scoreEl = stat("Score"), topEl = stat("Top tile"), bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var scoreEl = bar.stat("Score"), topEl = bar.stat("Top tile"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var newBtn = el("button", "ghost-btn", "New game");
-    newBtn.type = "button";
-    tools.appendChild(newBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
-    var field = el("div", "merge-field");
+    var newBtn = bar.button("New game");
+    wrap.appendChild(bar.el);
+    var field = el("div", "merge-field board-edge");
     var grid = el("div", "merge-grid");
     grid.tabIndex = 0;
     grid.setAttribute("aria-label", "Merge board, 4 by 4. Arrow keys slide the tiles.");
-    var cells = [];
-    for (var i = 0; i < N * N; i++) {
-      var c = el("div", "merge-cell");
-      grid.appendChild(c);
-      cells.push(c);
-    }
+    for (var i = 0; i < N * N; i++) grid.appendChild(el("div", "merge-cell"));
+    var layer = el("div", "merge-tiles"), tiles = {}; // square -> the tile on it
+    grid.appendChild(layer);
     field.appendChild(grid);
-    var note = el("div", "mine-note");
-    note.setAttribute("aria-live", "polite");
-    var noteTitle = el("p", "tet-over-title", "No moves left");
-    var noteText = el("p", "mine-note-text");
-    var againBtn = el("button", "play-btn small", "Play again");
-    againBtn.type = "button";
-    note.appendChild(noteTitle);
-    note.appendChild(noteText);
-    note.appendChild(againBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
     container.appendChild(wrap);
 
     function showBest() { var b = load("best:merge", null); bestStat.textContent = b ? b.score.toLocaleString("en-US") : "\u2013"; }
-    function paint(res) {
-      cells.forEach(function (c, i) {
-        var v = game.board[i];
-        c.textContent = v ? String(v) : "";
-        // the tiers: small numbers outlined, bigger ones heavier, 128 up solid ink
-        c.className = "merge-cell" + (v ? " t" + (v >= 128 ? "big" : v >= 16 ? "mid" : "low") + (v >= 1024 ? " wide" : "") : "");
-      });
-      if (res && res.moved) {
-        res.merged.forEach(function (i) { cells[i].classList.add("pop"); });
-        if (res.spawned >= 0) cells[res.spawned].classList.add("new");
-      }
+    // the tiers: small numbers outlined, bigger ones heavier, 128 up solid ink
+    function face(t, v) {
+      t.firstChild.textContent = v;
+      t.className = "merge-tile t" + (v >= 128 ? "big" : v >= 16 ? "mid" : "low") + (v >= 1024 ? " wide" : "");
+    }
+    function put(t, i) { t.style.transform = "translate(" + (i % N) * 100 + "%," + Math.floor(i / N) * 100 + "%)"; }
+    function tile(i, v) {
+      var t = el("div", "merge-tile");
+      t.appendChild(el("span", "merge-face"));
+      face(t, v);
+      put(t, i);
+      layer.appendChild(t);
+      tiles[i] = t;
+      return t;
+    }
+    function numbers() {
       scoreEl.textContent = game.score.toLocaleString("en-US");
       topEl.textContent = game.top();
     }
+    // every tile where the board has it, at once
+    function paint() {
+      settle = null;
+      layer.textContent = "";
+      tiles = {};
+      game.board.forEach(function (v, i) { if (v) tile(i, v); });
+      numbers();
+    }
+    // slide the tiles, then join the pairs and drop in the new one
+    var settle = null, settleTimer = 0, SLIDE_MS = 110;
+    function animate(res) {
+      if (settle) settle(); // the last move lands before the next one starts
+      var next = {}, gone = [];
+      res.slides.forEach(function (s) {
+        var t = tiles[s[0]];
+        if (!t) return;
+        put(t, s[1]);
+        if (next[s[1]]) gone.push(t); else next[s[1]] = t;
+      });
+      tiles = next;
+      numbers();
+      clearTimeout(settleTimer);
+      settle = function () {
+        settle = null;
+        clearTimeout(settleTimer);
+        gone.forEach(function (t) { t.remove(); });
+        res.merged.forEach(function (i) { if (tiles[i]) { face(tiles[i], game.board[i]); tiles[i].classList.add("pop"); } });
+        if (res.spawned >= 0 && !tiles[res.spawned]) tile(res.spawned, game.board[res.spawned]).classList.add("new");
+      };
+      var board = game.board.slice();
+      settleTimer = setTimeout(function () { if (settle && board.join() === game.board.join()) settle(); }, SLIDE_MS);
+    }
     function size() {
-      var phone = root.innerWidth < 760;
-      var w = Math.min(container.clientWidth || 400, 460);
-      var h = root.innerHeight - (phone ? 250 : 330);
-      grid.style.setProperty("--merge", Math.max(250, Math.min(w, h)) + "px");
+      var r = K.room(field);
+      grid.style.setProperty("--merge", Math.floor(Math.max(250, Math.min(r.w, r.h, 540))) + "px");
     }
     function keep() { save("merge:game", { board: game.board, score: game.score, over: game.over }); }
     function newGame() {
       game = new Game();
-      note.hidden = true;
       newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       keep();
       paint();
@@ -175,17 +187,19 @@
       var b = load("best:merge", null), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:merge", { score: game.score, tile: game.top(), date: Date.now() });
       showBest();
-      noteText.textContent = game.score.toLocaleString("en-US") + " points, top tile " + game.top() + "." + (isBest ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
       // no box over the board (Oliver): the stat row and the button say it
       bestLabel.textContent = isBest ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
+      K.finish(field, isBest);
+      if (isBest && opts.onRecord) opts.onRecord();
       newBtn.focus({ preventScroll: true });
     }
     function slide(dir) {
       if (!game || game.over) return;
       var res = game.move(dir);
       if (!res.moved) return;
-      paint(res);
+      animate(res);
+      if (res.merged.length) K.sfx.right(Math.min(4, Math.log2(Math.max.apply(null, res.merged.map(function (i) { return game.board[i]; }))) - 6)); else K.sfx.move();
       keep();
       if (game.over) finish();
     }
@@ -202,18 +216,17 @@
       touch = { x: e.clientX, y: e.clientY, id: e.pointerId };
       try { grid.setPointerCapture(e.pointerId); } catch (err) { /* old browsers */ }
     });
-    grid.addEventListener("pointerup", function (e) {
+    // the move happens as soon as the swipe is clear, not when the finger lifts
+    grid.addEventListener("pointermove", function (e) {
       if (!touch || e.pointerId !== touch.id) return;
       var dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
       touch = null;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
       slide(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
     });
+    grid.addEventListener("pointerup", function () { touch = null; });
     grid.addEventListener("pointercancel", function () { touch = null; });
-    newBtn.addEventListener("click", newGame);
-    // the end box can be tapped away to see the board behind it
-    note.addEventListener("click", function (e) { if (e.target !== againBtn) note.hidden = true; });
-    againBtn.addEventListener("click", newGame);
+    K.sure(newBtn, function () { return game && !game.over && game.score > 0; }, newGame);
     root.addEventListener("resize", function () { if (active) size(); });
 
     return {

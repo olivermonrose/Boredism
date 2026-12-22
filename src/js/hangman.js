@@ -8,7 +8,6 @@
 (function (root) {
   "use strict";
   var MISSES = 6;
-  var KEY_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 
   // ---------------------------------------------------------------- rules
   function pool(words) {
@@ -69,42 +68,36 @@
     var stats = load("hangman:stats", null) || { played: 0, won: 0, streak: 0, best: 0, bestDate: 0 };
 
     var wrap = el("div", "gs hm");
-    var bar = el("div", "mine-bar gs-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var missEl = stat("Misses"), streakEl = stat("Streak"), bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var missEl = bar.stat("Misses"), streakEl = bar.stat("Streak"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var againBtn = el("button", "ghost-btn is-again", "Play again");
-    againBtn.type = "button";
-    againBtn.hidden = true;
-    tools.appendChild(againBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
-
-    // the drawing: a frame that's always there, and six strokes that draw in
+    var mainBtn = bar.button("Give up"); // Play again once it's over
+    wrap.appendChild(bar.el);
+    // the drawing: the gallows in bold ink, the figure waiting as a thin
+    // outline, and each miss inking in one part of it
     var art = document.createElementNS(SVG, "svg");
-    art.setAttribute("viewBox", "0 0 160 150");
+    art.setAttribute("viewBox", "0 0 200 176");
     art.setAttribute("class", "hm-art");
     art.setAttribute("aria-hidden", "true");
-    var frame = document.createElementNS(SVG, "g");
-    frame.setAttribute("class", "hm-frame");
-    ["M20 142H100", "M44 142V10", "M44 10H112", "M112 10V30", "M44 36L70 10"].forEach(function (d) { frame.appendChild(line(d)); });
-    art.appendChild(frame);
-    var parts = [
-      "M112 30a13 13 0 1 1 0 26a13 13 0 1 1 0-26", // head
-      "M112 56V98", "M112 66L92 84", "M112 66L132 84", "M112 98L96 124", "M112 98L128 124",
-    ].map(function (d) {
+    function group(cls) { var g = document.createElementNS(SVG, "g"); g.setAttribute("class", cls); art.appendChild(g); return g; }
+    var frame = group("hm-frame");
+    ["M14 172H112", "M44 172V8", "M34 8H140", "M46 42L78 10"].forEach(function (d) { frame.appendChild(line(d)); });
+    var hung = group("hm-hung"); // rope and figure swing together
+    var FIGURE = [
+      "M136 36a15 15 0 1 1 0 30a15 15 0 1 1 0-30", // head
+      "M136 66V112", "M136 78L112 98", "M136 78L160 98", "M136 112L116 144", "M136 112L156 144",
+    ];
+    var rope = line("M136 8V36");
+    rope.setAttribute("class", "hm-rope");
+    hung.appendChild(rope);
+    FIGURE.forEach(function (d) { var p = line(d); p.setAttribute("class", "hm-ghost"); hung.appendChild(p); });
+    var parts = FIGURE.map(function (d) {
       var p = line(d);
       p.setAttribute("class", "hm-part");
       p.setAttribute("pathLength", "1");
-      art.appendChild(p);
+      hung.appendChild(p);
       return p;
     });
     var field = el("div", "gs-field hm-field");
@@ -114,20 +107,7 @@
     field.appendChild(slots);
     wrap.appendChild(field);
 
-    var kb = el("div", "gs-keys");
-    kb.setAttribute("aria-label", "Keyboard");
-    var keyEls = {};
-    KEY_ROWS.forEach(function (lineKeys) {
-      var kr = el("div", "gs-key-row");
-      lineKeys.split("").forEach(function (ch) {
-        var b = el("button", "gs-key", ch.toUpperCase());
-        b.type = "button";
-        b.setAttribute("data-k", ch);
-        keyEls[ch] = b;
-        kr.appendChild(b);
-      });
-      kb.appendChild(kr);
-    });
+    var pad = K.keyboard(false), kb = pad.el, keyEls = pad.keys;
     wrap.appendChild(kb);
     container.appendChild(wrap);
 
@@ -137,12 +117,10 @@
       bestStat.textContent = stats.best || "\u2013";
     }
     function size() {
-      var phone = root.innerWidth < 760;
-      var n = game ? game.word.length : 8;
-      var w = Math.min(container.clientWidth || 400, 520);
-      var t = Math.floor(Math.max(28, Math.min(54, (w - 8 * (n - 1)) / n)));
+      var n = game ? game.word.length : 8, r = K.room(field);
+      var t = Math.floor(Math.max(26, Math.min(56, (r.w - 8 * (n - 1)) / n)));
       slots.style.setProperty("--gs-tile", t + "px");
-      art.style.height = (phone ? Math.max(110, Math.min(170, root.innerHeight - 560)) : 170) + "px";
+      art.style.height = Math.max(110, Math.min(300, r.h - t - 24)) + "px";
     }
     root.addEventListener("resize", function () { if (active) size(); });
 
@@ -177,7 +155,9 @@
     function begin(saved) {
       game = new Game(saved ? saved.word : words[Math.floor(Math.random() * words.length)]);
       if (saved) saved.tried.forEach(function (c) { game.guess(c); });
-      againBtn.hidden = true;
+      mainBtn.textContent = "Give up";
+      mainBtn.classList.remove("is-again");
+      hung.classList.remove("hm-swing");
       bestLabel.textContent = "Best";
       size();
       paint();
@@ -194,10 +174,16 @@
       save("hangman:stats", stats);
       if (stats.best) save("best:hangman", { streak: stats.best, date: stats.bestDate });
       bestLabel.textContent = newBest ? "New best" : "Best";
-      againBtn.hidden = false;
-      againBtn.focus({ preventScroll: true });
+      mainBtn.textContent = "Play again";
+      mainBtn.classList.add("is-again");
+      mainBtn.focus({ preventScroll: true });
       persist();
       showStats();
+      if (game.status === "won") [].forEach.call(slots.children, function (t, i) { if (t.animate) t.animate([{ transform: "none" }, { transform: "translateY(-10px)", offset: 0.4 }, { transform: "none" }], { duration: 380, delay: 60 + i * 60, easing: "cubic-bezier(.3,.6,.4,1)" }); });
+      else hung.classList.add("hm-swing");
+      if (game.status === "won") K.sfx.win(); else K.sfx.lose();
+      K.say((game.status === "won" ? "Solved: " : "The word was ") + game.word);
+      if (newBest && opts.onRecord) opts.onRecord();
     }
     function press(c) {
       if (!game) return;
@@ -205,7 +191,10 @@
       if (!/^[a-z]$/.test(c)) return;
       var before = game.misses(), res = game.guess(c);
       if (res === "used" || res === "over") return;
-      paint(game.misses() > before ? before : undefined);
+      var hit = game.misses() === before, was = [].map.call(slots.children, function (t) { return t.textContent; });
+      paint(hit ? undefined : before);
+      if (hit) [].forEach.call(slots.children, function (t, i) { if (t.textContent && !was[i] && t.animate) t.animate([{ transform: "translateY(6px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 200, delay: i * 25, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" }); });
+      if (res !== "won" && res !== "lost") { if (hit) K.sfx.right(game.tried.length - before - 3); else K.sfx.wrong(); }
       persist();
       if (res === "won" || res === "lost") { paint(); finish(); }
     }
@@ -223,7 +212,10 @@
       press(b.getAttribute("data-k"));
       if (e.detail > 0) b.blur();
     });
-    againBtn.addEventListener("click", function () { begin(); });
+    K.sure(mainBtn, function () { return game && game.status === "playing"; }, function () {
+      if (!game) return;
+      if (game.status === "playing") { game.status = "lost"; paint(); finish(); } else begin();
+    });
 
     function ready() {
       if (words) return Promise.resolve(words);

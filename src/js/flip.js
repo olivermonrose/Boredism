@@ -94,27 +94,17 @@
     var game = null, moves = 0, status = "playing", elapsed = 0, t0 = 0, tick = null, active = false, started = false;
 
     var wrap = el("div", "flip");
-    var bar = el("div", "mine-bar flip-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var movesEl = stat("Moves"), parEl = stat("Par"), timeEl = stat("Time"), bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var movesEl = bar.stat("Moves"), parEl = bar.stat("Par"), timeEl = bar.stat("Time", "0:00"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var newBtn = el("button", "ghost-btn", "New game"); // Play again once cleared
-    newBtn.type = "button";
-    tools.appendChild(newBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var newBtn = bar.button("New game"); // Play again once cleared
+    wrap.appendChild(bar.el);
     var field = el("div", "flip-field");
     var grid = el("div", "flip-grid");
-    grid.setAttribute("role", "grid");
-    grid.setAttribute("aria-label", "Flip, 5 by 5");
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", "Flip, 5 by 5. A pressed square is still dark.");
     var cells = [];
     for (var i = 0; i < N * N; i++) {
       var b = el("button", "flip-cell");
@@ -125,16 +115,9 @@
       cells.push(b);
     }
     field.appendChild(grid);
-    var note = el("div", "mine-note");
-    note.setAttribute("aria-live", "polite");
-    var noteText = el("p", "mine-note-text");
-    var againBtn = el("button", "play-btn small", "New board");
-    againBtn.type = "button";
-    note.appendChild(noteText);
-    note.appendChild(againBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
+    var resetBtn = K.button("Start over", "The same board, from the beginning");
+    wrap.appendChild(K.tools([resetBtn]));
     container.appendChild(wrap);
 
     function paint() {
@@ -147,22 +130,21 @@
     }
     function showBest() { var b = load("best:flip", null); bestStat.textContent = b ? clock(b.ms) : "\u2013"; }
     function size() {
-      var phone = root.innerWidth < 760;
-      var w = Math.min(container.clientWidth || 400, 440);
-      var h = root.innerHeight - (phone ? 260 : 340);
-      grid.style.setProperty("--flip", Math.max(240, Math.min(w, h)) + "px");
+      var r = K.room(field);
+      grid.style.setProperty("--flip", Math.floor(Math.max(230, Math.min(r.w, r.h, 520))) + "px");
     }
     function run() { stop(); t0 = performance.now() - elapsed; tick = setInterval(function () { elapsed = performance.now() - t0; timeEl.textContent = clock(elapsed); }, 250); }
     function stop() { if (tick) { clearInterval(tick); tick = null; } }
-    function newBoard() {
-      game = generate();
-      moves = 0;
+    var first = null; // the board as it was dealt
+    function newBoard(saved) {
+      game = saved ? { board: saved.board, par: saved.par } : generate();
+      first = saved ? saved.first : game.board.slice();
+      moves = saved ? saved.moves : 0;
       status = "playing";
-      elapsed = 0;
-      started = false;
+      elapsed = saved ? saved.elapsed : 0;
+      started = !!saved;
       stop();
-      timeEl.textContent = "0:00";
-      note.hidden = true;
+      timeEl.textContent = clock(elapsed);
       newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       paint();
       showBest();
@@ -176,22 +158,35 @@
       cells[i].classList.remove("hit");
       void cells[i].offsetWidth;
       cells[i].classList.add("hit");
-      if (game.board.every(function (v) { return !v; })) win();
+      if (game.board.every(function (v) { return !v; })) win(i); else K.sfx.place();
     }
-    function win() {
+    function win(from) {
       status = "won";
       stop();
       var b = load("best:flip", null), isBest = !b || elapsed < b.ms;
       if (isBest) save("best:flip", { ms: Math.round(elapsed), date: Date.now() });
       showBest();
-      noteText.textContent = "Cleared in " + moves + " move" + (moves === 1 ? "" : "s") + (moves === game.par ? ", par!" : " (par " + game.par + ").") + (isBest ? " New best time!" : "");
       // no box over the board (Oliver): the stat row says it
       bestLabel.textContent = isBest ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
+      // a last wave runs out from the square you pressed
+      cells.forEach(function (c, i) {
+        var d = Math.hypot(i % N - from % N, Math.floor(i / N) - Math.floor(from / N));
+        if (c.animate) c.animate([{ transform: "none" }, { transform: "scale(.82)", offset: 0.4 }, { transform: "none" }], { duration: 340, delay: 80 + d * 70, easing: "ease-in-out" });
+      });
+      K.finish(field, true);
+      if (isBest && opts.onRecord) opts.onRecord();
+      newBtn.focus({ preventScroll: true });
     }
+    // one stop for Tab; the arrows move inside it, starting from the last square used
+    function stand(i, quiet) {
+      cells.forEach(function (c, k) { c.tabIndex = k === i ? 0 : -1; c.toggleAttribute("data-keys", k === i); });
+      if (!quiet) cells[i].focus();
+    }
+    stand(0, true);
     grid.addEventListener("click", function (e) {
       var c = e.target.closest(".flip-cell");
-      if (c) tap(+c.getAttribute("data-i"));
+      if (c) { stand(+c.getAttribute("data-i"), true); tap(+c.getAttribute("data-i")); }
     });
     grid.addEventListener("keydown", function (e) {
       var c = e.target.closest && e.target.closest(".flip-cell");
@@ -200,28 +195,37 @@
       if (d !== undefined) {
         e.preventDefault();
         var j = i + d;
-        if (j >= 0 && j < N * N && !(Math.abs(d) === 1 && Math.floor(j / N) !== Math.floor(i / N))) cells[j].focus();
+        if (j >= 0 && j < N * N && !(Math.abs(d) === 1 && Math.floor(j / N) !== Math.floor(i / N))) stand(j);
       }
     });
-    newBtn.addEventListener("click", newBoard);
-    // the end box can be tapped away to see the board behind it
-    note.addEventListener("click", function (e) { if (e.target !== againBtn) note.hidden = true; });
-    againBtn.addEventListener("click", newBoard);
+    function going() { return status === "playing" && started; }
+    K.sure(newBtn, going, function () { newBoard(); });
+    resetBtn.addEventListener("click", function () {
+      if (!going() || !moves) return;
+      first.forEach(function (v, i) { game.board[i] = v; });
+      moves = 0; // the clock runs on
+      K.sfx.undo();
+      paint();
+    });
     root.addEventListener("resize", function () { if (active) size(); });
 
     return {
       show: function () {
         active = true;
-        if (!game) newBoard();
+        if (!game) { var s = opts.saved; newBoard(s && s.board && s.board.length === N * N && s.first ? s : null); }
         size();
         showBest();
         if (status === "playing" && started) run();
       },
       hide: function () { active = false; stop(); },
+      snapshot: function () {
+        if (tick) elapsed = performance.now() - t0;
+        return going() ? { board: game.board, par: game.par, first: first, moves: moves, elapsed: Math.round(elapsed) } : null;
+      },
       readColors: function () {},
       frame: grid,
       tap: tap,
-      newBoard: newBoard,
+      newBoard: function () { newBoard(); },
       get game() { return game; },
       get moves() { return moves; },
       get status() { return status; },

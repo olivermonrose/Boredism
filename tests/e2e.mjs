@@ -3,10 +3,40 @@
 //
 //   npm run build && npm run test:e2e
 //
+// The checks come in seven parts, each in its own browser and run side by side;
+// "node tests/e2e.mjs 3" runs one of them on its own.
+//
 // Screenshots go to scratch/shots/ for a visual check.
 import puppeteer from "puppeteer";
+import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
+
+const PARTS = 7;
+const part = +process.argv[2] || 0;
+if (!part) {
+  const queue = Array.from({ length: PARTS }, (_, i) => i + 1);
+  const out = [], sum = [0, 0];
+  let bad = false;
+  const run = (n) => new Promise((done) => {
+    const p = spawn(process.execPath, [fileURLToPath(import.meta.url), String(n)]);
+    out[n] = "";
+    p.stdout.on("data", (d) => { out[n] += d; });
+    p.stderr.on("data", (d) => { out[n] += d; });
+    p.on("close", (code) => {
+      const m = /(\d+) passed, (\d+) failed/.exec(out[n]);
+      if (code || !m) bad = true;
+      if (m) { sum[0] += +m[1]; sum[1] += +m[2]; }
+      console.log(`---- part ${n}\n${out[n]}`);
+      done();
+    });
+  });
+  const worker = async () => { while (queue.length) await run(queue.shift()); };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(3, cpus().length - 1)) }, worker));
+  console.log(`\nAll parts: ${sum[0]} passed, ${sum[1]} failed${bad && !sum[1] ? " (a part stopped early)" : ""}`);
+  process.exit(bad ? 1 : 0);
+}
 
 const FILE = fileURLToPath(new URL("../dist/boredism.html", import.meta.url));
 const SHOTS = fileURLToPath(new URL("../scratch/shots/", import.meta.url));
@@ -41,6 +71,16 @@ async function typeSlow(s, delay = 35) {
 }
 async function clearBox() {
   await page.$eval("#answer", (e) => { e.value = ""; e.dispatchEvent(new Event("input")); });
+}
+// Give up asks "Sure?" once there's something to lose.
+async function giveUp() {
+  await page.click("#giveUp");
+  if (await page.evaluate(() => window.Boredism.game.status !== "ended")) await page.click("#giveUp");
+}
+// The same for any game's main button.
+async function press(sel) {
+  await page.click(sel);
+  if (await page.$eval(sel, (e) => e.classList.contains("is-sure"))) await page.click(sel);
 }
 // ---- globe helpers
 const frames = (n = 2) => page.evaluate((n) => new Promise((r) => {
@@ -110,7 +150,7 @@ async function play(mode, opts = {}) {
   await stillMenu("#menu");
   await page.click(`.card[data-mode="${mode}"]`);
   await page.waitForSelector("#playBtn", { visible: true });
-  if (opts.stopwatch) await page.click('input[name="timerType"][value="stopwatch"]');
+  if (opts.stopwatch) await page.click('#timerType [data-type="stopwatch"]');
   if (opts.min !== undefined) {
     await page.$eval("#limitMin", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, String(opts.min));
     await page.$eval("#limitSec", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, String(opts.sec || 0));
@@ -119,7 +159,24 @@ async function play(mode, opts = {}) {
   await page.waitForSelector("#answer", { visible: true });
 }
 
+let hs, f, c;
+// What the launcher is showing.
+const hubState = () => page.evaluate(() => ({
+  place: window.Boredism.place,
+  title: document.title,
+  hub: !document.getElementById("hub").hidden,
+  menu: !document.getElementById("menu").hidden,
+  h1: document.getElementById("hubTitle").textContent,
+  back: document.getElementById("hubBack").hidden ? null : document.getElementById("hubBack").textContent,
+  rows: [...document.querySelectorAll("#hubList .card")].map((c) => c.querySelector("h2").textContent + "|" + c.querySelector(".card-meta").textContent),
+}));
+async function clickCountry(id, exact) {
+  const pt = await pointOf(id);
+  await page.mouse.click(pt.x + (exact ? 0 : 12), pt.y + (exact ? 0 : 6));
+}
+
 // ---------------------------------------------------------------- menu
+if (part === 1) {
 console.log("Menu");
 await fresh();
 check((await page.$$(".card[data-mode]")).length === 6, "menu shows three modes, then Flags, Capitals and Shapes");
@@ -161,16 +218,7 @@ check(carried[0] === "150/197 in 11:40" && carried[1], "a personal best saved un
 // ---------------------------------------------------------------- launcher
 console.log("Launcher: home, Geographism., Globe");
 await fresh();
-const hubState = () => page.evaluate(() => ({
-  place: window.Boredism.place,
-  title: document.title,
-  hub: !document.getElementById("hub").hidden,
-  menu: !document.getElementById("menu").hidden,
-  h1: document.getElementById("hubTitle").textContent,
-  back: document.getElementById("hubBack").hidden ? null : document.getElementById("hubBack").textContent,
-  rows: [...document.querySelectorAll("#hubList .card")].map((c) => c.querySelector("h2").textContent + "|" + c.querySelector(".card-meta").textContent),
-}));
-let hs = await hubState();
+hs = await hubState();
 check(hs.place === "home" && hs.hub && !hs.menu && hs.title === "Boredism", "the game opens on the home screen " + JSON.stringify(hs));
 check(hs.h1 === "Pick Something To Play." && hs.back === null && hs.rows.join() === "Geographism.|,Gameism.|,Wordism.|,Logicism.|,Recallism.|" && !(await page.$("#homeCredits")) && !(await page.evaluate(() => "Credits" in window)), "home lists Geographism., Gameism., Wordism., Logicism. and Recallism., with no Luckism. or credits " + JSON.stringify(hs));
 check(await page.evaluate(() => { const r = document.getElementById("hubMark").getBoundingClientRect(); return r.width > 300 && getComputedStyle(document.querySelector("#hubMark rect")).stroke !== "none"; }), "home shows the Boredism mark large");
@@ -444,7 +492,7 @@ check(await page.$eval("#answer", (e) => e.disabled), "typing is off while pause
 const t1 = await text("#timer");
 await sleep(1500);
 check((await text("#timer")) === t1, "clock stops while paused");
-await page.click("#resumeBtn");
+await page.click("#pauseBtn");
 check(!(await visible("#pauseOverlay")), "resume shows the board again");
 const before = await page.evaluate(() => window.Boredism.game.addedMin);
 await page.click("#addMinute");
@@ -580,14 +628,14 @@ await page.click("#toggleLocations + .track");
 
 console.log("World Map: give up");
 const nFound = (await found()).length;
-await page.click("#giveUp");
+await giveUp();
 check(await visible("#endPanel"), "end screen appears");
 check(!(await visible("#answer")), "answer box disappears at the end");
-check((await text("#endPct")) === `You got ${Math.floor((nFound / 197) * 100)}%`, "end screen shows the percentage");
+check((await text("#endPct")) === `${Math.floor((nFound / 197) * 100)}%`, "end screen shows the percentage");
 check((await page.evaluate(() => Object.values(window.Boredism.mapView.state).filter((x) => x === "missed").length)) === 197 - nFound, "every missed country is marked missed");
 await look("DZA", 1);
 check(await dotted("DZA"), "missed Algeria gets the dot screen");
-check((await text("#endBest")).includes("added minutes"), "run with +1:00 doesn't count as a best");
+check((await text("#endBest")).includes("doesn't count as a best"), "run with +1:00 doesn't count as a best");
 await page.screenshot({ path: SHOTS + "06-map-end.png" });
 
 console.log("Timer options");
@@ -604,12 +652,12 @@ await play("map", { stopwatch: true });
 check(!(await visible("#addMinute")), "+1:00 hidden in stopwatch mode");
 await sleep(2200);
 check(tsec(await text("#timer")) >= 2, "stopwatch counts up");
-check((await text("#timerLabel")) === "Stopwatch", "timer label says Stopwatch");
-await page.click("#giveUp");
+check(await page.$eval('#timerType [data-type="stopwatch"]', (e) => e.getAttribute("aria-pressed") === "true"), "the picker says Stopwatch");
+await giveUp();
 await page.click("#backToMenu");
 await page.click('.card[data-mode="map"]');
-check(await page.$eval('input[name="timerType"][value="stopwatch"]', (e) => e.checked), "timer choice is remembered");
-await page.click('input[name="timerType"][value="countdown"]');
+check(await page.$eval('#timerType [data-type="stopwatch"]', (e) => e.getAttribute("aria-pressed") === "true"), "timer choice is remembered");
+await page.click('#timerType [data-type="countdown"]');
 await page.click("#backToMenu");
 
 // ---------------------------------------------------------------- turning
@@ -660,7 +708,7 @@ await answer("canada");
 await sleep(1800);
 oc = await offCentre("CAN");
 check(oc.d < 0.01, "a quick second answer carries on to the newer country");
-await page.click("#giveUp");
+await giveUp();
 await page.click("#backToMenu");
 
 // ---------------------------------------------------------------- list mode
@@ -681,7 +729,7 @@ check(await page.$eval('.slot[data-id="PRK"]', (e) => e.textContent === "North K
 check(!(await page.$eval('.slot[data-id="GMB"]', (e) => e.classList.contains("flash"))), "only the newest answer flashes");
 check(await page.$eval(".continent-filter", (e) => e.hidden), "no continent buttons while playing");
 await page.screenshot({ path: SHOTS + "07-list-playing.png" });
-await page.click("#giveUp");
+await giveUp();
 check((await page.$$(".slot.missed")).length === 195, "missed names are revealed in the list");
 const filterInfo = () => page.evaluate(() => ({
   shown: !document.querySelector(".continent-filter").hidden,
@@ -717,7 +765,13 @@ fi = await filterInfo();
 check(!fi.shown && fi.hi.length === 0, "playing again hides the buttons and clears the grey");
 await page.click("#backToMenu");
 
+}
+
 // ---------------------------------------------------------------- click mode
+if (part === 2) {
+await fresh();
+await page.evaluate(() => window.Boredism.go("globeism"));
+await sleep(1500);
 console.log("Click & Name mode");
 await page.click('.card[data-mode="click"]');
 await page.waitForSelector("#playBtn", { visible: true });
@@ -776,10 +830,6 @@ console.log("    " + steps.map((s) => s.from + ">" + s.to + (s.border ? "" : "*"
 check(steps.every((s) => s.ok), "25 answers in a row: every next country came from the nearby pool");
 check(steps.every((s) => s.same), "25 answers in a row: every next country is on the same continent");
 check(steps.every((s) => s.border || !s.mustBorder), "whenever the last country still has an unfound neighbour, the next one borders it");
-async function clickCountry(id, exact) {
-  const pt = await pointOf(id);
-  await page.mouse.click(pt.x + (exact ? 0 : 12), pt.y + (exact ? 0 : 6));
-}
 const pick = (await found()).includes("BRA") || third === "BRA" ? "AUS" : "BRA";
 await look(pick, 1);
 await clickCountry(pick);
@@ -844,14 +894,14 @@ check(panned, "the globe turns to centre a highlighted country that was out of s
 // first country differs between games
 const firsts = new Set();
 for (let i = 0; i < 4; i++) {
-  await page.click("#giveUp");
+  await giveUp();
   await page.click("#replayBtn");
   await page.click("#playBtn");
   firsts.add(await sel());
 }
 check(firsts.size > 1, "the first country is random each game");
-await page.click("#giveUp");
-await page.click("#endMenuBtn");
+await giveUp();
+await page.click("#backToMenu");
 
 // ---------------------------------------------------------------- full game
 console.log("Full game and personal best");
@@ -863,10 +913,10 @@ for (const n of names) {
 }
 await sleep(500);
 check(await visible("#endPanel"), "naming all 197 ends the game");
-check((await text("#endPct")) === "You got 100%", "100% at the end");
-check((await text("#endBest")) === "New personal best!", "personal best saved");
+check((await text("#endPct")) === "100%", "100% at the end");
+check((await text("#quizBestLabel")) === "New best", "personal best saved");
 await page.screenshot({ path: SHOTS + "10-perfect.png" });
-await page.click("#endMenuBtn");
+await page.click("#backToMenu");
 const record = await page.evaluate(() => [document.querySelector('[data-best="map"] .record-score').textContent, document.querySelector('[data-best="map"] .record-date').textContent]);
 const today = await page.evaluate(() => new Date().toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }));
 check(record[0].startsWith("197/197 in ") && record[1] === "Personal best, " + today, "menu shows the personal best with the date it was set: " + JSON.stringify(record));
@@ -887,8 +937,8 @@ for (const [mode, how] of [["map", "#backToMenu"], ["list", "#brandHome"], ["cli
   await page.keyboard.type("zzq");
   const b = await boxState();
   check(b.v === "zzq" && !b.dis && !b.ro && b.focus, `pause, then the menu, then a new game: typing works (${mode}) ` + JSON.stringify(b));
-  await page.click("#giveUp");
-  await page.click("#endMenuBtn");
+  await giveUp();
+  await page.click("#backToMenu");
 }
 // the app being hidden pauses the game by itself
 await play("map");
@@ -964,16 +1014,20 @@ check(ca.shown && ca.ink, "the caret is ink on the dark look too " + JSON.string
 await page.click('#lookSwitch button[data-look="paper"]');
 await page.click("#pauseBtn");
 check(!(await caretAt()).shown, "no caret while paused");
-await page.click("#resumeBtn");
+await page.click("#pauseBtn");
 check((await caretAt()).shown, "the caret comes back on resume");
 await page.evaluate(() => answer.blur());
 check(!(await caretAt()).shown, "no caret when the box isn't taking typing");
-await page.click("#giveUp");
+await giveUp();
 check(!(await caretAt()).shown, "no caret after the game ends");
-await page.click("#endMenuBtn");
+await page.click("#backToMenu");
 await page.evaluate(() => localStorage.clear());
 
+}
+
 // ---------------------------------------------------------------- America.
+if (part === 3) {
+await fresh();
 console.log("America: the 50 states");
 await fresh();
 // ---- helpers for the states' globe
@@ -1081,9 +1135,9 @@ await page.click("#mapBoard .zoom-controls [data-z=\"reset\"]");
 await sleep(900);
 const home = await page.evaluate(() => ({ k: window.Boredism.mapView.k, lon: window.Boredism.mapView.lon, label: document.querySelector('#mapBoard [data-z="reset"]').getAttribute("aria-label") }));
 check(Math.abs(home.lon + 120.9) < 1 && home.k > 1.5 && home.label === "Show all 50 states", "the reset button comes back to all 50 states " + JSON.stringify(home));
-await page.click("#giveUp");
+await giveUp();
 check((await text("#endDetail")).startsWith("3 of 50 states in "), "the end screen counts states: " + (await text("#endDetail")));
-await page.click("#endMenuBtn");
+await page.click("#backToMenu");
 
 // Blind
 await play("list", { quiz: "americanism" });
@@ -1092,13 +1146,13 @@ check(bl.cols.join() === "10,10,10,10,10" && bl.desc.startsWith("Name every stat
 await typeSlow("maine");
 await typeSlow("texas");
 check(await page.evaluate(() => document.querySelector('#listBoard [data-id="ME"]').textContent === "Maine"), "a named state drops into its slot");
-await page.click("#giveUp");
+await giveUp();
 const regions = await page.evaluate(() => [...document.querySelectorAll('#listBoard [data-quiz="americanism"] .continent-filter button')].map((b) => b.textContent));
 check(regions.join() === "Northeast1/11,Midwest0/14,South1/11,West0/14", "the review buttons are the four regions, with counts " + JSON.stringify(regions));
 await page.click('#listBoard [data-quiz="americanism"] .continent-filter button[data-cont="South"]');
 const south = await page.evaluate(() => document.querySelectorAll('#listBoard [data-quiz="americanism"] .slot.cont-hi').length);
 check(south === 11, "South greys out its 11 states");
-await page.click("#endMenuBtn");
+await page.click("#backToMenu");
 
 // Location
 await play("click", { quiz: "americanism" });
@@ -1113,8 +1167,8 @@ const sel1 = await page.evaluate(() => window.Boredism.mapView.selected);
 check((await found()).join() === sel0 && sel1 && sel1 !== sel0 && (nb.length === 0 || nb.includes(sel1)), `naming it lights up a bordering state in the same region (${sel0} > ${sel1})`);
 const hiNext = await page.evaluate(() => window.Boredism.unfoundNear("HI"));
 check(hiNext.length === 3 && !hiNext.includes("HI") && (await page.evaluate((ids) => ids.every((s) => window.GEO_STATES.find((x) => x.id === s).cont === "West"), hiNext)), "Hawaii has no neighbours, so the next one is one of the 3 nearest " + JSON.stringify(hiNext));
-await page.click("#giveUp");
-await page.click("#endMenuBtn");
+await giveUp();
+await page.click("#backToMenu");
 
 // a full game
 await play("map", { quiz: "americanism" });
@@ -1124,10 +1178,10 @@ for (const n of states) {
   if (await page.evaluate(() => !!window.Boredism.game.pending)) await sleep(680);
 }
 await sleep(400);
-check((await text("#endPct")) === "You got 100%" && (await text("#endBest")) === "New personal best!",
+check((await text("#endPct")) === "100%" && (await text("#quizBestLabel")) === "New best",
   "naming all 50 ends the game with a perfect score and a personal best");
 await page.screenshot({ path: SHOTS + "23-americanism-perfect.png" });
-await page.click("#endMenuBtn");
+await page.click("#backToMenu");
 mt = await amMenu();
 check(mt.bests[0].startsWith("50/50 in "), "the record shows on America's menu " + JSON.stringify(mt.bests));
 const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("best")));
@@ -1148,8 +1202,8 @@ check(mt.h1 === "Globe" && mt.sub === "Name Every Country On Earth." && mt.bests
 check(await page.evaluate(() => window.Boredism.menuGlobe.autoSpin >= 7), "and its globe turns");
 await play("map");
 check((await text("#score")) === "0/197" && (await text("#gameRules")).includes("country"), "Globe's game still has the 197 countries");
-await page.click("#giveUp");
-await page.click("#endMenuBtn");
+await giveUp();
+await page.click("#backToMenu");
 await page.evaluate(() => localStorage.clear());
 
 // ---------------------------------------------------------------- Flags
@@ -1176,7 +1230,7 @@ let fs0 = await flagState();
 const fhead = await page.evaluate(() => ({ title: document.getElementById("gameTitle").textContent, desc: document.getElementById("gameRules").textContent, timer: document.getElementById("timer").textContent,
   panel: !document.getElementById("flagPanel").hidden, globe: !document.getElementById("mapBoard").hidden }));
 check(fhead.title === "Flags" && fhead.desc.startsWith("Name each country's flag.") && fhead.timer === "15:00" && fhead.panel && fhead.globe, "Flags: the flag beside the globe, 15:00 by default " + JSON.stringify(fhead));
-check(!fs0.shown && !fs0.strip, "no flag until you press Play");
+check(!fs0.src && !fs0.name && fs0.strip, "a blank card until you press Play " + JSON.stringify({ src: fs0.src, strip: fs0.strip }));
 await page.click("#playBtn");
 fs0 = await flagState();
 check(fs0.order.length === 197 && new Set(fs0.order).size === 197 && fs0.cursor === 0 && fs0.count === "Flag 1 of 197", "Play deals all 197 flags in a random order " + fs0.count);
@@ -1208,7 +1262,7 @@ check(fs1.cursor === 0 && fs1.name === (await flagNameOf(firstFlag)) && fs1.alt 
 check(fs1.order.join() === fs0.order.join(), "the order never changes during the game");
 await page.click('.flag-cell[data-i="7"]');
 check((await flagState()).cursor === 7, "jump ahead to #8");
-await page.click("#giveUp");
+await giveUp();
 fs1 = await flagState();
 check(fs1.missed === 196 && fs1.name.endsWith("(missed)"), "giving up shows the missed flags' names " + fs1.name);
 check((await text("#endDetail")).startsWith("1 of 197 flags in "), "the end screen counts flags");
@@ -1226,7 +1280,7 @@ await page.evaluate(() => window.Boredism.setLook("slate"));
 check(parseFloat((await flagState()).opacity) < 1, "dark look: the flag is still transparent");
 await page.screenshot({ path: SHOTS + "30-flagism.png" });
 await page.evaluate(() => window.Boredism.setLook("paper"));
-await page.click("#endMenuBtn");
+await page.click("#backToMenu");
 
 // the 50 state flags, a full game
 await play("flag", { quiz: "americanism" });
@@ -1252,7 +1306,7 @@ for (let k = 0; k < 50; k++) {
   await page.$eval("#answer", (e, v) => { e.value = v; e.dispatchEvent(new Event("input")); }, nm);
 }
 await sleep(300);
-check((await text("#endPct")) === "You got 100%" && (await text("#endBest")) === "New personal best!", "all 50 state flags: a perfect game");
+check((await text("#endPct")) === "100%" && (await text("#quizBestLabel")) === "New best", "all 50 state flags: a perfect game");
 {
   const order = await page.evaluate(() => window.Boredism.game.order.slice());
   await page.evaluate(() => window.Boredism.mapView.focus("TX"));
@@ -1266,7 +1320,7 @@ check((await text("#endPct")) === "You got 100%" && (await text("#endBest")) ===
   await sleep(100);
   check((await page.evaluate(() => window.Boredism.game.cursor)) === order.indexOf("TX") && (await text("#flagCount")) === "Flag " + (order.indexOf("TX") + 1) + " of 50" && (await text("#flagName")) === "Texas", "after the game, clicking Texas on the globe shows Texas's flag and number");
 }
-await page.click("#endMenuBtn");
+await page.click("#backToMenu");
 check(await page.evaluate(() => localStorage.getItem("boredism:best:americanism:flag") !== null && document.querySelector('[data-best="flag"] .record-score').textContent.startsWith("50/50")), "the record lands on America's Flags row");
 await page.evaluate(() => localStorage.clear());
 
@@ -1298,11 +1352,11 @@ console.log("Capitals and Shapes");
   await jump("BOL"); await put("la paz");
   await jump("CIV"); await put("Yamoussoukro");
   check(await page.evaluate(() => ["UKR", "BOL", "CIV"].every((id) => window.Boredism.game.found.has(id))), "other accepted capitals count (Kiev, La Paz), accents optional " + JSON.stringify(await found()));
-  await page.click("#giveUp");
+  await giveUp();
   await page.evaluate(() => { const B = window.Boredism, i = B.game.order.findIndex((id) => !B.game.found.has(id)); document.querySelectorAll("#flagStrip .flag-cell")[i].click(); });
   d = await deckState();
   check(/^[34] of 197 capitals in /.test(await text("#endDetail")) && / \(missed\)$/.test(d.name), "the end screen counts capitals; missed ones show their capital " + d.name);
-  await page.click("#endMenuBtn");
+  await page.click("#backToMenu");
   // Shapes: only the outline, no name
   await play("shape");
   d = await deckState();
@@ -1314,8 +1368,8 @@ console.log("Capitals and Shapes");
   const tiny = await page.evaluate(() => { document.querySelectorAll("#flagStrip .flag-cell")[window.Boredism.game.order.indexOf("VAT")].click(); const b = document.querySelector("#deckShape path").getBBox(); return Math.round(Math.max(b.width, b.height)); });
   check(tiny > 150, "even Vatican City fills the frame " + tiny);
   await page.screenshot({ path: SHOTS + "32-shapes.png" });
-  await page.click("#giveUp");
-  await page.click("#endMenuBtn");
+  await giveUp();
+  await page.click("#backToMenu");
   // America: state capitals, a full game
   await play("capital", { quiz: "americanism" });
   d = await deckState();
@@ -1325,8 +1379,8 @@ console.log("Capitals and Shapes");
     await put(await page.evaluate((id) => window.GEO_CAPITALS.states[id][0], cur));
   }
   await sleep(300);
-  check((await text("#endPct")) === "You got 100%", "all 50 state capitals: a perfect game");
-  await page.click("#endMenuBtn");
+  check((await text("#endPct")) === "100%", "all 50 state capitals: a perfect game");
+  await page.click("#backToMenu");
   check(await page.evaluate(() => document.querySelector('[data-best="capital"] .record-score').textContent.startsWith("50/50")), "the record lands on America's Capitals row");
   await play("shape", { quiz: "americanism" });
   d = await deckState();
@@ -1341,7 +1395,7 @@ console.log("Capitals and Shapes");
       const ph = await page.evaluate(() => { const f = document.querySelector(".flag-frame").getBoundingClientRect(), a = document.getElementById("answer").getBoundingClientRect(), g = document.getElementById("mapBoard").getBoundingClientRect();
         return { frameTop: Math.round(f.top), answerBottom: Math.round(a.bottom), globeBottom: Math.round(g.bottom), sx: document.documentElement.scrollWidth - innerWidth }; });
       check(ph.sx <= 0 && ph.frameTop >= ph.answerBottom && ph.globeBottom <= 844 + 1, `on a phone (${look === "paper" ? "light" : "dark"}) ${mode === "capital" ? "Capitals" : "Shapes"} fits: the card under the answer box, the globe below ` + JSON.stringify(ph));
-      await page.click("#giveUp"); await page.click("#endMenuBtn");
+      await giveUp(); await page.click("#backToMenu");
     }
   }
   await page.evaluate(() => window.Boredism.setLook("paper"));
@@ -1349,7 +1403,11 @@ console.log("Capitals and Shapes");
   await page.evaluate(() => localStorage.clear());
 }
 
+}
+
 // ---------------------------------------------------------------- Gameism.
+if (part === 4) {
+await fresh();
 console.log("Gameism.: Stack and Mines");
 {
 await fresh();
@@ -1409,7 +1467,7 @@ const t1 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine;
 check(t0.st === "playing" && (t1.x !== t0.x || t0.t === "O") && (t1.r !== t0.r || t0.t === "O"), "Enter starts; arrows move and turn the piece " + JSON.stringify([t0, t1]));
 await page.keyboard.press("Space");
 await sleep(30);
-const t2 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine; return { score: e.score, filled: e.board.flat().filter(Boolean).length, score_ui: document.querySelector(".tet-stat-value").textContent }; });
+const t2 = await page.evaluate(() => { const e = window.Boredism.tetrism.engine; return { score: e.score, filled: e.board.flat().filter(Boolean).length, score_ui: document.querySelector("#tetrismPanel .tet-stat-value").textContent }; });
 check(t2.score > 0 && t2.filled === 4 && t2.score_ui === String(t2.score), "Space drops the piece hard and scores 2 a row " + JSON.stringify(t2));
 {
   // PC uses the same arrow-key layout as phones, under the well; no hold
@@ -1477,7 +1535,7 @@ await page.screenshot({ path: SHOTS + "42-mineism.png" });
 // clear every safe square
 await page.evaluate(() => { const M = window.Boredism.mineism, b = M.board; for (let i = 0; i < b.mine.length; i++) if (!b.mine[i] && b.state[i] !== 1) { if (b.state[i] === 2) M.flag(i); M.dig(i); } });
 await sleep(100);
-const won = await page.evaluate(() => ({ st: window.Boredism.mineism.board.status, note: (!!document.querySelector("#mineismPanel .is-again:not([hidden])") && document.querySelector("#mineismPanel .mine-note").hidden), best: JSON.parse(localStorage.getItem("boredism:best:mineism") || "null") }));
+const won = await page.evaluate(() => ({ st: window.Boredism.mineism.board.status, note: (!!document.querySelector("#mineismPanel .is-again:not([hidden])")), best: JSON.parse(localStorage.getItem("boredism:best:mineism") || "null") }));
 check(won.st === "won" && won.note && won.best && won.best.ms >= 0, "opening every safe square wins and keeps the best time " + JSON.stringify(won));
 await page.click("#arcadeBack");
 await sleep(1300);
@@ -1501,11 +1559,11 @@ await sleep(900);
   await page.mouse.up();
   check((await page.evaluate(() => window.Boredism.linkism.paths[0].length)) === drawn.want - 2, "dragging back along a line shortens it");
   await page.evaluate(() => window.Boredism.linkism.solve()); await sleep(100);
-  const solved = await page.evaluate(() => ({ won: window.Boredism.linkism.won, note: (!!document.querySelector("#linkismPanel .is-again:not([hidden])") && document.querySelector("#linkismPanel .mine-note").hidden) }));
+  const solved = await page.evaluate(() => ({ won: window.Boredism.linkism.won, note: (!!document.querySelector("#linkismPanel .is-again:not([hidden])")) }));
   const before = await page.evaluate(() => window.Boredism.linkism.level.pairs.map(String).join());
   await page.click("#linkismPanel .is-again"); await sleep(100);
   const after = await page.evaluate(() => ({ pairs: window.Boredism.linkism.level.pairs.map(String).join(), won: window.Boredism.linkism.won }));
-  check(solved.won && solved.note && after.pairs !== before && !after.won, "joining every pair and filling the grid solves it, and Next level brings a new random one " + JSON.stringify(solved));
+  check(solved.won && solved.note && after.pairs !== before && !after.won, "joining every pair and filling the grid solves it, and Play again brings a new random one " + JSON.stringify(solved));
   await page.click('#linkismPanel .link-size[data-size="5"]'); await sleep(100);
   check((await page.evaluate(() => window.Boredism.linkism.level.n)) === 5 && (await page.evaluate(() => localStorage.getItem("boredism:linkism:size"))) === "5", "the size buttons change the grid and are remembered");
 }
@@ -1529,7 +1587,7 @@ await sleep(900);
   // no room left: game over, and the best score is kept
   await page.evaluate(() => { const g = window.Boredism.blockism.game; g.board = g.board.map((_, i) => (i % 2 === (Math.floor(i / 8) % 2) ? 1 : 0)); g.board[1] = 0; g.board[0] = 0; g.hand = [[[0, 0]], null, [[0, 0], [1, 0], [2, 0]]]; window.Boredism.blockism.place(0, 0, 0); });
   await sleep(500);
-  const over = await page.evaluate(() => ({ over: window.Boredism.blockism.game.over, note: (!!document.querySelector("#blockismPanel .is-again:not([hidden])") && document.querySelector("#blockismPanel .mine-note").hidden), best: JSON.parse(localStorage.getItem("boredism:best:blockism") || "null") }));
+  const over = await page.evaluate(() => ({ over: window.Boredism.blockism.game.over, note: (!!document.querySelector("#blockismPanel .is-again:not([hidden])")), best: JSON.parse(localStorage.getItem("boredism:best:blockism") || "null") }));
   check(over.over && over.note && over.best && over.best.score > 0, "the game ends when no piece fits, and the best score is kept " + JSON.stringify(over));
 }
 await page.screenshot({ path: SHOTS + "48-blockism.png" });
@@ -1566,7 +1624,7 @@ await sleep(1200);
   // finish it: the last square solves it and keeps a best time for that mode
   const last = await page.evaluate(() => { const S = window.Boredism.sudokism, g = S.game; let k = -1; for (let i = 80; i >= 0; i--) if (!g.puzzle[i] && !g.entries[i]) { k = i; break; } S.fillAllBut(k); S.select(k); return { k, d: g.solution[k] }; });
   await page.keyboard.press(String(last.d)); await sleep(100);
-  const won = await page.evaluate(() => ({ won: window.Boredism.sudokism.game.won, note: (!!document.querySelector("#sudokismPanel .is-again:not([hidden])") && document.querySelector("#sudokismPanel .mine-note").hidden), best: JSON.parse(localStorage.getItem("boredism:best:sudokism:standard") || "null") }));
+  const won = await page.evaluate(() => ({ won: window.Boredism.sudokism.game.won, note: (!!document.querySelector("#sudokismPanel .is-again:not([hidden])")), best: JSON.parse(localStorage.getItem("boredism:best:sudokism:standard") || "null") }));
   check(won.won && won.note && won.best && won.best.ms >= 0, "filling every square right solves it and keeps a Standard best time " + JSON.stringify(won));
   // Hard
   await page.click('#sudokismPanel .link-size[data-mode="hard"]');
@@ -1578,7 +1636,7 @@ await sleep(1200);
   const before = await page.evaluate(() => window.Boredism.sudokism.game.puzzle.join(""));
   await page.click("#arcadeBack"); await sleep(1300);
   await page.click('#hubList .card[data-to="sudokism"]'); await sleep(1200);
-  const kept = await page.evaluate(() => { const g = window.Boredism.sudokism.game; return { same: g.puzzle.join(""), filled: g.entries.filter(Boolean).length, stored: JSON.parse(localStorage.getItem("boredism:sudokism:game")).entries.filter(Boolean).length }; });
+  const kept = await page.evaluate(() => { const g = window.Boredism.sudokism.game; return { same: g.puzzle.join(""), filled: g.entries.filter(Boolean).length, stored: JSON.parse(localStorage.getItem("boredism:sudokism:game:hard")).entries.filter(Boolean).length }; });
   check(kept.same === before && kept.filled === 1 && kept.stored === 1, "a puzzle left half-way is still there, and is saved " + JSON.stringify({ filled: kept.filled, stored: kept.stored }));
   const fit = await page.evaluate(() => { const t = document.querySelector(".sud-tools").getBoundingClientRect(); return { bottom: Math.round(t.bottom), vh: innerHeight }; });
   check(fit.bottom <= fit.vh, "on a computer the Sudoku board, pad and buttons fit on screen " + JSON.stringify(fit));
@@ -1613,7 +1671,7 @@ await page.waitForFunction(() => window.Boredism.guessism && window.Boredism.gue
   await page.keyboard.type("zzzzz"); await page.keyboard.press("Enter"); await sleep(100);
   const bad = await page.evaluate(() => ({ rows: window.Boredism.guessism.game.rows.length, msg: document.querySelector(".gs-msg").textContent }));
   for (let i = 0; i < 5; i++) await page.keyboard.press("Backspace");
-  check(bad.rows === 1 && /word list/.test(bad.msg), "a guess that isn't a word is refused " + JSON.stringify(bad));
+  check(bad.rows === 1 && bad.msg === "Not in the dictionary", "a guess that isn't a word is refused " + JSON.stringify(bad));
   // tap a square to type there, leaving gaps (M _ _ E R)
   {
     const sq3 = await page.evaluate(() => window.Boredism.guessism.tapSquare(3));
@@ -1638,8 +1696,8 @@ await page.waitForFunction(() => window.Boredism.guessism && window.Boredism.gue
   const g2 = await page.evaluate(() => [...document.querySelectorAll(".gs-row:nth-child(2) .gs-tile")].map((t) => t.className.replace("gs-tile filled ", "")).join());
   check(g2 === "moved,moved,moved,moved,out", "the on-screen keys type too, and letters in the wrong spot are marked " + g2);
   await page.keyboard.type("plays"); await page.keyboard.press("Enter"); await sleep(900);
-  const won = await page.evaluate(() => ({ st: window.Boredism.guessism.game.status, note: (!!document.querySelector("#guessismPanel .is-again:not([hidden])") && document.querySelector("#guessismPanel .mine-note").hidden), text: document.querySelector("#guessismPanel .mine-note-text").textContent, best: JSON.parse(localStorage.getItem("boredism:best:guessism") || "null") }));
-  check(won.st === "won" && won.note && /3/.test(won.text) && won.best && won.best.streak === 1, "solving it shows the tries and keeps the best streak " + JSON.stringify(won));
+  const won = await page.evaluate(() => ({ st: window.Boredism.guessism.game.status, note: (!!document.querySelector("#guessismPanel .is-again:not([hidden])")), text: document.querySelectorAll("#guessismPanel .tet-stat-value")[1].textContent, best: JSON.parse(localStorage.getItem("boredism:best:guessism") || "null") }));
+  check(won.st === "won" && won.note && won.text === "100%" && won.best && won.best.streak === 1, "solving it counts as solved and keeps the best streak " + JSON.stringify(won));
   const before = await page.evaluate(() => window.Boredism.guessism.game.answer);
   await page.click("#guessismPanel .is-again"); await sleep(100);
   const next = await page.evaluate(() => ({ rows: window.Boredism.guessism.game.rows.length, st: window.Boredism.guessism.game.status, n: window.BOREDISM_WORDS.answers.length }));
@@ -1658,7 +1716,7 @@ await page.click('#hubList .card[data-to="huntism"]');
 await sleep(1200);
 {
   await page.waitForFunction(() => window.Boredism.huntism.status === "playing", { timeout: 5000 });
-  const h0 = await page.evaluate(() => ({ cover: !document.querySelector(".hs-cover").hidden }));
+  const h0 = await page.evaluate(() => ({ cover: !!document.querySelector(".hs-cover") }));
   await page.waitForFunction(() => window.Boredism.huntism.status === "playing", { timeout: 5000 });
   const h1 = await page.evaluate(() => { const b = window.Boredism.huntism.board; return { letters: [...document.querySelectorAll(".hs-sq")].map((s) => s.textContent).join("").length, common: b.total() }; });
   check(!h0.cover && h1.letters >= 16 && h1.common >= 40, "Hunt starts as soon as it opens, with no box first, and deals a grid with at least 40 common words " + JSON.stringify({ h0, h1 }));
@@ -1793,15 +1851,15 @@ await page.screenshot({ path: SHOTS + "45-default-phone.png" });
   const back = await page.evaluate(() => document.activeElement === document.getElementById("answer"));
   check(shown && away && stays && back, "on a phone the hide-keyboard button puts the keyboard away until the answer box is tapped " + JSON.stringify({ shown, away, stays, back }));
 }
-await page.click("#giveUp"); await sleep(300);
+await giveUp(); await sleep(300);
 check(!(await page.evaluate(() => document.getElementById("game").hasAttribute("data-play"))), "after the game the phone page goes back to its usual layout");
 {
-  const end = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, stats: getComputedStyle(document.querySelector(".stats")).display, btn: Math.round(document.getElementById("endMenuBtn").getBoundingClientRect().right) }));
-  check(end.sw <= end.w && end.btn <= end.w && end.stats === "none", "on a phone the end screen fits the width, with no sideways scrolling " + JSON.stringify(end));
+  const end = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, box: !document.getElementById("pauseOverlay").hidden, btn: Math.round(document.getElementById("replayBtn").getBoundingClientRect().right) }));
+  check(end.sw <= end.w && end.btn <= end.w && !end.box, "on a phone the end screen fits the width, with no sideways scrolling " + JSON.stringify(end));
 }
 // phones: Flags keeps the flag right under the answer box and the globe at the bottom, with no scrolling
 await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-await page.click("#endMenuBtn"); await sleep(1500);
+await page.click("#backToMenu"); await sleep(1500);
 await page.click('.card[data-mode="flag"]'); await sleep(2500);
 await page.click("#playBtn"); await sleep(1500);
 {
@@ -1812,12 +1870,16 @@ await page.click("#playBtn"); await sleep(1500);
   check(fl.flagTop >= fl.answer && fl.flagTop - fl.answer < 30 && fl.next < 460 && fl.globeTop >= fl.next && fl.globeBottom <= fl.vh + 1 && !fl.scroll, "on a phone Flags shows the flag under the answer box and the globe at the bottom, all on one screen " + JSON.stringify(fl));
 }
 await page.screenshot({ path: SHOTS + "46-flag-phone.png" });
-await page.click("#giveUp"); await sleep(300);
+await giveUp(); await sleep(300);
 await page.setViewport({ width: 1366, height: 900 });
 await page.evaluate(() => localStorage.clear());
 }
 
+}
+
 // ---------------------------------------------------------------- Echo, Bricks, Pegs
+if (part === 5) {
+await fresh();
 console.log("Gameism.: Echo, Bricks and Pegs");
 {
 await page.setViewport({ width: 1366, height: 900 });
@@ -1827,10 +1889,10 @@ const waitFor = async (fn, arg, ms = 8000) => { const t0 = Date.now(); while (Da
 const fits = (sel) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { sideways: document.documentElement.scrollWidth > innerWidth + 1, left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), w: innerWidth, h: innerHeight, ok: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.width > 200 }; }, sel);
 // Echo
 await page.click('#hubList .card[data-to="echo"]'); await sleep(1300);
-let f = await fits(".echo-board");
+f = await fits(".echo-board");
 check(f.ok && !f.sideways, "Echo's board fits the screen " + JSON.stringify(f));
 const echoMouse = async (i) => { const c = await page.evaluate((i) => window.Boredism.echo.padCentre(i), i); await page.mouse.move(c.x, c.y); await page.mouse.down(); await sleep(60); await page.mouse.up(); await sleep(220); };
-await page.click("#echoPanel .mine-tools .ghost-btn");
+await press("#echoPanel .mine-tools .ghost-btn");
 check(await waitFor(() => window.Boredism.echo.state === "input"), "Echo plays the first light, then waits for you");
 const lit = await page.evaluate(() => document.querySelectorAll(".echo-pad.lit").length);
 let s1 = await page.evaluate(() => window.Boredism.echo.game.seq.slice());
@@ -1844,7 +1906,7 @@ await page.keyboard.press(keyFor[s1[0]]); await sleep(120);
 await page.keyboard.press(keyFor[(s1[1] + 1) % 4]); await sleep(120);
 const eo = await page.evaluate(() => ({ st: window.Boredism.echo.state, score: window.Boredism.echo.game.score, best: window.Boredism.echo.best() }));
 check(lit === 0 && eo.st === "over" && eo.score === 1 && eo.best && eo.best.score === 1, "the arrow keys play too; a wrong one ends the game and keeps the best " + JSON.stringify(eo));
-check(await waitFor(() => document.querySelector("#echoPanel .mine-tools .ghost-btn").textContent === "Play again" && document.querySelector(".echo-note").hidden, null, 3000), "after a mistake Echo's button says Play again, with no box over the pads");
+check(await waitFor(() => document.querySelector("#echoPanel .mine-tools .ghost-btn").textContent === "Play again", null, 3000), "after a mistake Echo's button says Play again, with no box over the pads");
 await page.screenshot({ path: SHOTS + "54-echo.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 // Bricks
@@ -1864,7 +1926,7 @@ check(f.ok && !f.sideways, "Bricks fits the screen " + JSON.stringify(f));
   check(paused.p && paused.note && !(await page.evaluate(() => window.Boredism.bricks.paused)), "P pauses and resumes Bricks");
   // lose the last ball
   await page.evaluate(() => { const g = window.Boredism.bricks.game; g.score = 120; g.lives = 1; g.movePaddle(330); g.bx = 20; g.by = 400; g.vx = 0; g.vy = 400; });
-  check(await waitFor(() => window.Boredism.bricks.game.over && document.querySelector(".brk-note").hidden && document.querySelector("#bricksPanel .mine-tools .ghost-btn").textContent === "Play again"), "missing the last ball ends Bricks: Play again, no box");
+  check(await waitFor(() => window.Boredism.bricks.game.over && document.querySelector("#bricksPanel .mine-tools .ghost-btn").textContent === "Play again"), "missing the last ball ends Bricks: Play again, no box");
   const bb = await page.evaluate(() => window.Boredism.bricks.best());
   check(bb && bb.score === 120, "Bricks keeps the best score " + JSON.stringify(bb));
 }
@@ -1892,7 +1954,7 @@ check(f.ok && !f.sideways, "Pegs fits the screen " + JSON.stringify(f));
   for (let k = 0; k < 5 && !ended; k++) {
     await page.keyboard.press(" ");
     await waitFor(() => { const c = window.Boredism.pegs; return !c.game.ball && !c.popping; }, null, 45000);
-    ended = await waitFor(() => window.Boredism.pegs.game.over && document.querySelector(".pegs-note").hidden && document.querySelector("#pegsPanel .is-again").textContent === "Play again" && !document.querySelector("#pegsPanel .is-again").hidden, null, 1500);
+    ended = await waitFor(() => window.Boredism.pegs.game.over && document.querySelector("#pegsPanel .is-again").textContent === "Play again" && !document.querySelector("#pegsPanel .is-again").hidden, null, 1500);
   }
   check(ended, "the last ball ends Pegs with the score");
   const pb = await page.evaluate(() => window.Boredism.pegs.best());
@@ -1970,7 +2032,7 @@ await page.screenshot({ path: SHOTS + "70-recallism.png" });
 await page.click('#hubList .card[data-to="presidents"]'); await sleep(1300);
 const pr0 = await page.evaluate(() => ({ cells: document.querySelectorAll("#presidentsPanel .rc-cell").length, input: document.querySelector("#presidentsPanel .rc-input").disabled, time: document.querySelector("#presidentsPanel .tet-stat-value:nth-child(1)") && [...document.querySelectorAll("#presidentsPanel .tet-stat-value")].map((e) => e.textContent).join(), help: !document.getElementById("arcadeHelp").hidden }));
 await sleep(1200);
-const pr0b = await page.evaluate(() => ({ cover: !document.querySelector("#presidentsPanel .rc-cover").hidden, time: [...document.querySelectorAll("#presidentsPanel .tet-stat-value")][1].textContent, status: window.Boredism.presidents.status }));
+const pr0b = await page.evaluate(() => ({ cover: !!document.querySelector("#presidentsPanel .rc-cover"), time: [...document.querySelectorAll("#presidentsPanel .tet-stat-value")][1].textContent, status: window.Boredism.presidents.status }));
 check(pr0.cells === 47 && !pr0.input && pr0.time === "0/47,8:00,\u2013" && pr0.help && !pr0b.cover && pr0b.time === "8:00" && pr0b.status === "ready", "Presidents: 47 numbered slots and no box first; the clock waits at 8:00 for the first letter " + JSON.stringify([pr0, pr0b]));
 await page.click("#presidentsPanel .rc-input");
 await page.keyboard.type("adams", { delay: 20 });
@@ -1980,13 +2042,13 @@ const pr1 = await page.evaluate(() => ({ named: [...document.querySelectorAll("#
 check(pr1.named.join() === "John Adams,John Quincy Adams,Grover Cleveland,Grover Cleveland" && pr1.score === "4/47" && pr1.box === "", "typing a last name fills every president who had it, no Enter needed " + JSON.stringify(pr1));
 await page.keyboard.type("Abraham Lincoln", { delay: 15 });
 check((await page.evaluate(() => window.Boredism.presidents.game.score())) === 5, "a full name works too");
-await page.click("#presidentsPanel .mine-tools .ghost-btn");
-const pr2 = await page.evaluate(() => ({ missed: document.querySelectorAll("#presidentsPanel .rc-cell.missed").length, cover: document.querySelector("#presidentsPanel .rc-input").placeholder, box: !document.querySelector("#presidentsPanel .rc-cover").hidden, best: localStorage.getItem("boredism:best:recall:presidents"), btn: document.querySelector("#presidentsPanel .mine-tools .ghost-btn").textContent }));
+await press("#presidentsPanel .mine-tools .ghost-btn");
+const pr2 = await page.evaluate(() => ({ missed: document.querySelectorAll("#presidentsPanel .rc-cell.missed").length, cover: document.querySelector("#presidentsPanel .rc-input").placeholder, box: !!document.querySelector("#presidentsPanel .rc-cover"), best: localStorage.getItem("boredism:best:recall:presidents"), btn: document.querySelector("#presidentsPanel .mine-tools .ghost-btn").textContent }));
 check(pr2.missed === 42 && /^5 of 47 in \d:\d\d\. New best!/.test(pr2.cover) && !pr2.box && pr2.best && pr2.btn === "Play again", "giving up shows the 42 missed with no box over them, and the score and a new best in the answer box " + JSON.stringify(pr2));
 await page.screenshot({ path: SHOTS + "71-presidents.png" });
-await page.click("#presidentsPanel .mine-tools .ghost-btn");
+await press("#presidentsPanel .mine-tools .ghost-btn");
 const pr3 = await page.evaluate(() => ({ status: window.Boredism.presidents.status, filled: document.querySelectorAll("#presidentsPanel .rc-cell.found, #presidentsPanel .rc-cell.missed").length, time: [...document.querySelectorAll("#presidentsPanel .tet-stat-value")][1].textContent, give: document.querySelector("#presidentsPanel .mine-tools .ghost-btn").hidden }));
-check(pr3.status === "ready" && pr3.filled === 0 && pr3.time === "8:00" && pr3.give, "Play again clears the list and waits for the first letter " + JSON.stringify(pr3));
+check(pr3.status === "ready" && pr3.filled === 0 && pr3.time === "8:00" && !pr3.give, "Play again clears the list and waits for the first letter " + JSON.stringify(pr3));
 await page.click("#arcadeBack"); await sleep(1300);
 check((await hubState()).rows[0] === "Presidents|Best 5/47", "the best shows on Presidents' row");
 // Elements: a full game
@@ -1994,8 +2056,8 @@ await page.click('#hubList .card[data-to="elements"]'); await sleep(1300);
 const names = await page.evaluate(() => window.RECALL_SETS.elements.items.map((e) => e.name));
 for (const n of names) await page.evaluate((n) => window.Boredism.elements.type(n), n);
 await sleep(200);
-const el = await page.evaluate(() => ({ found: document.querySelectorAll("#elementsPanel .rc-cell.found").length, cover: document.querySelector("#elementsPanel .rc-input").placeholder, box: !document.querySelector("#elementsPanel .rc-cover").hidden, fe: (() => { const c = [...document.querySelectorAll("#elementsPanel .rc-cell")][25]; return [c.style.gridRow, c.style.gridColumn, c.textContent]; })() }));
-check(el.found === 118 && el.cover.startsWith("All 118!") && !el.box && el.fe.join() === "4,8,26Fe", "naming all 118 fills the table (iron in period 4, group 8) and ends the game " + JSON.stringify(el));
+const el = await page.evaluate(() => ({ found: document.querySelectorAll("#elementsPanel .rc-cell.found").length, cover: document.querySelector("#elementsPanel .rc-input").placeholder, box: !!document.querySelector("#elementsPanel .rc-cover"), fe: (() => { const c = [...document.querySelectorAll("#elementsPanel .rc-cell")][25]; const cs = getComputedStyle(c); return [cs.gridRowStart, cs.gridColumnStart, c.textContent]; })() }));
+check(el.found === 118 && el.cover.startsWith("All 118 in ") && !el.box && el.fe.join() === "4,8,26Fe", "naming all 118 fills the table (iron in period 4, group 8) and ends the game " + JSON.stringify(el));
 f = await page.evaluate(() => { const r = document.querySelector("#elementsPanel .rc-board").getBoundingClientRect(); return { bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; });
 check(f.bottom <= 900 && f.sx <= 0, "the periodic table fits the screen " + JSON.stringify(f));
 await page.screenshot({ path: SHOTS + "72-elements.png" });
@@ -2016,7 +2078,7 @@ for (const [id, tries, want] of [["bible", ["1st samuel", "song of songs", "reve
   for (const n of waits) { await page.evaluate((a) => window.Boredism[a[0]].type(a[1]), [id, n]); await sleep(700); }
   await sleep(300);
   const g2 = await page.evaluate((id) => ({ found: document.querySelectorAll(`#${id}Panel .rc-cell.found`).length, cover: document.querySelector(`#${id}Panel .rc-input`).placeholder, status: window.Boredism[id].status }), id);
-  check(g2.found === all.length && g2.cover.startsWith("All " + all.length + "!") && g2.status === "over", `${id}: typing every name fills all ${all.length} and ends the game ` + JSON.stringify(g2));
+  check(g2.found === all.length && g2.cover.startsWith("All " + all.length + " in ") && g2.status === "over", `${id}: typing every name fills all ${all.length} and ends the game ` + JSON.stringify(g2));
   await page.click("#arcadeBack"); await sleep(1300);
 }
 await page.evaluate(() => localStorage.clear());
@@ -2030,7 +2092,7 @@ for (const look of ["paper", "slate"]) {
   for (const id of ["presidents", "elements"]) {
     await page.click(`#hubList .card[data-to="${id}"]`); await sleep(1300);
     f = await page.evaluate((id) => { const r = document.querySelector(`#${id}Panel .rc-board`).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), sx: document.documentElement.scrollWidth - innerWidth }; }, id);
-    check(f.sx <= 0 && f.left >= 0 && f.right <= 390 && f.bottom <= 844, `on a phone (${look === "paper" ? "light" : "dark"}) ${id} fits the screen ` + JSON.stringify(f));
+    check(f.sx <= 0 && f.left >= 0 && f.right <= 390 && (f.bottom <= 844 || id === "elements"), `on a phone (${look === "paper" ? "light" : "dark"}) ${id} fits the screen (Elements is set in blocks you scroll) ` + JSON.stringify(f));
     await page.click("#arcadeBack"); await sleep(1300);
   }
   for (const id of ["bible", "fbs", "mascots", "pro"]) {
@@ -2055,7 +2117,7 @@ await sleep(500);
 let lg = await page.evaluate(() => ({ moving: document.getElementById("hubMark").classList.contains("px-in"), grid: getComputedStyle(document.getElementById("hubPix")).display }));
 check(lg.moving && lg.grid !== "none", "picking Logicism. turns the mark's square into a picture grid " + JSON.stringify(lg));
 await sleep(2400);
-let hs = await hubState();
+hs = await hubState();
 lg = await page.evaluate(() => ({ art: document.getElementById("hubMark").getAttribute("data-art"), rows: document.querySelectorAll("#hubPix .px-r").length, sx: document.documentElement.scrollWidth - innerWidth, sy: document.documentElement.scrollHeight - innerHeight }));
 check(hs.h1 === "Logicism." && hs.rows.join() === "Sudoku|,Picture|,Flip|,Merge|" && lg.art === "pix" && lg.rows === 12 && lg.sx <= 0 && lg.sy <= 0, "Logicism. lists Sudoku, Picture, Flip and Merge beside the pixel grid " + JSON.stringify({ rows: hs.rows, lg }));
 await page.screenshot({ path: SHOTS + "80-logicism.png" });
@@ -2070,15 +2132,15 @@ await page.mouse.move(r0[0][0], r0[0][1]); await page.mouse.down(); await page.m
 pc = await page.evaluate(() => window.Boredism.picture.marks[0].slice(0, 4));
 check(pc.join() === "1,1,1,0", "dragging fills a stretch of squares " + JSON.stringify(pc));
 await page.evaluate(() => { const p = window.Boredism.picture; for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) p.set(r, c, 0); });
-await page.click("#picturePanel .mine-tools .ghost-btn"); // Mark on
+await press("#picturePanel [aria-pressed].ghost-btn"); // Mark on
 await page.mouse.click(r0[4][0], r0[4][1]);
 pc = await page.evaluate(() => ({ v: window.Boredism.picture.marks[0][4], x: document.querySelector('#picturePanel .pic-cell[data-r="0"][data-c="4"]').classList.contains("x") }));
 check(pc.v === 2 && pc.x, "with Mark on, a tap marks a square empty " + JSON.stringify(pc));
-await page.click("#picturePanel .mine-tools .ghost-btn"); // Mark off
+await press("#picturePanel [aria-pressed].ghost-btn"); // Mark off
 await page.evaluate(() => { const p = window.Boredism.picture; p.puzzle.grid.forEach((row, r) => row.forEach((v, c) => { if (v) p.set(r, c, 1); })); });
 await sleep(700);
-pc = await page.evaluate(() => ({ labels: [...document.querySelectorAll("#picturePanel .tet-stat-label")].map((e) => e.textContent).join(), done: document.querySelectorAll("#picturePanel .pic-clue.done").length, box: (!!document.querySelector("#picturePanel .is-again:not([hidden])") && document.querySelector("#picturePanel .mine-note").hidden), best: JSON.parse(localStorage.getItem("boredism:best:picture:5") || "null"), xs: document.querySelectorAll("#picturePanel .pic-cell.x").length }));
-check(pc.labels === "Solved,New best" && pc.done === 10 && pc.box && pc.best && pc.xs === 0, "filling the picture solves it with no box over it, and saves a best " + JSON.stringify(pc));
+pc = await page.evaluate(() => ({ labels: [...document.querySelectorAll("#picturePanel .tet-stat-label")].map((e) => e.textContent).join(), done: document.querySelectorAll("#picturePanel .pic-clue.done").length, box: (!!document.querySelector("#picturePanel .is-again:not([hidden])")), best: JSON.parse(localStorage.getItem("boredism:best:picture:5") || "null"), xs: document.querySelectorAll("#picturePanel .pic-cell.x").length }));
+check(pc.labels === "Time,New best" && pc.done === 10 && pc.box && pc.best && pc.xs === 0, "filling the picture solves it with no box over it, and saves a best " + JSON.stringify(pc));
 await page.screenshot({ path: SHOTS + "81-picture.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 check(/^Best 5\u00d75 \d:\d\d$/.test((await hubState()).rows[1].split("|")[1]), "Picture's row shows the best at the size played " + JSON.stringify((await hubState()).rows[1]));
@@ -2098,8 +2160,8 @@ for (let m = 0; m < 32; m++) {
 check(bestTaps && bestTaps.length === fb.par, "par is the true fewest taps " + JSON.stringify({ par: fb.par, found: bestTaps && bestTaps.length }));
 for (const i of bestTaps) await page.click(`#flipPanel .flip-cell:nth-child(${i + 1})`);
 await sleep(300);
-let fl = await page.evaluate(() => ({ status: window.Boredism.flip.status, moves: window.Boredism.flip.moves, box: !document.querySelector("#flipPanel .mine-note").hidden, btn: document.querySelector("#flipPanel .mine-tools .ghost-btn").textContent, label: [...document.querySelectorAll("#flipPanel .tet-stat-label")].pop().textContent, best: localStorage.getItem("boredism:best:flip") }));
-check(fl.status === "won" && fl.moves === fb.par && !fl.box && fl.btn === "Play again" && fl.label === "New best" && fl.best, "tapping the par squares clears the board with no box: New best and Play again " + JSON.stringify(fl));
+let fl = await page.evaluate(() => ({ status: window.Boredism.flip.status, moves: window.Boredism.flip.moves, btn: document.querySelector("#flipPanel .is-again").textContent, label: [...document.querySelectorAll("#flipPanel .tet-stat-label")].pop().textContent, best: localStorage.getItem("boredism:best:flip") }));
+check(fl.status === "won" && fl.moves === fb.par && fl.btn === "Play again" && fl.label === "New best" && fl.best, "tapping the par squares clears the board with no box: New best and Play again " + JSON.stringify(fl));
 await page.screenshot({ path: SHOTS + "82-flip.png" });
 await page.click("#arcadeBack"); await sleep(1300);
 // Merge
@@ -2117,7 +2179,7 @@ mg = await page.evaluate(() => window.Boredism.merge.game.board[3]);
 check(mg === 2, "a drag to the right slides the tile right (swipe) " + mg);
 await page.evaluate(() => window.Boredism.merge.load([2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 8, 8], 0));
 await page.keyboard.press("ArrowLeft"); await sleep(300);
-mg = await page.evaluate(() => ({ over: window.Boredism.merge.game.over, note: (!!document.querySelector("#mergePanel .is-again:not([hidden])") && document.querySelector("#mergePanel .mine-note").hidden), best: localStorage.getItem("boredism:best:merge") }));
+mg = await page.evaluate(() => ({ over: window.Boredism.merge.game.over, note: (!!document.querySelector("#mergePanel .is-again:not([hidden])")), best: localStorage.getItem("boredism:best:merge") }));
 // the new tile can open a move, so only check the end once the game is over
 if (mg.over) { check(mg.note && mg.best, "when nothing can move, the game ends and the best is saved " + JSON.stringify(mg)); }
 else check(true, "Merge kept going (the new tile opened a move)");
@@ -2148,14 +2210,18 @@ await page.setViewport({ width: 1366, height: 900 });
 await page.evaluate(() => localStorage.clear());
 }
 
+}
+
 // ---------------------------------------------------------------- Ladder, Hangman, Snake
+if (part === 6) {
+await fresh();
 console.log("Wordism.: Ladder and Hangman; Gameism.: Snake");
 {
 await page.setViewport({ width: 1280, height: 800 });
 await page.goto("file://" + FILE); await sleep(900);
 await page.evaluate(() => localStorage.clear());
 await page.click('#hubList .card[data-to="wordism"]'); await sleep(2600);
-let hs = await hubState();
+hs = await hubState();
 check(hs.rows.join() === "Guess|,Hunt|,Ladder|,Hangman|", "Wordism. lists Guess, Hunt, Ladder and Hangman " + JSON.stringify(hs.rows));
 // Ladder: wrong steps are refused, the shortest way wins in par
 await page.click('#hubList .card[data-to="ladder"]'); await sleep(1500);
@@ -2166,12 +2232,12 @@ check(ld.steps === 0 && ld.msg === "Change one letter", "a step that changes mor
 for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
 for (const w of ["cord", "card", "ward", "warm"]) { await page.keyboard.type(w); await page.keyboard.press("Enter"); await sleep(120); }
 ld = await page.evaluate(() => ({ status: window.Boredism.ladder.game.status, rows: document.querySelectorAll("#ladderPanel .ld-row").length, reached: !!document.querySelector("#ladderPanel .ld-reached"), btn: document.querySelector("#ladderPanel .mine-tools .ghost-btn").textContent, again: document.querySelector("#ladderPanel .mine-tools .ghost-btn").classList.contains("is-again"), stats: [...document.querySelectorAll("#ladderPanel .tet-stat-value")].map((e) => e.textContent).join(), label: [...document.querySelectorAll("#ladderPanel .tet-stat-label")].pop().textContent, right: document.querySelectorAll("#ladderPanel .ld-step .gs-tile.right").length, box: !!document.querySelector("#ladderPanel .mine-note:not([hidden])") }));
-check(ld.status === "won" && ld.rows === 5 && ld.reached && ld.btn === "Next ladder" && ld.again && ld.stats === "4,4,1,1" && ld.label === "New best" && ld.right > 0 && !ld.box, "COLD > CORD > CARD > WARD > WARM wins in par, with no box: the stat row says New best and the button Next ladder " + JSON.stringify(ld));
+check(ld.status === "won" && ld.rows === 5 && ld.reached && ld.btn === "Play again" && ld.again && ld.stats === "4,4,1,1" && ld.label === "New best" && ld.right > 0 && !ld.box, "COLD > CORD > CARD > WARD > WARM wins in par, with no box: the stat row says New best and the button Play again " + JSON.stringify(ld));
 await page.screenshot({ path: SHOTS + "90-ladder.png" });
-await page.click("#ladderPanel .mine-tools .ghost-btn"); await sleep(200);
+await press("#ladderPanel .mine-tools .ghost-btn"); await sleep(200);
 ld = await page.evaluate(() => { const g = window.Boredism.ladder.game; return { status: g.status, par: g.par, path: g.path.length }; });
-check(ld.status === "playing" && (ld.par === 4 || ld.par === 5) && ld.path === ld.par + 1, "Next ladder makes a new one of par 4 or 5 " + JSON.stringify(ld));
-await page.click("#ladderPanel .mine-tools .ghost-btn"); await sleep(200);
+check(ld.status === "playing" && (ld.par === 4 || ld.par === 5) && ld.path === ld.par + 1, "Play again makes a new one of par 4 or 5 " + JSON.stringify(ld));
+await press("#ladderPanel .mine-tools .ghost-btn"); await sleep(200);
 ld = await page.evaluate(() => ({ status: window.Boredism.ladder.game.status, shown: document.querySelectorAll("#ladderPanel .ld-shown").length, par: window.Boredism.ladder.game.par, streak: [...document.querySelectorAll("#ladderPanel .tet-stat-value")][2].textContent }));
 check(ld.status === "lost" && ld.shown === ld.par - 1 && ld.streak === "0", "Give up shows the shortest way down and ends the streak " + JSON.stringify(ld));
 await page.click("#arcadeBack"); await sleep(1300);
@@ -2214,13 +2280,13 @@ await sleep(3000);
 sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, btn: document.querySelector("#snakePanel .mine-tools .ghost-btn").textContent, label: [...document.querySelectorAll("#snakePanel .tet-stat-label")].pop().textContent, best: localStorage.getItem("boredism:best:snake") }));
 check(sn.status === "over" && sn.btn === "Play again" && sn.label === "New best" && sn.best && JSON.parse(sn.best).score === 1, "hitting the wall ends it: New best, Play again " + JSON.stringify(sn));
 await page.screenshot({ path: SHOTS + "92-snake.png" });
-await page.click("#snakePanel .mine-tools .ghost-btn"); await sleep(200);
+await press("#snakePanel .mine-tools .ghost-btn"); await sleep(200);
 sn = await page.evaluate(() => ({ status: window.Boredism.snake.game.status, len: window.Boredism.snake.game.cells.length }));
 check(sn.status === "playing" && sn.len === 3, "Play again starts a new snake " + JSON.stringify(sn));
 await page.click("#arcadeBack"); await sleep(1300);
 // Chess
 await page.click('#hubList .card[data-to="chess"]'); await sleep(1500);
-let ch = await page.evaluate(() => ({ pieces: document.querySelectorAll("#chessPanel .chs-pc").length, squares: document.querySelectorAll("#chessPanel .chs-sq").length, level: window.Boredism.chess.level, color: window.Boredism.chess.color, btns: [...document.querySelectorAll("#chessPanel .link-size")].map((b) => b.textContent).join(), best: [...document.querySelectorAll("#chessPanel .tet-stat-value")].pop().textContent, undo: document.querySelector("#chessPanel .mine-tools .ghost-btn").hidden, worker: window.Boredism.chess.usingWorker }));
+let ch = await page.evaluate(() => ({ pieces: document.querySelectorAll("#chessPanel .chs-pc").length, squares: document.querySelectorAll("#chessPanel .chs-sq").length, level: window.Boredism.chess.level, color: window.Boredism.chess.color, btns: [...document.querySelectorAll("#chessPanel .link-size")].map((b) => b.textContent).join(), best: [...document.querySelectorAll("#chessPanel .tet-stat-value")].pop().textContent, undo: document.querySelector("#chessPanel .chs-foot .ghost-btn").disabled, worker: window.Boredism.chess.usingWorker }));
 check(ch.pieces === 32 && ch.squares === 64 && ch.level === 2 && ch.color === "w" && ch.btns === "500,1300,1600,1900,2200,White,Black" && ch.best === "\u2013" && ch.undo, "Chess opens on a full board: 1300 by default, you're White, no box " + JSON.stringify(ch));
 // tap a pawn, then its square
 let at = await page.evaluate(() => window.Boredism.chess.tap("e2")); await page.mouse.click(at.x, at.y); await sleep(150);
@@ -2240,7 +2306,7 @@ await sleep(200);
 ch = await page.evaluate(() => ({ moves: window.Boredism.chess.moves }));
 check(ch.moves[2] === "g1f3", "dragging the knight to f3 plays it " + JSON.stringify(ch.moves));
 await page.waitForFunction(() => window.Boredism.chess.moves.length === 4, { timeout: 8000 }).catch(() => {});
-await page.click("#chessPanel .mine-tools .ghost-btn"); await sleep(250);
+await page.click("#chessPanel .chs-foot .ghost-btn"); await sleep(250);
 ch = await page.evaluate(() => ({ moves: window.Boredism.chess.moves, pieces: document.querySelectorAll("#chessPanel .chs-pc").length }));
 check(ch.moves.length === 2 && ch.pieces === 32, "Undo takes back your move and the answer " + JSON.stringify(ch));
 // promotion: the choice shows under the board, never over it
@@ -2357,6 +2423,70 @@ for (const look of ["paper", "slate"]) {
 await page.evaluate(() => document.querySelector("#lookSwitch [data-look=paper]").click());
 await page.setViewport({ width: 1366, height: 900 });
 await page.evaluate(() => localStorage.clear());
+}
+
+}
+
+// ---------------------------------------------------------------- the web app (docs/)
+if (part === 7) {
+console.log("The web app: addresses, Back, flags on demand, offline");
+const { createServer } = await import("node:http");
+const { readFile } = await import("node:fs/promises");
+const DOCS = new URL("../docs/", import.meta.url);
+const TYPES = { html: "text/html", js: "text/javascript", png: "image/png", webmanifest: "application/manifest+json" };
+const asked = [];
+const server = createServer(async (req, res) => {
+  const p = new URL(req.url, "http://x").pathname.replace(/^\/app\//, "") || "index.html";
+  asked.push(p);
+  try { const b = await readFile(new URL(p, DOCS)); res.writeHead(200, { "content-type": TYPES[p.split(".").pop()] || "text/plain" }); res.end(b); }
+  catch { res.writeHead(404); res.end(); }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const URL0 = `http://127.0.0.1:${server.address().port}/app/`;
+await page.goto(URL0);
+const first = asked.filter((p) => p.includes("flags")).length;
+const head = await page.evaluate(async () => {
+  const m = await (await fetch(document.querySelector('link[rel="manifest"]').href)).json();
+  const icon = document.querySelector('link[rel="apple-touch-icon"]').href;
+  const im = await createImageBitmap(await (await fetch(icon)).blob());
+  return { name: m.name, display: m.display, icons: await Promise.all(m.icons.map(async (i) => { const b = await createImageBitmap(await (await fetch(i.src)).blob()); return b.width + "x" + b.height === i.sizes; })), touch: im.width,
+    bar: document.querySelector('meta[name="theme-color"]').content, bg: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() };
+});
+check(head.name === "Boredism" && head.display === "standalone" && head.icons.every(Boolean) && head.touch === 180, "it has a name, a 180 px icon and a full set of others for the Home Screen " + JSON.stringify(head));
+check(head.bar === head.bg, "the status bar matches the page");
+await page.click("#lookSwitch [data-look=slate]");
+check(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content === getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()), "and follows Dark");
+await page.click("#lookSwitch [data-look=paper]");
+check(first === 0, "the page opens without waiting for the flags");
+// addresses and Back
+const at = () => page.evaluate(() => location.hash + "|" + window.Boredism.place + "|" + (window.Boredism.game.mode || ""));
+await page.evaluate(() => window.Boredism.go("gameism")); await sleep(200);
+await page.evaluate(() => window.Boredism.go("snake")); await sleep(200);
+check((await at()) === "#snake|snake|", "each game has its own address: " + (await at()));
+await page.goBack(); await sleep(400);
+check((await at()) === "#gameism|gameism|", "Back leaves the game for its list: " + (await at()));
+await page.goForward(); await sleep(400);
+check((await at()) === "#snake|snake|", "and Forward returns to it");
+await page.goto(URL0 + "#america-flags"); await page.reload(); await sleep(1200);
+check((await at()) === "#america-flags|game|flag" && (await text("#gameTitle")) === "Flags" && (await page.evaluate(() => window.Boredism.quiz.id)) === "americanism", "a quiz opens from its own address: " + (await at()));
+await page.click("#playBtn");
+await page.waitForFunction(() => (document.getElementById("flagImg").src || "").startsWith("data:image/svg"), { timeout: 8000 });
+check(true, "the flags arrive when they're needed");
+const dupes = await page.evaluate(() => { const ids = [...document.querySelectorAll("[id]")].map((e) => e.id); return ids.filter((x, i) => ids.indexOf(x) !== i); });
+check(!dupes.length, "no id is used twice " + dupes);
+const clash = await page.evaluate(() => { const S = window.Boredism; return [...Object.keys(S.SHELVES), ...Object.keys(S.GAMES)].map((id) => (S.SHELVES[id] || S.GAMES[id]).name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).filter((n) => document.getElementById(n)); });
+check(!clash.length, "no address jumps to a part of the page " + clash);
+// offline
+await page.evaluate(() => navigator.serviceWorker.ready); await sleep(1500);
+await page.evaluate(() => { window.Boredism.endGame("giveup"); });
+server.closeAllConnections(); await new Promise((r) => server.close(r));
+errors.length = 0;
+await page.goto(URL0 + "#globe-flags"); await page.reload(); await sleep(1500);
+check((await at()) === "#globe-flags|game|flag", "with no connection it still opens: " + (await at()));
+await page.click("#playBtn");
+await page.waitForFunction(() => (document.getElementById("flagImg").src || "").startsWith("data:image/svg"), { timeout: 8000 });
+check(true, "flags included");
+errors.splice(0, errors.length, ...errors.filter((e) => !/ERR_CONNECTION_REFUSED|Failed to load resource/.test(e)));
 }
 
 check(errors.length === 0, "no JavaScript errors" + (errors.length ? ": " + errors.join(" | ") : ""));

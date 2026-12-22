@@ -294,43 +294,21 @@
     var fx = { fever: 0, cup: null, bin: null };
 
     var wrap = el("div", "pegs");
-    var bar = el("div", "mine-bar pegs-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var scoreEl = stat("Score"), orangeEl = stat("Solid left"), ballsEl = stat("Balls"), multEl = stat("Bonus"), bestStat = stat("Best");
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var scoreEl = bar.stat("Score"), orangeEl = bar.stat("Solid left"), ballsEl = bar.stat("Balls"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "pegs-tools");
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
-    var field = el("div", "pegs-field");
+    var mainBtn = bar.button("New game"); // Next level when one's cleared, Play again when the balls run out
+    wrap.appendChild(bar.el);
+    var field = el("div", "pegs-field board-edge");
     var canvas = el("canvas", "pegs-canvas");
     canvas.tabIndex = 0;
     canvas.setAttribute("aria-label", "Pegs. Aim with the mouse, a finger or the left and right arrow keys; click, tap Shoot or press Space to shoot.");
     field.appendChild(canvas);
-    var note = el("div", "mine-note pegs-note");
-    note.setAttribute("aria-live", "polite");
-    var noteText = el("p", "mine-note-text");
-    var noteBtn = el("button", "play-btn small", "Next level");
-    noteBtn.type = "button";
-    note.appendChild(noteText);
-    note.appendChild(noteBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
-    var shootBtn = el("button", "play-btn small pegs-shoot", "Shoot");
-    shootBtn.type = "button";
-    tools.appendChild(shootBtn);
-    // at the end of a level the Shoot button gives way to Next level / Play again (no box: Oliver)
-    noteBtn.className = "ghost-btn is-again";
-    noteBtn.hidden = true;
-    tools.appendChild(noteBtn);
-    wrap.appendChild(el("p", "mine-help", "Aim with the mouse, by dragging a finger, or with the arrow keys (hold Shift for fine aim). Click, tap Shoot or press Space to shoot. Clear all the solid pegs to advance."));
+    var shootBtn = K.button("Shoot");
+    shootBtn.classList.add("pegs-shoot", "is-again");
+    wrap.appendChild(K.tools([shootBtn]));
     container.appendChild(wrap);
 
     function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), wash: K.css("--wash"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
@@ -346,18 +324,20 @@
       bestStat.parentNode.title = b && opts.fmtDate && b.date ? "Best, " + opts.fmtDate(b.date) : "Best";
     }
     function size() {
-      var w = Math.min(container.clientWidth || 400, 460);
-      var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 300 : 410);
-      var cw = Math.floor(Math.max(250, Math.min(w, h * W / H)));
+      var r = K.room(field), cw = Math.floor(Math.max(250, Math.min(r.w, r.h * W / H, 620)));
       scale = cw / W;
       K.fitCanvas(canvas, cw, Math.round(H * scale));
       draw();
     }
 
+    var levelAt = 0, mult = { n: 1, t: 0 };
     function drawPeg(g, p, lit) {
+      // a new level's pegs open from the top down
+      var k = levelAt ? (performance.now() - levelAt - p.y * 0.9) / 260 : 1;
+      if (k <= 0) return;
       g.beginPath();
-      g.arc(p.x, p.y, PR, 0, Math.PI * 2);
+      g.arc(p.x, p.y, PR * ease(k), 0, Math.PI * 2);
+      if (k < 1 && p.kind !== ORANGE) { g.fillStyle = colors.paper; g.fill(); g.lineWidth = 2; g.strokeStyle = colors.ink; g.stroke(); return; }
       if (p.kind === ORANGE) { g.fillStyle = colors.ink; g.fill(); }
       else { g.fillStyle = lit ? colors.grey : colors.paper; g.fill(); g.lineWidth = 2; g.strokeStyle = colors.ink; g.stroke(); }
       if (p.kind === PURPLE) { g.beginPath(); g.arc(p.x, p.y, 3, 0, Math.PI * 2); g.fillStyle = colors.ink; g.fill(); }
@@ -367,7 +347,8 @@
     // how far the fever tray has risen (0 hidden, 1 in place)
     function risen(now) { return !game.fever ? 0 : fx.fever ? ease((now - fx.fever) / 560) : 1; }
     function busy(now) {
-      return (fx.fever && now - fx.fever < 600) || (fx.cup && now - fx.cup.t < 520) || (fx.bin && now - fx.bin.t < 900);
+      if (levelAt && now - levelAt > 820) levelAt = 0;
+      return levelAt || now - mult.t < 260 || (fx.fever && now - fx.fever < 600) || (fx.cup && now - fx.cup.t < 520) || (fx.bin && now - fx.bin.t < 900);
     }
     // the free-ball cup: a rimmed bucket riding the floor, a ball on its front
     function drawCup(g, now, sink) {
@@ -450,6 +431,17 @@
         for (var i = 0; i < pts.length; i += 4) { g.beginPath(); g.arc(pts[i][0], pts[i][1], 1.7, 0, Math.PI * 2); g.fill(); }
       }
       game.level.pegs.forEach(function (p) { if (!p.gone) drawPeg(g, p, p.hit); });
+      // the points multiplier, once there is one
+      var m = game.mult();
+      if (m !== mult.n) mult = { n: m, t: performance.now() };
+      if (m > 1) {
+        var grow = 1 + 0.35 * (1 - ease((performance.now() - mult.t) / 240));
+        g.save();
+        g.translate(14, 26); g.scale(grow, grow);
+        g.fillStyle = colors.ink; g.textAlign = "left"; g.textBaseline = "alphabetic"; g.font = "700 20px " + colors.font;
+        g.fillText("\u00d7" + m, 0, 0);
+        g.restore();
+      }
       // pegs popping after a shot: a ring that steps outward
       var now = performance.now();
       pops = pops.filter(function (q) { return now - q.t < 200; });
@@ -486,7 +478,6 @@
       scoreEl.textContent = game.score.toLocaleString("en-US");
       orangeEl.textContent = game.orangeLeft() - (game.ball ? game.litOrange() : 0);
       ballsEl.textContent = game.balls;
-      multEl.textContent = "\u00d7" + game.mult();
       shootBtn.disabled = !!game.ball || popping || game.done || game.over;
     }
 
@@ -503,12 +494,12 @@
           // each peg in a shot sounds a step higher, like a scale running up
           var step = Math.min(e.n - 1, 21), scale5 = [0, 2, 4, 7, 9];
           var semis = Math.floor(step / 5) * 12 + scale5[step % 5];
-          K.tone(392 * Math.pow(2, semis / 12), 0.12, "triangle", 0.18);
+          K.mallet(392 * Math.pow(2, semis / 12), 0.16, 0, 0.2);
           floaters.push({ x: e.x, y: e.y, text: String(e.pts), t: performance.now(), big: e.kind !== BLUE });
-        } else if (e.t === "fever") { fx.fever = performance.now(); banner = { text: "Last one!", t: performance.now() }; K.tone(784, 0.15, "triangle", 0.22); K.tone(988, 0.15, "triangle", 0.22, 0.15); K.tone(1175, 0.3, "triangle", 0.22, 0.3); }
-        else if (e.t === "cup") { fx.cup = { t: performance.now(), x: e.x }; banner = { text: "Free ball", t: performance.now() }; K.tone(660, 0.1, "triangle", 0.2); K.tone(880, 0.18, "triangle", 0.2, 0.1); }
-        else if (e.t === "bucket") { fx.bin = { k: e.k, t: performance.now(), x: e.x }; floaters.push({ x: (e.k + 0.5) * W / 5, y: H - 44, text: "+" + e.pts.toLocaleString("en-US"), t: performance.now(), big: true }); K.tone(e.k === 2 ? 1047 : e.k === 1 || e.k === 3 ? 880 : 784, 0.22, "triangle", 0.2); }
-        else if (e.t === "post") K.tone(330, 0.04, "triangle", 0.12);
+        } else if (e.t === "fever") { fx.fever = performance.now(); banner = { text: "Last one!", t: performance.now() }; K.sfx.win(); }
+        else if (e.t === "cup") { fx.cup = { t: performance.now(), x: e.x }; banner = { text: "Free ball", t: performance.now() }; K.sfx.right(2); K.mallet(1046, 0.13, 0.09); }
+        else if (e.t === "bucket") { fx.bin = { k: e.k, t: performance.now(), x: e.x }; floaters.push({ x: (e.k + 0.5) * W / 5, y: H - 44, text: "+" + e.pts.toLocaleString("en-US"), t: performance.now(), big: true }); K.mallet(e.k === 2 ? 1046 : e.k === 1 || e.k === 3 ? 784 : 587, 0.18, 0, 0.5); }
+        else if (e.t === "post") K.mallet(330, 0.1, 0, 0.06);
         else if (e.t === "end") endShot(e);
       });
       draw();
@@ -521,29 +512,28 @@
       // lit pegs pop one after another
       popping = true;
       var t0 = performance.now();
-      e.lit.forEach(function (p, i) { pops.push({ p: p, t: t0 + i * 45 }); K.tone(520 + i * 12, 0.03, "square", 0.05, i * 0.045); });
+      e.lit.forEach(function (p, i) { pops.push({ p: p, t: t0 + i * 45 }); K.mallet(520 + i * 12, 0.06, i * 0.045, 0.06); });
       var wait = e.lit.length * 45 + 220;
       if (e.free) setTimeout(function () { floaters.push({ x: W / 2, y: H - 60, text: e.free > 1 ? e.free + " free balls" : "Free ball", t: performance.now(), big: true }); }, 50);
       setTimeout(function () {
         popping = false;
         if (e.done) {
           var isBest = keepBest();
-          noteText.textContent = "Level cleared!" + (e.bonus ? " " + (e.bonus / 10000) + " balls left: +" + e.bonus.toLocaleString("en-US") + "." : "") + " Score " + game.score.toLocaleString("en-US") + "." + (isBest ? " New best!" : "");
-          noteBtn.textContent = "Next level";
+          K.finish(field, true);
+          setMain("Next level", true);
           bestLabel.textContent = isBest ? "New best" : "Best";
           banner = { text: "Level cleared", t: performance.now() };
-          shootBtn.hidden = true; noteBtn.hidden = false;
           showBest();
-          noteBtn.focus({ preventScroll: true });
+          mainBtn.focus({ preventScroll: true });
           run();
         } else if (e.over) {
-          var nb = keepBest(), b = best();
-          noteText.textContent = "Out of balls with " + game.orangeLeft() + " solid peg" + (game.orangeLeft() === 1 ? "" : "s") + " left. Score " + game.score.toLocaleString("en-US") + "." + (nb ? " New best!" : b ? " Best: " + b.score.toLocaleString("en-US") + "." : "");
-          noteBtn.textContent = "Play again";
+          var nb = keepBest();
+          if (nb) K.flourish(field);
+          K.sfx.lose();
+          setMain("Play again", true);
           bestLabel.textContent = nb ? "New best" : "Best";
-          shootBtn.hidden = true; noteBtn.hidden = false;
           showBest();
-          noteBtn.focus({ preventScroll: true });
+          mainBtn.focus({ preventScroll: true });
         }
         draw();
       }, wait);
@@ -551,7 +541,7 @@
 
     function setAngle(a) { angle = Math.max(-1.45, Math.min(1.45, a)); if (!raf) draw(); }
     function aimAt(x, y) { setAngle(Math.atan2(x - LAUNCH.x, Math.max(4, y - LAUNCH.y))); }
-    function fire() { if (popping) return; if (game.shoot(angle)) { K.tone(300, 0.06, "triangle", 0.15); run(); } }
+    function fire() { if (popping) return; if (game.shoot(angle)) { K.sfx.place(); run(); } }
 
     // ---------- controls ----------
     function toField(e) { var r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale }; }
@@ -588,17 +578,38 @@
       else if ((e.key === " " || e.key === "Enter") && !(e.target && e.target.tagName === "BUTTON")) { e.preventDefault(); fire(); }
     });
     document.addEventListener("keyup", function (e) { if (e.key === "ArrowLeft" || e.key === "ArrowRight") keys[e.key] = false; keys.Shift = e.shiftKey; });
-    noteBtn.addEventListener("click", function () {
-      if (game.done) { game.next(); }
-      else { game = new Game(); }
-      note.hidden = true; pops = []; floaters = []; banner = null; angle = 0; fx = { fever: 0, cup: null, bin: null };
-      noteBtn.hidden = true; shootBtn.hidden = false; bestLabel.textContent = "Best";
+    function setMain(text, solid) {
+      mainBtn.textContent = text;
+      mainBtn.classList.toggle("is-again", solid);
+      shootBtn.disabled = solid;
+    }
+    mainBtn.addEventListener("click", function () {
+      if (popping) return;
+      if (game.done) game.next(); else game = new Game();
+      pops = []; floaters = []; banner = null; angle = 0; fx = { fever: 0, cup: null, bin: null };
+      levelAt = performance.now();
+      setMain("New game", false);
+      bestLabel.textContent = "Best";
       draw(); run();
       canvas.focus({ preventScroll: true });
     });
+    var s = opts.saved;
+    if (s && s.cleared === true) { game.score = s.score; game.levelNo = s.levelNo; game.done = true; game.next(); }
+    else if (s && s.pegs && s.pegs.length) {
+      game.level.pegs = s.pegs; game.level.orange = s.orange;
+      ["score", "levelNo", "balls", "cleared", "fever"].forEach(function (k) { game[k] = s[k]; });
+    }
     root.addEventListener("resize", function () { if (active) size(); });
 
     return {
+      // between shots only: a ball in the air is a shot already spent
+      snapshot: function () {
+        if (game.over || (!game.score && game.balls === BALLS)) return null;
+        var pegs = game.level.pegs.filter(function (p) { return !p.gone && !p.hit; });
+        if (game.done) return { cleared: true, score: game.score, levelNo: game.levelNo };
+        if (!pegs.some(function (p) { return p.kind === ORANGE; })) return null;
+        return { pegs: pegs, orange: game.level.orange, score: game.score, levelNo: game.levelNo, balls: game.balls, cleared: game.cleared, fever: false };
+      },
       show: function () { active = true; readColors(); size(); showBest(); run(); },
       hide: function () { active = false; keys = {}; },
       readColors: function () { readColors(); draw(); },

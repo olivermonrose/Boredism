@@ -78,51 +78,25 @@
     var thinker = Thinker();
 
     var wrap = el("div", "chs");
-    var bar = el("div", "mine-bar chs-bar");
-    var levels = el("div", "link-sizes chs-levels");
-    levels.setAttribute("role", "group");
-    levels.setAttribute("aria-label", "Computer strength");
-    for (var lv = 1; lv <= 5; lv++) {
-      var lb = el("button", "link-size", String(RATINGS[lv]));
-      lb.type = "button";
-      lb.setAttribute("data-level", lv);
-      lb.setAttribute("aria-label", "Computer rated about " + RATINGS[lv]);
-      levels.appendChild(lb);
-    }
-    bar.appendChild(levels);
-    var sides = el("div", "link-sizes chs-sides");
-    sides.setAttribute("role", "group");
-    sides.setAttribute("aria-label", "Your pieces");
-    [["w", "White"], ["b", "Black"]].forEach(function (c) {
-      var b = el("button", "link-size", c[1]);
-      b.type = "button";
-      b.setAttribute("data-color", c[0]);
-      sides.appendChild(b);
-    });
-    bar.appendChild(sides);
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var movesEl = stat("Moves"), bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var levels = bar.choices("Computer strength", "data-level", [1, 2, 3, 4, 5].map(function (lv) { return [lv, RATINGS[lv], "Computer rated about " + RATINGS[lv]]; }));
+    levels.classList.add("chs-levels");
+    var sides = bar.choices("Your pieces", "data-color", [["w", "White"], ["b", "Black"]]);
+    sides.classList.add("chs-sides");
+    var movesEl = bar.stat("Moves"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var undoBtn = el("button", "ghost-btn", "Undo");
-    undoBtn.type = "button";
-    var newBtn = el("button", "ghost-btn", "New game"); // Play again once it's over
-    newBtn.type = "button";
-    tools.appendChild(undoBtn);
-    tools.appendChild(newBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var newBtn = bar.button("New game"); // Play again once it's over
+    wrap.appendChild(bar.el);
+    var undoBtn = K.button("Undo");
+    undoBtn.classList.add("chs-undo");
 
-    var board = el("div", "chs-board");
+    var board = el("div", "chs-board board-edge");
+    board.tabIndex = 0;
+    board.setAttribute("data-keys", "");
     board.setAttribute("role", "grid");
-    board.setAttribute("aria-label", "Chess board");
+    board.setAttribute("aria-label", "Chess board. Arrow keys move between squares, Enter picks up and sets down a piece.");
     var squares = {}; // 0x88 square -> element
     var layer = el("div", "chs-pieces");
     var pieceEls = {}; // 0x88 square -> piece element
@@ -136,6 +110,7 @@
     promo.hidden = true;
     foot.appendChild(msg);
     foot.appendChild(promo);
+    foot.appendChild(undoBtn);
     wrap.appendChild(foot);
     container.appendChild(wrap);
 
@@ -236,11 +211,12 @@
       [].forEach.call(sides.children, function (b2) { b2.setAttribute("aria-pressed", b2.getAttribute("data-color") === color ? "true" : "false"); });
       var mine = 0;
       for (var i = color === "w" ? 0 : 1; i < moves.length; i += 2) mine++;
-      undoBtn.hidden = !mine;
+      undoBtn.disabled = !mine;
       newBtn.textContent = status === "playing" ? "New game" : "Play again";
       newBtn.classList.toggle("is-again", status !== "playing");
     }
-    function persist() { save("chess:game", { moves: moves, level: level, color: color, undone: undone, seed: seed }); }
+    // each level keeps its own game, so changing level never loses one
+    function persist() { save("chess:game:" + level, { moves: moves, level: level, color: color, undone: undone, seed: seed }); }
     function rebuild(list) {
       pos = new Core.Position();
       moves = [];
@@ -279,6 +255,7 @@
     function settle(record) {
       var st = pos.state();
       status = st === "playing" ? "playing" : st;
+      var won = false;
       msg.textContent = "";
       if (st === "checkmate") {
         var youWon = pos.side !== me;
@@ -286,6 +263,7 @@
         status = youWon ? "won" : "lost";
         if (record && youWon) {
           var b = best();
+          won = true;
           if (!undone && (!b || level > b.level)) {
             save("best:chess", { level: level, rating: RATINGS[level], date: Date.now() });
             bestLabel.textContent = "New best";
@@ -294,6 +272,9 @@
         }
       } else if (st !== "playing") msg.textContent = ENDS[st];
       else if (pos.inCheck()) msg.textContent = "Check";
+      if (record && status !== "playing") {
+        if (status === "won" || status === "lost") K.finish(board, won); else K.sfx.undo();
+      }
       marks();
       showStats();
       if (status === "playing" && pos.side !== me) computer();
@@ -314,7 +295,12 @@
         }, Math.max(0, MIN_THINK_MS - (Date.now() - t0)));
       });
     }
+    var NAMES = ["", "Pawn", "Knight", "Bishop", "Rook", "Queen", "King"];
     function play(m, dropped) {
+      var to = (m >> 7) & 127, taken = pos.b[to];
+      K.sfx.place();
+      if (taken) K.mallet(330, 0.1, 0.05, 0.1);
+      if (pos.side !== me) K.say(NAMES[Math.abs(pos.b[m & 127])] + (taken ? " takes on " : " to ") + Core.sqName(to));
       animateMove(m, dropped);
       pos.make(m);
       moves.push(Core.uci(m));
@@ -422,17 +408,50 @@
 
     levels.addEventListener("click", function (e) {
       var b = e.target.closest(".link-size");
-      if (!b) return;
+      if (!b || +b.getAttribute("data-level") === level) return;
       level = +b.getAttribute("data-level");
-      begin();
+      resume();
     });
-    sides.addEventListener("click", function (e) {
-      var b = e.target.closest(".link-size");
-      if (!b) return;
-      color = b.getAttribute("data-color");
-      begin();
+    function going() { return status === "playing" && moves.length > 1; }
+    [].forEach.call(sides.children, function (b) {
+      K.sure(b, function () { return going() && b.getAttribute("data-color") !== color; }, function () {
+        if (b.getAttribute("data-color") === color) return;
+        color = b.getAttribute("data-color");
+        begin();
+      });
     });
-    newBtn.addEventListener("click", function () { begin(); });
+    K.sure(newBtn, going, function () { begin(); });
+    function resume() {
+      var g = load("chess:game:" + level, null);
+      begin(g && g.moves && g.moves.length && g.level === level ? g : null);
+    }
+    // the keyboard: a ring moves over the squares; Enter picks up, sets down
+    var at = -1;
+    function ringAt(sq) {
+      if (squares[at]) squares[at].classList.remove("at");
+      at = sq;
+      if (squares[at]) squares[at].classList.add("at");
+      if (at >= 0) { var p = pos.b[at]; K.say(Core.sqName(at) + (p ? ", " + (p > 0 ? "white " : "black ") + NAMES[Math.abs(p)].toLowerCase() : "")); }
+    }
+    board.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+      if (d) {
+        var sq = at < 0 ? (me > 0 ? 4 : 116) : at, f = (sq & 7) + d[0] * me, r = (sq >> 4) + d[1] * me;
+        if (at < 0) ringAt(sq); else if (f >= 0 && f < 8 && r >= 0 && r < 8) ringAt(r * 16 + f);
+      } else if ((e.key === "Enter" || e.key === " ") && at >= 0) {
+        if (yourTurn()) {
+          var p = pos.b[at];
+          if (sel >= 0 && targets.indexOf(at) >= 0) tryMove(sel, at, false);
+          else if (p && (p > 0) === (me > 0)) select(sel === at ? -1 : at);
+          else select(-1);
+        }
+      } else if (e.key === "Escape" && sel >= 0) select(-1);
+      else return;
+      e.preventDefault();
+    });
+    board.addEventListener("blur", function () { ringAt(-1); });
+    board.addEventListener("pointerdown", function () { ringAt(-1); }, true);
     undoBtn.addEventListener("click", function () {
       // take back your last move (and the computer's answer)
       reqId++;
@@ -454,11 +473,9 @@
     });
 
     function size() {
-      var phone = root.innerWidth < 760;
-      var w = Math.min(container.clientWidth || 480, 620);
-      var h = root.innerHeight - (phone ? 300 : 330);
-      var s = Math.floor(Math.max(240, Math.min(w, h)) / 8) * 8;
+      var r = K.room(board), s = Math.floor(Math.max(240, Math.min(r.w, r.h, 640)) / 8) * 8;
       board.style.width = board.style.height = s + "px";
+      wrap.style.setProperty("--board", s + "px");
     }
     root.addEventListener("resize", function () { if (active) size(); });
 
@@ -467,8 +484,9 @@
         active = true;
         size();
         if (!pos) {
-          var g = load("chess:game", null);
-          begin(g && g.moves && g.level ? g : null);
+          var old = load("chess:game", null); // before each level kept its own
+          if (old && old.level && old.moves) { save("chess:game:" + old.level, old); save("chess:game", null); }
+          resume();
         } else if (status === "playing" && pos.side !== me && !thinking) computer();
       },
       hide: function () {

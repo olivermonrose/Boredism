@@ -146,6 +146,7 @@
   Engine.prototype.spawn = function (t) {
     var x = t === "O" ? 4 : 3;
     var y = t === "I" ? 0 : 0; // the hidden rows
+    this.pieces = (this.pieces || 0) + 1;
     this.cur = { t: t, r: 0, x: x, y: y };
     this.lockMs = 0;
     this.lockMoves = 0;
@@ -325,7 +326,8 @@
     var toast = null;
 
     // ----- layout -----
-    var wrap = el("div", "tet");
+    var K = root.ArcadeKit;
+    var wrap = el("div", "game tet");
     var left = el("div", "tet-side tet-left");
     var stats = el("div", "tet-stats");
     function stat(label) {
@@ -343,22 +345,11 @@
     var callout = el("div", "tet-callout");
     callout.setAttribute("aria-live", "polite");
     left.appendChild(callout);
-    var bestEl = el("div", "tet-best");
-    // (no best line under the game: Oliver; bests show on the game lists)
 
-    var well = el("div", "tet-well");
+    var well = el("div", "tet-well board-edge");
     var wellC = el("canvas", "tet-canvas");
     wellC.setAttribute("aria-label", "Stack well");
     well.appendChild(wellC);
-    var over = el("div", "tet-overlay");
-    var overTitle = el("p", "tet-over-title");
-    var overText = el("p", "tet-over-text");
-    var playBtn = el("button", "play-btn small", "Play");
-    playBtn.type = "button";
-    over.appendChild(overTitle);
-    over.appendChild(overText);
-    over.appendChild(playBtn);
-    well.appendChild(over);
 
     var right = el("div", "tet-side tet-right");
     var nextBox = el("div", "tet-box");
@@ -366,8 +357,8 @@
     var nextC = el("canvas", "tet-mini tet-next");
     nextBox.appendChild(nextC);
     right.appendChild(nextBox);
-    var pauseBtn = el("button", "ghost-btn tet-pause", "Pause");
-    pauseBtn.type = "button";
+    var pauseBtn = K.button("Pause"); // Play, Pause, Resume, Play again
+    pauseBtn.classList.add("tet-pause");
     right.appendChild(pauseBtn);
 
     // the well, with the arrow keys under it
@@ -404,17 +395,13 @@
       colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), wash: css("--wash") };
     }
     function size() {
-      var avail = Math.min(root.innerHeight - 380, 700);
-      var byWidth = (Math.min(container.clientWidth || 800, 1100) - 40) / 10;
-      var mini = 0;
-      if (root.innerWidth < 760) {
-        // phone: the well, with a narrow column of stats beside it and the touch buttons below
-        byWidth = (container.clientWidth - 104) / 10;
-        avail = root.innerHeight - 340;
-      }
-      cell = Math.max(14, Math.floor(Math.min(avail / 20, byWidth, 34)));
+      well.style.height = "640px"; // so the numbers beside it don't count as room it needs
+      var phone = K.phone(), r = K.room(well);
+      well.style.height = "";
+      // on a phone a narrow column of numbers sits beside the well
+      cell = Math.max(13, K.snap(Math.min(r.h / 20, (r.w - (phone ? 104 : 420)) / 10, 38)));
       fitCanvas(wellC, cell * COLS, cell * (ROWS - HIDDEN));
-      mini = root.innerWidth < 760 ? Math.max(8, Math.floor(cell * 0.4)) : Math.max(10, Math.round(cell * 0.62));
+      var mini = phone ? Math.max(8, Math.floor(cell * 0.5)) : Math.max(10, Math.round(cell * 0.66));
       fitCanvas(nextC, mini * 4.6, mini * 3 * 3);
       draw();
     }
@@ -433,6 +420,16 @@
       drawPiece(g, t, 0, ox, oy, s, dim ? colors.faint : colors.ink);
     }
 
+    // the piece glides between squares, and the rows above a cleared line drop into place
+    var glide = { p: null, x: 0, y: 0 }, fallen = null, FALL_MS = 120;
+    function follow(dt) {
+      var c = eng.cur;
+      if (!c) { glide.p = null; return; }
+      if (glide.p !== c.t + "/" + eng.pieces || Math.abs(c.y - glide.y) > 3) { glide.p = c.t + "/" + eng.pieces; glide.x = c.x; glide.y = c.y; return; }
+      var k = 1 - Math.exp(-dt / 20);
+      glide.x += (c.x - glide.x) * k;
+      glide.y += (c.y - glide.y) * k;
+    }
     function draw() {
       if (!colors.ink) readColors();
       var g = wellC.getContext("2d");
@@ -453,7 +450,7 @@
         }
         for (var c = 0; c < COLS; c++) {
           var t = eng.board[r][c];
-          if (t) drawBlock(g, t, c * cell, (r - HIDDEN) * cell, cell, status === "over" ? colors.muted : colors.ink, colors.paper);
+          if (t) drawBlock(g, t, c * cell, (r - HIDDEN - (fallen ? fallen.by[r] * (1 - fallen.k) : 0)) * cell, cell, status === "over" ? colors.muted : colors.ink, colors.paper);
         }
       }
       if (eng.cur && (status === "playing" || status === "paused")) {
@@ -472,7 +469,7 @@
         }
         g.save();
         g.beginPath(); g.rect(0, 0, W, H); g.clip();
-        drawPiece(g, cur.t, cur.r, cur.x * cell, (cur.y - HIDDEN) * cell, cell);
+        drawPiece(g, cur.t, cur.r, glide.x * cell, (glide.y - HIDDEN) * cell, cell);
         g.restore();
       }
       // next
@@ -490,7 +487,6 @@
     function showBest() {
       var b = best();
       bestStat.textContent = b ? num(b.score) : "\u2013";
-      bestEl.textContent = b ? "Best " + num(b.score) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
 
     // ----- flow -----
@@ -499,18 +495,16 @@
       wrap.setAttribute("data-status", s);
       // no box over the well (Oliver): one button says what to do next, and
       // the well dims while paused
-      over.hidden = true;
       pauseBtn.textContent = { ready: "Play", playing: "Pause", paused: "Resume", over: "Play again" }[s];
       pauseBtn.classList.toggle("is-again", s === "ready" || s === "over");
       if (s === "playing" || s === "ready") bestLabel.textContent = "Best";
-      if (s === "ready") { overTitle.textContent = "Stack"; overText.textContent = ""; playBtn.textContent = "Play"; }
-      if (s === "paused") { overTitle.textContent = "Paused"; overText.textContent = ""; playBtn.textContent = "Resume"; }
     }
     function start() {
       eng.reset();
       fallMs = 0;
       held.left = held.right = 0; held.down = false; das.dir = 0;
       callout.textContent = "";
+      fallen = null; glide.p = null;
       setStatus("playing");
       lastT = performance.now();
       loop();
@@ -534,13 +528,11 @@
       var b = best(), isBest = eng.score > 0 && (!b || eng.score > b.score);
       if (isBest && opts.save) opts.save(BEST, { score: eng.score, lines: eng.lines, level: eng.level, date: Date.now() });
       bestLabel.textContent = isBest ? "New best" : "Best";
-      overTitle.textContent = "Game over";
-      overText.textContent = num(eng.score) + " points, " + eng.lines + (eng.lines === 1 ? " line" : " lines") + ", level " + eng.level + "." +
-        (isBest ? " New best score!" : b ? " Best: " + num(b.score) + "." : "");
-      playBtn.textContent = "Play again";
       showBest();
       if (isBest && opts.onRecord) opts.onRecord();
+      K.finish(well, isBest);
       draw();
+      pauseBtn.focus({ preventScroll: true });
     }
 
     function say(text) {
@@ -550,7 +542,8 @@
     }
     function afterLock() {
       if (eng.over) { gameOver(); return; }
-      if (eng.clearing) { clearT = performance.now(); return; }
+      if (eng.clearing) { clearT = performance.now(); K.sfx.clear(eng.clearing.length); return; }
+      K.sfx.place();
     }
     function announce() {
       var l = eng.last;
@@ -570,7 +563,11 @@
         lastT = now;
         if (eng.clearing) {
           if (now - clearT >= CLEAR_MS) {
+            var full = eng.clearing.slice(), by = [], to = ROWS - 1;
+            for (var q = 0; q < ROWS; q++) by.push(0);
+            for (q = ROWS - 1; q >= 0; q--) if (full.indexOf(q) < 0) { by[to] = to - q; to--; }
             eng.collapse();
+            fallen = { by: by, t: now, k: 0 };
             announce();
             if (eng.over) { gameOver(); return; }
           }
@@ -590,6 +587,8 @@
             if (eng.groundTick(dt)) afterLock();
           }
         }
+        if (fallen) { var fk = (now - fallen.t) / FALL_MS; fallen.k = 1 - Math.pow(1 - Math.min(1, fk), 2); if (fk >= 1) fallen = null; }
+        follow(dt);
         if (status === "playing") { draw(); raf = requestAnimationFrame(step); }
       });
     }
@@ -598,8 +597,8 @@
     function act(a) {
       if (status !== "playing") return;
       if (a === "left" || a === "right") eng.move(a === "left" ? -1 : 1);
-      else if (a === "rotate") eng.rotate(1);
-      else if (a === "rotateL") eng.rotate(-1);
+      else if (a === "rotate") { eng.rotate(1); K.sfx.move(); }
+      else if (a === "rotateL") { eng.rotate(-1); K.sfx.move(); }
       else if (a === "down") { eng.fall(true); fallMs = 0; }
       else if (a === "drop") { eng.hardDrop(); afterLock(); }
       draw();
@@ -653,7 +652,6 @@
     }
     document.addEventListener("keydown", onKey);
     document.addEventListener("keyup", onKeyUp);
-    playBtn.addEventListener("click", function () { if (status === "paused") resume(); else start(); });
     pauseBtn.addEventListener("click", function () { if (status === "paused") resume(); else if (status === "playing") pause(); else start(); });
     wellC.tabIndex = 0;
     // touch buttons: tap, and hold to repeat moves and soft drop
@@ -679,11 +677,22 @@
     });
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { pad.addEventListener(ev, function () { clearInterval(padTimer); }); });
     root.addEventListener("resize", function () { if (active) size(); });
-    document.addEventListener("visibilitychange", function () { if (document.hidden) pause(); });
 
+    var KEEP = ["board", "bag", "queue", "score", "lines", "level", "combo", "b2b", "cur", "hold", "held"];
     setStatus("ready");
+    var s = opts.saved;
+    if (s && s.board && s.board.length === ROWS && s.cur && s.queue) {
+      KEEP.forEach(function (k) { if (s[k] !== undefined) eng[k] = s[k]; });
+      setStatus("paused"); // it waits for you
+    }
 
     return {
+      snapshot: function () {
+        if ((status !== "playing" && status !== "paused") || !eng.cur) return null;
+        var out = {};
+        KEEP.forEach(function (k) { out[k] = eng[k]; });
+        return out;
+      },
       show: function () { active = true; readColors(); size(); showBest(); if (status === "over") draw(); },
       hide: function () { pause(); active = false; held.down = false; das.dir = 0; },
       readColors: function () { readColors(); draw(); },

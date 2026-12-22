@@ -151,29 +151,14 @@
     var left = ROUND_MS, t0 = 0, tick = null, trace = [], typed = "", cell = 80;
 
     var wrap = el("div", "hs");
-    var bar = el("div", "mine-bar hs-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var timeEl = stat("Time");
-    var scoreEl = stat("Points");
-    var countEl = stat("Words");
-    var bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var timeEl = bar.stat("Time"), scoreEl = bar.stat("Points"), countEl = bar.stat("Words"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var playBtn = el("button", "ghost-btn is-again", "Play again"); // shown once the round is over
-    playBtn.type = "button";
-    playBtn.hidden = true;
-    tools.appendChild(playBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
-
-    var field = el("div", "hs-field");
+    var mainBtn = bar.button("Give up"); // Play again once the round is over
+    wrap.appendChild(bar.el);
+    var field = el("div", "hs-field board-edge");
     var gridEl = el("div", "hs-grid");
     gridEl.setAttribute("aria-label", "Letters. Drag through touching letters to make a word.");
     var sq = [];
@@ -185,14 +170,6 @@
     var poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
     lines.appendChild(poly);
     field.appendChild(lines);
-    var cover = el("div", "mine-note hs-cover");
-    var coverText = el("p", "mine-note-text", "Find as many words as you can in 3 minutes.");
-    var startBtn = el("button", "play-btn small", "Start");
-    startBtn.type = "button";
-    cover.appendChild(coverText);
-    cover.appendChild(startBtn);
-    cover.hidden = true; // no box before the round (Oliver): it starts as soon as the game opens
-    field.appendChild(cover);
     wrap.appendChild(field);
 
     var word = el("p", "hs-word");
@@ -201,34 +178,21 @@
     var list = el("ul", "hs-found");
     list.setAttribute("aria-label", "Words found");
     wrap.appendChild(list);
-    var endBox = el("div", "hs-end");
-    var endText = el("p", "mine-note-text");
-    var againBtn = el("button", "play-btn small", "New grid");
-    againBtn.type = "button";
-    endBox.appendChild(endText);
-    endBox.appendChild(againBtn);
-    endBox.hidden = true;
-    wrap.appendChild(endBox);
-    var missed = el("div", "hs-missed");
+    // after the round: every common word on the board, longest first; yours are solid
+    var missed = el("div", "hs-words");
     missed.hidden = true;
     wrap.appendChild(missed);
-    var help = el("p", "mine-help", "Drag through letters that touch, sideways or corner to corner, then let go. Or type the word and press Enter. Each square once per word, 3 letters or more.");
-    wrap.appendChild(help);
-    var bestEl = el("p", "mine-best");
-    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function best() { return load("best:huntism", null); }
     function showBest() {
       var b = best();
       bestStat.textContent = b ? b.score : "\u2013";
-      bestEl.textContent = b ? "Best " + b.score + " points" + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best score yet";
     }
     function size() {
-      var w = Math.min(container.clientWidth || 400, 420);
-      var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 370 : 440);
-      cell = Math.max(62, Math.floor(Math.min(w, Math.max(h, 270)) / N));
+      // the words after a round run on below; the grid keeps its size
+      var r = K.room(field, missed.hidden ? 0 : 84 - missed.offsetHeight - 16);
+      cell = Math.max(56, K.snap(Math.min(r.w, r.h, 520) / N));
       gridEl.style.width = gridEl.style.height = cell * N + "px";
       gridEl.style.fontSize = Math.round(cell * 0.46) + "px";
       lines.setAttribute("width", cell * N);
@@ -269,26 +233,44 @@
         li.appendChild(el("span", "", res.word.toUpperCase()));
         list.insertBefore(li, list.firstChild);
         showWord(res.word.toUpperCase() + "  +" + res.pts, "good");
-      } else showWord((res.word ? res.word.toUpperCase() + ": " : "") + WHY[res.why], "bad");
+        K.sfx.right(Math.min(4, res.word.length - 4));
+        if (li.animate) li.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(.2,.7,.3,1)" });
+        flash(res.word);
+      } else { K.sfx.wrong(); showWord((res.word ? res.word.toUpperCase() + ": " : "") + WHY[res.why], "bad"); }
       stats();
     }
 
+    // a found word's squares fill with ink for a moment
+    function flash(w) {
+      (pathFor(board.grid, w) || []).forEach(function (i, k) {
+        if (sq[i].animate) sq[i].animate([{ background: css("--fg"), color: css("--bg") }, { background: css("--bg"), color: css("--fg") }], { duration: 420, delay: k * 25, easing: "ease-in" });
+      });
+    }
+
     // ---------- the round ----------
-    function start() {
+    function start(saved) {
       if (!dict) return;
-      board = new Board(dict);
+      board = saved ? new Board(dict, null, saved.grid) : new Board(dict);
       status = "playing";
-      left = ROUND_MS;
+      left = saved ? saved.left : ROUND_MS;
       t0 = performance.now();
       list.textContent = "";
       missed.hidden = true;
-      endBox.hidden = true;
-      cover.hidden = true;
-      playBtn.hidden = true;
+      wrap.classList.remove("hs-over");
+      mainBtn.textContent = "Give up";
+      mainBtn.classList.remove("is-again");
+      (saved ? saved.found : []).forEach(function (w) {
+        if (!board.submit(w).ok) return;
+        var li = el("li", "hs-item");
+        li.appendChild(el("span", "", w.toUpperCase()));
+        list.insertBefore(li, list.firstChild);
+      });
       bestLabel.textContent = "Best";
       trace = []; typed = "";
       showWord("");
       letters(); drawTrace(); stats();
+      size();
+      if (!saved) sq.forEach(function (s, i) { if (s.animate) s.animate([{ opacity: 0, transform: "scale(.8)" }, { opacity: 1, transform: "none" }], { duration: 220, delay: ((i % N) + Math.floor(i / N)) * 35, easing: "cubic-bezier(.2,.7,.3,1)", fill: "backwards" }); });
       run();
     }
     function run() {
@@ -308,26 +290,50 @@
       var b = best(), isBest = board.score > 0 && (!b || board.score > b.score);
       if (isBest) save("best:huntism", { score: board.score, date: Date.now() });
       // the grid stays up so you can look for the words you missed (tap one to see it)
-      endText.textContent = board.score + " points from " + board.found.length + " word" + (board.found.length === 1 ? "" : "s") + "." + (isBest ? " New best!" : b ? " Best: " + b.score + "." : "");
-      // the stat row and its button say it (one pattern for every game: Oliver)
       bestLabel.textContent = isBest ? "New best" : "Best";
-      playBtn.hidden = false;
-      var miss = board.missed();
-      missed.textContent = "";
-      missed.appendChild(el("p", "hs-missed-head", "Missed " + (board.total() - board.found.filter(function (w) { return board.all[w] === 1; }).length) + " of " + board.total() + " common words"));
-      var ml = el("p", "hs-missed-list");
-      miss.slice(0, 40).forEach(function (w) {
-        var mb = el("button", "hs-miss", w.toUpperCase());
-        mb.type = "button";
-        mb.addEventListener("click", function () { trace = pathFor(board.grid, w) || []; drawTrace(); showWord(w.toUpperCase()); });
-        ml.appendChild(mb);
-      });
-      missed.appendChild(ml);
-      missed.hidden = false;
+      mainBtn.textContent = "Play again";
+      mainBtn.classList.add("is-again");
+      results();
       showWord("");
       showBest();
       stats();
-      playBtn.focus({ preventScroll: true });
+      if (isBest) { K.sfx.win(); K.flourish(field); if (opts.onRecord) opts.onRecord(); } else K.sfx.lose();
+      mainBtn.focus({ preventScroll: true });
+    }
+    // Every common word on the board (and any rarer ones you found), in
+    // groups by length: the ones you found solid, the rest plain.
+    var SHOW = 48;
+    function results(all) {
+      var mine = board.found, common = board.total();
+      var got = mine.filter(function (w) { return board.all[w] === 1; }).length;
+      var words = board.missed(), more = all ? 0 : Math.max(0, words.length - SHOW);
+      if (more) words = words.slice(0, SHOW);
+      words = words.concat(mine).sort(function (a, b) { return b.length - a.length || (a < b ? -1 : 1); });
+      missed.textContent = "";
+      missed.appendChild(el("p", "hs-words-head", "You found " + got + " of the " + common + " common words"));
+      var group = null, len = 0;
+      words.forEach(function (w) {
+        if (w.length !== len) {
+          len = w.length;
+          missed.appendChild(el("p", "hs-len", len + " letters"));
+          group = el("div", "hs-group");
+          group.style.setProperty("--len", len);
+          missed.appendChild(group);
+        }
+        var b = el("button", "hs-miss" + (mine.indexOf(w) >= 0 ? " got" : ""), w.toUpperCase());
+        b.type = "button";
+        b.addEventListener("click", function () { trace = pathFor(board.grid, w) || []; drawTrace(); showWord(w.toUpperCase()); });
+        group.appendChild(b);
+      });
+      if (more) {
+        var m = K.button("Show " + more + " more");
+        m.classList.add("hs-more");
+        m.addEventListener("click", function () { results(true); });
+        missed.appendChild(m);
+      }
+      list.textContent = "";
+      wrap.classList.add("hs-over");
+      missed.hidden = false;
     }
 
     // ---------- tracing ----------
@@ -347,6 +353,7 @@
       if (at >= 0) { if (at === trace.length - 2) { trace.pop(); drawTrace(); showWord(traceWord().toUpperCase()); } return; } // back up one
       if (trace.length && NEAR[trace[trace.length - 1]].indexOf(i) < 0) return;
       trace.push(i);
+      K.sfx.move();
       drawTrace();
       showWord(traceWord().toUpperCase());
     }
@@ -384,9 +391,7 @@
       showWord(typed.toUpperCase(), typed && !trace.length ? "bad" : "");
     }
     document.addEventListener("keydown", onKey);
-    startBtn.addEventListener("click", start);
-    againBtn.addEventListener("click", start);
-    playBtn.addEventListener("click", start);
+    K.sure(mainBtn, function () { return status === "playing"; }, function () { if (status === "playing") end(); else start(); });
     root.addEventListener("resize", function () { if (active) size(); });
 
     function ready() {
@@ -400,15 +405,23 @@
         letters();
         if (status === "playing") run();
         // the round starts right away, with no box to tap first (Oliver)
-        ready().then(function () { if (active && status === "ready") start(); });
+        ready().then(function () {
+          if (!active || status !== "ready") return;
+          var s = opts.saved;
+          start(s && s.grid && s.grid.length === N * N && s.left > 1000 ? s : null);
+        });
       },
       hide: function () {
         active = false;
         if (status === "playing") { left = ROUND_MS - (performance.now() - t0); stop(); }
       },
+      snapshot: function () {
+        if (status !== "playing") return null;
+        return { grid: board.grid, found: board.found, left: tick ? ROUND_MS - (performance.now() - t0) : left };
+      },
       readColors: function () {},
       frame: gridEl,
-      start: function () { return ready().then(start); },
+      start: function () { return ready().then(function () { start(); }); },
       end: end,
       submit: submit,
       squareCentre: function (i) { var r = gridEl.getBoundingClientRect(); return { x: r.left + ((i % N) + 0.5) * cell, y: r.top + (Math.floor(i / N) + 0.5) * cell }; },

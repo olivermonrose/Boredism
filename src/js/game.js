@@ -134,15 +134,15 @@
   var $ = function (id) { return document.getElementById(id); };
   var els = {};
   [
-    "menu", "game", "brandHome", "backToMenu", "gameTitle", "gameDesc", "gameHelp", "gameRules",
-    "startPanel", "playBtn", "limitMin", "limitSec", "limitFields", "startBest",
+    "menu", "game", "brandHome", "backToMenu", "gameTitle", "gameHelp", "gameRules",
+    "startPanel", "playBtn", "limitMin", "limitSec", "limitFields", "timerType",
     "answerPanel", "answer", "hideKeys", "endPanel", "endPct", "endDetail",
-    "endBest", "replayBtn", "endMenuBtn", "scoreToggle", "score", "pauseBtn",
-    "timerLabel", "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
-    "pauseOverlay", "resumeBtn", "mapToggles", "toggleLabels", "toggleLocations",
+    "endBest", "replayBtn", "scoreToggle", "score", "quizBest", "quizBestLabel", "pauseBtn",
+    "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
+    "pauseOverlay", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
     "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
-    "arcade", "arcadeBack", "arcadeTitle", "arcadeDesc", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "ladderPanel", "hangmanPanel", "snakePanel", "chessPanel", "poolPanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
+    "arcade", "arcadeBack", "arcadeTitle", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "ladderPanel", "hangmanPanel", "snakePanel", "chessPanel", "poolPanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -290,11 +290,6 @@
     return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   }
   function bestScore(b) { return b.found + "/" + TOTAL + " in " + fmt(b.timeMs); }
-  function bestText(b) {
-    if (!b) return "";
-    var day = fmtDate(b.date);
-    return "Personal best: " + bestScore(b) + (day ? ", set " + day : "");
-  }
   // Menu rows read like a record board: the score, then when it was set.
   function renderRecord(el, b) {
     el.textContent = "";
@@ -319,10 +314,13 @@
   // a trip to the menu used to leave it disabled for every later game).
   function setStatus(status) {
     game.status = status;
-    // phones: while a globe game is on, the screen becomes a compact bar
-    // (score, timer, answer box) over a globe that fills the rest (css)
-    if (els.game) els.game.toggleAttribute("data-ended", status === "ended");
-    if (els.game) els.game.toggleAttribute("data-play", (status === "playing" || status === "paused") && (game.mode === "map" || game.mode === "click" || deck()));
+    // phones: while a globe quiz is on, the screen becomes a compact bar
+    // (score, timer, answer box) over a globe that fills the rest (css);
+    // pausing brings the whole page back, with the way out at the top
+    if (els.game) {
+      els.game.setAttribute("data-status", status);
+      els.game.toggleAttribute("data-play", status === "playing" && MODES[game.mode].board === "map");
+    }
     els.answer.disabled = status === "paused";
     els.answer.readOnly = false;
     if (caret) caret.update();
@@ -408,9 +406,10 @@
     return ""; // rows stay blank unless there's a personal best (Oliver)
   }
 
-  // Stop whatever game was going (a trip home from mid-game ends it).
+  // Put away whatever game was going, keeping it for next time.
   function leaveGame() {
     hideArcade();
+    keepQuiz();
     stopTimer();
     clearPending();
     setStatus("menu");
@@ -443,6 +442,7 @@
       els.hubBack.setAttribute("data-to", shelf.parent);
     }
     els.hubList.textContent = "";
+    els.hubList.style.setProperty("--rows", shelf.items.length);
     shelf.items.forEach(function (item) {
       var b = document.createElement("button");
       b.className = "card";
@@ -487,6 +487,7 @@
       art = true;
     }
     arrive(els.hub, target ? from : null, target, art ? els.hubArt : null);
+    writeAddress();
     if (opts.kbd) focusFirst(els.hub);
   }
 
@@ -498,6 +499,8 @@
     var lastMode = game.mode;
     var from = snap(opts.from || currentHeading());
     var art0 = artView();
+    // leaving a globe quiz: its globe glides back to its place beside the list
+    var glide = cameFrom === "game" && lastMode && MODES[lastMode].board === "map" && !opts.quiz && mapView && !reduceMotion && ensureWorldMap() ? gameDisc() : null;
     stopMorph();
     leaveGame();
     useQuiz(opts.quiz || quiz.id);
@@ -529,7 +532,13 @@
       if (spins) spinUp();
       runMorph(art0.view, globeDisc, CURL_MS, spins);
     }
-    arrive(els.menu, target ? from : null, target, curl ? els.menuGlobe : null);
+    if (glide) {
+      if (quiz.spin > 0) { menuGlobe.stopMotion(); menuGlobe.lon = glide.lon; }
+      els.menuGlobe.style.visibility = "hidden";
+      runMorph(glide, globeDisc, GLIDE_MS, quiz.spin > 0);
+    }
+    arrive(els.menu, target ? from : null, target, curl || glide ? els.menuGlobe : null);
+    if (!opts.passing) writeAddress();
     if (opts.kbd) focusFirst(els.menu);
   }
 
@@ -554,167 +563,206 @@
     else if (GAMES[id]) GAMES[id].open(from, kbd);
   }
 
+  // ---------- the address ----------
+  // Every screen has its own name after the "#" (…/#snake, …/#globe-flags),
+  // so Back works and a game can be bookmarked or sent.
+  function slug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function addressOf(id, mode) { return id === "home" ? "home" : slug(nameOf(id)) + (mode ? "-" + slug(MODES[mode].title) : ""); }
+  function readAddress(hash) {
+    var name = String(hash || "").replace(/^#/, "");
+    var found = null;
+    Object.keys(SHELVES).concat(Object.keys(GAMES)).forEach(function (id) {
+      if (addressOf(id) === name) found = { id: id };
+      if (QUIZZES[id]) Object.keys(MODES).forEach(function (m) { if (addressOf(id, m) === name) found = { id: id, mode: m }; });
+    });
+    return found;
+  }
+  function here() { return place === "game" ? addressOf(quiz.id, game.mode) : place ? addressOf(place) : ""; }
+  function writeAddress() {
+    var name = here(), now = root.location.hash.replace(/^#/, "");
+    if (name === now || (name === "home" && !now)) return;
+    try { root.location.hash = name; } catch (e) { /* no address to write to */ }
+  }
+  root.addEventListener("hashchange", function () {
+    var to = readAddress(root.location.hash) || { id: "home" };
+    if (addressOf(to.id, to.mode) === here()) return;
+    visit(to);
+  });
+  function visit(to) {
+    if (!to.mode) return go(to.id);
+    if (place !== to.id && !(place === "game" && quiz.id === to.id)) showMenu({ quiz: to.id, passing: true });
+    openMode(to.mode);
+  }
+
   // ---------- Gameism. and Wordism.: each game's own screen ----------
   // Each game builds its own board (js/tetrism.js, js/mineism.js) the first
   // time it's opened, and keeps it, so a game left half-way is still there.
   var ARCADE = {
-    tetrism: { module: "Tetrism", panel: "tetrismPanel", desc: "", ctl: null }, // Gameism. games: no line under the title (Oliver)
-    mineism: { module: "Mineism", panel: "mineismPanel", desc: "", ctl: null },
-    linkism: { module: "Linkism", panel: "linkismPanel", desc: "", ctl: null },
-    blockism: { module: "Blockism", panel: "blockismPanel", desc: "", ctl: null },
-    guessism: { module: "Guessism", panel: "guessismPanel", desc: "", ctl: null },
-    huntism: { module: "Huntism", panel: "huntismPanel", desc: "", ctl: null },
-    ladder: { module: "Ladder", panel: "ladderPanel", desc: "", ctl: null },
-    hangman: { module: "Hangman", panel: "hangmanPanel", desc: "", ctl: null },
-    snake: { module: "Snake", panel: "snakePanel", desc: "", ctl: null },
-    chess: { module: "Chess", panel: "chessPanel", desc: "", ctl: null },
-    pool: { module: "Pool", panel: "poolPanel", desc: "", ctl: null },
-    sudokism: { module: "Sudokism", panel: "sudokismPanel", desc: "", ctl: null },
-    echo: { module: "Echo", panel: "echoPanel", desc: "", ctl: null },
-    bricks: { module: "Bricks", panel: "bricksPanel", desc: "", ctl: null },
-    pegs: { module: "Pegs", panel: "pegsPanel", desc: "", ctl: null },
-    presidents: { module: "Recall", set: "presidents", panel: "presidentsPanel", desc: "", ctl: null },
-    elements: { module: "Recall", set: "elements", panel: "elementsPanel", desc: "", ctl: null },
-    bible: { module: "Recall", set: "bible", panel: "biblePanel", desc: "", ctl: null },
-    fbs: { module: "Recall", set: "fbs", panel: "fbsPanel", desc: "", ctl: null },
-    mascots: { module: "Recall", set: "mascots", panel: "mascotsPanel", desc: "", ctl: null },
-    pro: { module: "Recall", set: "pro", panel: "proPanel", desc: "", ctl: null },
-    picture: { module: "Picture", panel: "picturePanel", desc: "", ctl: null },
-    flip: { module: "Flip", panel: "flipPanel", desc: "", ctl: null },
-    merge: { module: "Merge", panel: "mergePanel", desc: "", ctl: null },
+    tetrism: { module: "Tetrism", panel: "tetrismPanel", ctl: null },
+    mineism: { module: "Mineism", panel: "mineismPanel", ctl: null },
+    linkism: { module: "Linkism", panel: "linkismPanel", ctl: null },
+    blockism: { module: "Blockism", panel: "blockismPanel", ctl: null },
+    guessism: { module: "Guessism", panel: "guessismPanel", ctl: null },
+    huntism: { module: "Huntism", panel: "huntismPanel", ctl: null },
+    ladder: { module: "Ladder", panel: "ladderPanel", ctl: null },
+    hangman: { module: "Hangman", panel: "hangmanPanel", ctl: null },
+    snake: { module: "Snake", panel: "snakePanel", ctl: null },
+    chess: { module: "Chess", panel: "chessPanel", ctl: null },
+    pool: { module: "Pool", panel: "poolPanel", ctl: null },
+    sudokism: { module: "Sudokism", panel: "sudokismPanel", ctl: null },
+    echo: { module: "Echo", panel: "echoPanel", ctl: null },
+    bricks: { module: "Bricks", panel: "bricksPanel", ctl: null },
+    pegs: { module: "Pegs", panel: "pegsPanel", ctl: null },
+    presidents: { module: "Recall", set: "presidents", panel: "presidentsPanel", ctl: null },
+    elements: { module: "Recall", set: "elements", panel: "elementsPanel", ctl: null },
+    bible: { module: "Recall", set: "bible", panel: "biblePanel", ctl: null },
+    fbs: { module: "Recall", set: "fbs", panel: "fbsPanel", ctl: null },
+    mascots: { module: "Recall", set: "mascots", panel: "mascotsPanel", ctl: null },
+    pro: { module: "Recall", set: "pro", panel: "proPanel", ctl: null },
+    picture: { module: "Picture", panel: "picturePanel", ctl: null },
+    flip: { module: "Flip", panel: "flipPanel", ctl: null },
+    merge: { module: "Merge", panel: "mergePanel", ctl: null },
   };
-  // Each game's rules, shown only when "?" is tapped (Oliver: nothing on screen)
+  // Each game's rules, shown only when "?" is tapped (Oliver: nothing on
+  // screen). A few short lines, then the keys for anyone at a keyboard.
   var RULES = {
-      "tetrism": [
-          "Fill a row to clear it. Every 7 lines is a new level, and pieces fall faster.",
-          "Left, right and down move the piece. Up turns it.",
-          "Double-tap down, or press Space, to drop it.",
-          "P or Esc pauses."
-      ],
-      "mineism": [
-          "Dig every square that isn't a mine. The first square is always safe.",
-          "A number says how many mines touch that square.",
-          "Right-click, long-press, F, or switch on Flag to mark a mine.",
-          "Click a number whose mines are all flagged to open the squares around it."
-      ],
-      "linkism": [
-          "Join each pair of matching marks with a line.",
-          "Lines can't cross, and every square has to be used.",
-          "Drag back along a line to shorten it."
-      ],
-      "blockism": [
-          "Drag a piece onto the board.",
-          "Fill a row or a column to clear it. Clears close together build a streak.",
-          "The game ends when none of your pieces fit."
-      ],
-      "sudokism": [
-          "Fill every row, column and 3 by 3 box with 1 to 9, once each.",
-          "Pick a square, then a number. Clashes are underlined.",
-          "Notes (N) jot down possibilities. Backspace erases, Z undoes.",
-          "Arrow keys move between squares."
-      ],
-      "echo": [
-          "Watch the lights, then play them back in the same order.",
-          "Each round adds one more light, and it gets faster.",
-          "Tap the triangles or use the arrow keys. You have 3 seconds for each one."
-      ],
-      "bricks": [
-          "Keep the ball in play with the paddle and break every brick.",
-          "Solid bricks take two hits.",
-          "Move with the mouse, a finger anywhere on the board, or the arrow keys.",
-          "Tap, click or Space launches. P pauses."
-      ],
-      "pegs": [
-          "Clear all the solid pegs with ten balls to finish the level.",
-          "Aim with the mouse, a finger or the arrow keys (Shift for fine aim). The dotted line shows the path.",
-          "Click, tap, Shoot or Space shoots.",
-          "The peg with a dot is worth 500. Land in the moving bucket for a free ball.",
-          "The last solid peg opens five bins worth 10K to 100K; every ball left adds 10,000."
-      ],
-      "guessism": [
-          "Find the five-letter word in six tries.",
-          "Solid: right letter, right square. Ring: in the word, wrong square. Faded: not in the word.",
-          "Tap any square in your row to type there."
-      ],
-      "picture": [
-          "The numbers by each row and above each column are the runs of filled squares in that line, in order, with at least one gap between runs.",
-          "Fill squares to reveal the picture. Every puzzle can be solved by logic alone, no guessing.",
-          "Tap to fill. Right-click, or switch on Mark, to mark a square you know is empty. Drag to do a whole stretch.",
-          "A line whose numbers are done fades. Keys: arrows move, Space fills, X marks."
-      ],
-      "flip": [
-          "Tapping a square flips it and the squares above, below and beside it.",
-          "Clear every solid square. Par is the fewest taps that can do it.",
-          "Tapping the same square twice undoes it, so the order never matters."
-      ],
-      "merge": [
-          "Slide every tile one way with the arrow keys or a swipe.",
-          "Two equal tiles that meet join into one worth both, and a new tile comes up.",
-          "The game ends when nothing can move. Your game is kept if you leave."
-      ],
-      "presidents": [
-          "Name all 47 presidents before the time runs out. No need to press Enter.",
-          "Last names are enough. A name two presidents share (Adams, Harrison, Johnson, Roosevelt, Bush) fills in both.",
-          "Grover Cleveland and Donald Trump each fill two spots."
-      ],
-      "elements": [
-          "Name all 118 elements before the time runs out. No need to press Enter.",
-          "Each one drops into its place on the periodic table.",
-          "Aluminium, sulphur and caesium count too."
-      ],
-      "bible": [
-          "Name all 66 books of the Bible before the time runs out. No need to press Enter.",
-          "Write numbered books with a number or a word: 1 Samuel, First Samuel or I Samuel.",
-          "Song of Songs and Revelations count too."
-      ],
-      "fbs": [
-          "Name all 138 FBS college football teams of the 2026 season before the time runs out. No need to press Enter.",
-          "Short names count: Ole Miss, UCF, LSU, BYU, Pitt, UConn. Miami is the one in Florida; type Miami Ohio for the other."
-      ],
-      "mascots": [
-          "Each FBS school is listed. Name every team's nickname before the time runs out. No need to press Enter.",
-          "A nickname fills in every school that has it, so Tigers fills five."
-      ],
-      "pro": [
-          "Name all 124 NFL, NBA, NHL and MLB teams before the time runs out. No need to press Enter.",
-          "The nickname is enough. A nickname two teams share (Giants, Cardinals, Panthers, Jets, Kings, Rangers) fills in both."
-      ],
-      "ladder": [
-          "Turn the top word into the bottom word, one letter at a time. Every step has to be a real word.",
-          "Type a word and press Enter. Letters already where the bottom word has them turn solid.",
-          "Par is the fewest steps. Backspace on an empty row takes back your last step.",
-          "Your streak counts ladders finished in par."
-      ],
-      "hangman": [
-          "Guess the hidden word one letter at a time, with the keyboard or by tapping.",
-          "Six wrong letters finish the drawing and end the round.",
-          "Your streak counts words in a row."
-      ],
-      "chess": [
-          "Play the computer at five strengths, rated about 500, 1300, 1600, 1900 and 2200. Picking a strength or a color starts a new game.",
-          "Tap a piece and then a square, or drag it. Every rule counts: castling, en passant, promotion, and draws by stalemate, repetition, fifty moves and too little material.",
-          "1300 likes to bring its queen out early and go after your king.",
-          "Undo takes back your last move. Best is the strongest computer you've beaten without Undo."
-      ],
-      "pool": [
-          "8-ball against the computer, Normal or Hard. Pot all of your group, solids (1 to 7) or stripes (9 to 15), then the 8.",
-          "Aim by dragging on the table, or tap where to aim (arrow keys fine-tune). Pull the bar beside the table down and let go to shoot. Tap the small white ball to add spin: top follows through, bottom draws back, sides kick off the cushions.",
-          "The table is open after the break; the first ball potted after it picks your group. The circles next to You and Computer show each group and how many are left.",
-          "A foul (potting the cue ball, hitting nothing, or hitting another group's ball first) gives the other side the cue ball to place anywhere: drag it.",
-          "On the 8, tap the pocket you're calling before you shoot (keys 1 to 6 on a computer). The 8 in that pocket wins; in any other pocket, too early, or with a foul, it loses. The computer calls its pocket too, marked with a ring.",
-          "Your streak counts wins in a row on each level."
-      ],
-      "snake": [
-          "Steer with the arrow keys, WASD, a swipe on the board or the arrows below it. The first turn starts the game.",
-          "Eat the rings to grow one square each. Hitting a wall or yourself ends the game. The speed stays the same all game.",
-          "Turns queue up, so two quick presses make a U-turn. Space or P pauses."
-      ],
-      "huntism": [
-          "Find words of 3 letters or more in three minutes.",
-          "Drag through letters that touch, sideways or corner to corner, or type a word and press Enter.",
-          "Each square once per word. Longer words score more."
-      ]
+    tetrism: { text: [
+      "Fill a row to clear it. More rows at once score more.",
+      "Every 7 lines is a new level, and pieces fall faster.",
+      "Hold down to drop faster. Double-tap down to drop all the way.",
+    ], keys: [["\u2190 \u2192", "Move"], ["\u2191", "Turn"], ["\u2193", "Down"], ["Space", "Drop"], ["P", "Pause"]] },
+    mineism: { text: [
+      "Dig every square that isn't a mine. The first square is always safe.",
+      "A number says how many mines touch that square.",
+      "Hold a square, or switch on Flag, to mark a mine.",
+      "Tap a number with all its mines flagged to open the squares around it.",
+    ], keys: [["Arrows", "Move"], ["Space", "Dig"], ["F", "Flag (or right-click)"]] },
+    linkism: { text: [
+      "Join each pair of matching marks with a line.",
+      "Lines can't cross, and every square has to be used.",
+      "Drag back along a line to shorten it.",
+    ], keys: [["Arrows", "Move"], ["Space", "Pick up or drop a line"]] },
+    blockism: { text: [
+      "Drag a piece onto the board. Pieces don't turn.",
+      "Fill a row or a column to clear it. Clears close together build a streak.",
+      "The game ends when none of your pieces fit.",
+    ], keys: [["1 2 3", "Pick a piece"], ["Arrows", "Move it"], ["Enter", "Place it"], ["Esc", "Put it back"]] },
+    pegs: { text: [
+      "Clear every solid peg with ten balls to finish the level.",
+      "Drag to aim, then let go or tap Shoot. The dotted line shows the path.",
+      "Land in the moving bucket for a free ball. The peg with a dot is worth 500.",
+      "The last solid peg opens five bins worth up to 100K, and every ball left adds 10,000.",
+    ], keys: [["\u2190 \u2192", "Aim (Shift: finely)"], ["Space", "Shoot"]] },
+    echo: { text: [
+      "Watch the lights, then play them back in the same order.",
+      "Each round adds one more, and it gets faster.",
+      "You have 3 seconds for each light.",
+    ], keys: [["Arrows", "The four triangles"]] },
+    bricks: { text: [
+      "Keep the ball in play and break every brick.",
+      "Solid bricks take two hits.",
+      "Drag anywhere on the board to move. Tap to launch.",
+    ], keys: [["\u2190 \u2192", "Move (or the mouse)"], ["Space", "Launch"], ["P", "Pause"]] },
+    snake: { text: [
+      "Eat the rings to grow. The speed never changes.",
+      "Hitting a wall or yourself ends the game.",
+      "Swipe on the board or use the arrows. Two quick turns queue up.",
+    ], keys: [["Arrows", "Turn (or WASD)"], ["P", "Pause"]] },
+    chess: { text: [
+      "Tap a piece and then a square, or drag it.",
+      "Pick how strong the computer is: about 500 to 2200. The 1300 brings its queen out early.",
+      "Best is the strongest one you've beaten without Undo.",
+    ], keys: [["Arrows", "Move"], ["Enter", "Pick up or place"], ["Esc", "Let go"]] },
+    pool: { text: [
+      "Pot all of your group, solids or stripes, and then the 8. The first ball potted after the break picks your group.",
+      "Drag on the table to aim. Pull the bar down and let go to shoot. Tap the small white ball to add spin.",
+      "Potting the cue ball, missing everything, or hitting the other group first is a foul: the other side places the cue ball anywhere.",
+      "On the 8, tap the pocket you're calling first. Any other pocket, or the 8 too early, loses.",
+    ], keys: [["Arrows", "Aim"], ["Space", "Hold for power"], ["1 to 6", "Call a pocket"]] },
+    guessism: { text: [
+      "Find the five-letter word in six tries.",
+      "Solid: right letter, right square.",
+      "Ring: in the word, but another square.",
+      "Faded: not in the word.",
+    ], keys: [["Letters", "Type"], ["\u2190 \u2192", "Choose a square"], ["Enter", "Guess"]] },
+    huntism: { text: [
+      "Find words of three letters or more in three minutes.",
+      "Drag through letters that touch, corners included. Each square counts once per word.",
+      "Longer words score more.",
+    ], keys: [["Letters", "Type a word"], ["Enter", "Send it"], ["Esc", "Clear it"]] },
+    ladder: { text: [
+      "Turn the top word into the bottom word, one letter at a time.",
+      "Every step has to be a real word. Letters already right turn solid.",
+      "Par is the fewest steps. Your streak counts ladders done in par.",
+    ], keys: [["Letters", "Type"], ["Enter", "Add the step"], ["Backspace", "On an empty row, take a step back"]] },
+    hangman: { text: [
+      "Guess the hidden word one letter at a time.",
+      "Six wrong letters finish the drawing.",
+      "Your streak counts words in a row.",
+    ], keys: [["Letters", "Guess"]] },
+    sudokism: { text: [
+      "Fill every row, column and 3 by 3 box with 1 to 9, once each.",
+      "Pick a square, then a number. Clashes are underlined.",
+      "Notes let you jot down what could go in a square.",
+    ], keys: [["Arrows", "Move"], ["1 to 9", "Write"], ["N", "Notes"], ["Backspace", "Erase"], ["Z", "Undo"]] },
+    picture: { text: [
+      "The numbers are the runs of filled squares in that line, in order, with a gap between runs.",
+      "Fill the right squares to reveal the picture. You never have to guess.",
+      "Drag to fill a whole stretch. Switch on Mark to note the empty squares.",
+    ], keys: [["Arrows", "Move"], ["Space", "Fill"], ["X", "Mark (or right-click)"]] },
+    flip: { text: [
+      "Tapping a square flips it and the squares above, below and beside it.",
+      "Clear every solid square. Par is the fewest taps that can do it.",
+    ], keys: [["Arrows", "Move"], ["Space", "Flip"]] },
+    merge: { text: [
+      "Swipe to slide every tile one way.",
+      "Two equal tiles that meet join into one worth both.",
+      "The game ends when nothing can move.",
+    ], keys: [["Arrows", "Slide"]] },
+    presidents: { text: [
+      "Name all 47 presidents. The clock starts with your first letter, and you never need Enter.",
+      "Last names are enough. A name two presidents share fills in both.",
+    ] },
+    elements: { text: [
+      "Name all 118 elements. The clock starts with your first letter, and you never need Enter.",
+      "Aluminium, sulphur and caesium count too.",
+    ] },
+    bible: { text: [
+      "Name all 66 books of the Bible. The clock starts with your first letter, and you never need Enter.",
+      "1 Samuel, First Samuel and I Samuel all count.",
+    ] },
+    fbs: { text: [
+      "Name all 138 FBS college football teams of the 2026 season. The clock starts with your first letter, and you never need Enter.",
+      "Short names count, like LSU or Pitt. Miami is the one in Florida; type Miami Ohio for the other.",
+    ] },
+    mascots: { text: [
+      "Name every FBS team's nickname. The clock starts with your first letter, and you never need Enter.",
+      "A nickname fills in every school that has it, so Tigers fills five.",
+    ] },
+    pro: { text: [
+      "Name all 124 NFL, NBA, NHL and MLB teams. The clock starts with your first letter, and you never need Enter.",
+      "The nickname is enough. One that two teams share fills in both.",
+    ] },
   };
+  function writeRules(panel, rules) {
+    panel.textContent = "";
+    if (!rules) return;
+    rules.text.forEach(function (line) {
+      if (!line) return;
+      var p = document.createElement("p");
+      p.textContent = line;
+      panel.appendChild(p);
+    });
+    if (!rules.keys) return;
+    var dl = document.createElement("dl");
+    dl.className = "rule-keys";
+    rules.keys.forEach(function (k) {
+      var dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = k[0]; dd.textContent = k[1];
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    panel.appendChild(dl);
+  }
   // The "?" and its rules: the same on every game and quiz screen.
   function rulesToggle(btn, panel) {
     function show(open) {
@@ -739,7 +787,7 @@
   function arcadeCtl(id) {
     var a = ARCADE[id];
     if (!a.ctl && root[a.module]) {
-      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate, words: root.BOREDISM_WORDS_READY, set: a.set && root.RECALL_SETS[a.set] });
+      a.ctl = root[a.module].mount(els[a.panel], { load: load, save: save, fmtDate: fmtDate, words: root.BOREDISM_WORDS_READY, set: a.set && root.RECALL_SETS[a.set], saved: load("saved:" + id, null), onRecord: renderRecords });
     }
     return a.ctl;
   }
@@ -747,8 +795,13 @@
     var c = ARCADE[id].ctl;
     return c && c.frame ? c.frame.getBoundingClientRect() : null;
   }
+  // A game left half-way is written down, so it's still there next time.
+  function keepArcade(id) {
+    var c = ARCADE[id].ctl;
+    if (c && c.snapshot) save("saved:" + id, c.snapshot());
+  }
   function hideArcade() {
-    for (var id in ARCADE) if (ARCADE[id].ctl) ARCADE[id].ctl.hide();
+    for (var id in ARCADE) if (ARCADE[id].ctl) { ARCADE[id].ctl.hide(); keepArcade(id); }
   }
   function showArcade(id, opts) {
     opts = opts || {};
@@ -759,9 +812,7 @@
     leaveGame();
     place = id;
     els.arcadeTitle.textContent = GAMES[id].name;
-    els.arcadeDesc.textContent = ARCADE[id].desc;
-    els.arcadeRules.textContent = "";
-    (RULES[id] || []).forEach(function (line) { var p = document.createElement("p"); p.textContent = line; els.arcadeRules.appendChild(p); });
+    writeRules(els.arcadeRules, RULES[id]);
     els.arcadeHelp.hidden = !RULES[id];
     showRules(false);
     els.arcadeBack.textContent = "\u2190 " + nameOf(GAMES[id].parent);
@@ -771,6 +822,7 @@
     if (ctl) ctl.show();
     document.title = GAMES[id].name + " | Boredism";
     arrive(els.arcade, opts.from ? from : null, opts.from ? els.arcadeTitle : null, null);
+    writeAddress();
     // the cabinet's screen grows into the board
     if (screen0 && ctl && ctl.frame && !reduceMotion) growBox(screen0, ctl.frame.getBoundingClientRect());
     if (opts.kbd) {
@@ -952,7 +1004,7 @@
   // Logicism.: the mark's square shrinks into a picture-logic grid as the
   // triangle and circle step away; the grid lines and numbers come up, and
   // the triangle and circle come back filled in, square by square, row by row.
-  var PX_SQUARE = "translate(77.4765px, 77.4765px) scale(0.65436)"; // over the 12 x 12 grid
+  var PX_SQUARE = "translate(54.4765px, 60.4765px) scale(0.65436)"; // over the 12 x 12 grid
   var PX_STROKE = 2.445;
   var pxTimer = 0;
   function pixParts() {
@@ -1315,6 +1367,9 @@
     look = OLD_LOOKS[look] || look;
     if (LOOKS.indexOf(look) < 0) look = defaultLook();
     document.documentElement.setAttribute("data-look", look);
+    // the bar around the page (a phone's status bar, a browser's own) matches
+    var bar = document.querySelector('meta[name="theme-color"]');
+    if (bar) bar.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
     if (remember) save("look", look);
     els.lookSwitch.querySelectorAll("button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-look") === look));
@@ -1356,16 +1411,12 @@
     els.game.setAttribute("data-mode", mode);
     els.game.setAttribute("data-quiz", quiz.id);
     els.gameTitle.textContent = cfg.title;
-    els.gameDesc.textContent = "";
-    // the mode's rules go behind "?", like every game's
-    els.gameRules.textContent = "";
-    [words(cfg.desc),
-      "No need to press Enter: a right answer counts as soon as it's typed. Capitals, accents and punctuation don't matter.",
-      cfg.board === "map" || cfg.flags ? "Drag to spin the globe. Scroll or pinch to zoom." : "",
-      "+1:00 adds a minute (a run that uses it doesn't count as a best). Give up shows what you missed."].forEach(function (t) {
-      if (!t) return;
-      var p = document.createElement("p"); p.textContent = t; els.gameRules.appendChild(p);
-    });
+    writeRules(els.gameRules, { text: [
+      words(cfg.desc) + " A right answer counts as soon as it's typed.",
+      "Capitals, accents and punctuation don't matter.",
+      cfg.board === "map" ? "Drag to turn the globe. Pinch or scroll to zoom." : "",
+      "A run with an added minute doesn't count as a best.",
+    ], keys: cfg.flags ? [["Esc", "Skip to the next one"]] : mode === "click" ? [["Esc", "Skip to another " + quiz.one]] : null });
     showQuizRules(false);
     document.title = cfg.title + " | " + quiz.name + " | Boredism";
 
@@ -1396,6 +1447,7 @@
     var settings = load(qkey("timer", mode), { type: "countdown", limitMs: quiz.minutes[mode] * 60 * 1000 });
     setTimerSettings(settings.type, settings.limitMs);
     resetGame();
+    restoreQuiz(load(qkey("saved", mode), null));
     if (glide) {
       // pick up where the menu globe was facing (a quiz with a home view
       // starts there instead, and the glide zooms into it)
@@ -1408,6 +1460,7 @@
       });
     }
     arrive(els.game, from, els.gameTitle, glide ? els.mapBoard : null);
+    writeAddress();
   }
 
   function view() {
@@ -1422,7 +1475,7 @@
   function setTimerSettings(type, limitMs) {
     game.timerType = type === "stopwatch" ? "stopwatch" : "countdown";
     game.limitMs = limitMs > 0 ? limitMs : defaultLimitMs();
-    document.querySelector('input[name="timerType"][value="' + game.timerType + '"]').checked = true;
+    els.timerType.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-type") === game.timerType)); });
     var total = Math.round(game.limitMs / 1000);
     els.limitMin.value = Math.floor(total / 60);
     var s = total % 60;
@@ -1431,7 +1484,7 @@
   }
 
   function readTimerSettings() {
-    var type = document.querySelector('input[name="timerType"]:checked').value;
+    var type = els.timerType.querySelector('[aria-pressed="true"]').getAttribute("data-type");
     var m = parseInt(els.limitMin.value, 10);
     var s = parseInt(els.limitSec.value, 10);
     if (!isFinite(m) || m < 0) m = 0;
@@ -1444,18 +1497,41 @@
   }
 
   function syncTimerFields() {
-    var stopwatch = document.querySelector('input[name="timerType"]:checked').value === "stopwatch";
+    var stopwatch = els.timerType.querySelector('[aria-pressed="true"]').getAttribute("data-type") === "stopwatch";
     els.limitFields.classList.toggle("disabled", stopwatch);
     els.limitMin.disabled = stopwatch;
     els.limitSec.disabled = stopwatch;
     if (game.status === "ready") {
       var st = readTimerSettings();
       els.timer.textContent = st.type === "stopwatch" ? "0:00" : fmt(st.limitMs);
-      els.timerLabel.textContent = st.type === "stopwatch" ? "Stopwatch" : "Timer";
     }
   }
 
   // ---------- game lifecycle ----------
+  // The main button is Play, then Give up, then Play again; under the bar
+  // there's one place for the timer, the answer box and the result.
+  function showControls() {
+    var st = game.status, on = st === "playing" || st === "paused";
+    els.startPanel.hidden = st !== "ready";
+    els.answerPanel.hidden = !on;
+    els.endPanel.hidden = st !== "ended";
+    els.playBtn.hidden = st !== "ready";
+    els.replayBtn.hidden = st !== "ended";
+    els.giveUp.hidden = !on;
+    els.pauseBtn.hidden = !on;
+    els.pauseBtn.classList.toggle("paused", st === "paused");
+    els.pauseBtn.classList.toggle("is-again", st === "paused");
+    els.pauseBtn.title = st === "paused" ? "Resume" : "Pause";
+    els.pauseBtn.setAttribute("aria-label", els.pauseBtn.title);
+    els.addMinute.hidden = !on || game.timerType !== "countdown";
+    els.pauseOverlay.hidden = st !== "paused";
+    els.game.toggleAttribute("data-paused", st === "paused");
+  }
+  function showQuizBest(isNew) {
+    var best = load(qkey("best", game.mode), null);
+    els.quizBest.textContent = best ? (game.showPct ? pct(best.found) + "%" : best.found) : "\u2013";
+    els.quizBestLabel.textContent = isNew ? "New best" : "Best";
+  }
   function resetGame() {
     stopTimer();
     clearPending();
@@ -1463,18 +1539,11 @@
     game.found = new Set();
     game.addedMin = 0;
     game.elapsedMs = 0;
-    var v = view();
-    v.reset();
-    els.startPanel.hidden = false;
-    els.answerPanel.hidden = true;
-    els.endPanel.hidden = true;
-    els.pauseOverlay.hidden = true;
-    els.pauseBtn.hidden = true;
-    els.addMinute.hidden = true;
-    els.giveUp.hidden = true;
+    view().reset();
+    showControls();
     clearAnswer();
-    els.startBest.textContent = bestText(load(qkey("best", game.mode), null));
-    if (MODES[game.mode].flags) resetFlags();
+    showQuizBest(false);
+    if (deck()) startFlags();
     updateScore();
     syncTimerFields();
     els.playBtn.focus({ preventScroll: true });
@@ -1485,25 +1554,54 @@
     save(qkey("timer", game.mode), st);
     setTimerSettings(st.type, st.limitMs);
     setStatus("playing");
-    els.startPanel.hidden = true;
-    els.answerPanel.hidden = false;
-    els.pauseBtn.hidden = false;
-    els.giveUp.hidden = false;
-    els.addMinute.hidden = game.timerType !== "countdown";
-    els.timerLabel.textContent = game.timerType === "stopwatch" ? "Stopwatch" : "Timer";
+    showControls();
     if (game.mode === "click") {
       selectRandom();
     }
-    if (deck()) {
-      startFlags();
-    }
+    if (deck()) showFlag(0);
     game.elapsedMs = 0;
-    game.lastTick = performance.now();
-    game.interval = setInterval(tick, 100);
-    tick();
+    startClock();
     clearAnswer();
     kbHidden = false;
     els.answer.focus({ preventScroll: true });
+  }
+  function startClock() {
+    game.lastTick = performance.now();
+    if (game.interval) clearInterval(game.interval);
+    game.interval = setInterval(tick, 100);
+    tick();
+  }
+
+  // A run left half-way is kept, and waits (paused) for when you come back.
+  function keepQuiz() {
+    if (!game.mode) return;
+    var on = game.status === "playing" || game.status === "paused";
+    if (game.status === "playing") advanceClock();
+    save(qkey("saved", game.mode), on && (game.found.size || game.elapsedMs > 5000) ? {
+      found: Array.from(game.found), ms: Math.round(game.elapsedMs), added: game.addedMin,
+      type: game.timerType, limitMs: game.limitMs, order: deck() ? game.order : null, cursor: game.cursor,
+      at: game.mode === "click" ? mapView.selected : null,
+    } : null);
+  }
+  function restoreQuiz(kept) {
+    if (!kept || !kept.found) return;
+    var ids = kept.found.filter(function (id) { return byId[id]; });
+    if (ids.length >= TOTAL || (kept.order && kept.order.length !== TOTAL)) return;
+    setTimerSettings(kept.type, kept.limitMs);
+    game.found = new Set(ids);
+    game.addedMin = kept.added || 0;
+    game.elapsedMs = kept.ms || 0;
+    view().restore(ids);
+    setStatus("paused");
+    if (deck()) {
+      game.order = kept.order;
+      drawStrip();
+      ids.forEach(markFlag);
+      showFlag(kept.cursor || 0);
+    } else if (kept.at && byId[kept.at]) mapView.select(kept.at);
+    showControls();
+    updateScore();
+    startClock();
   }
 
   // Add the time since the last tick to the clock (only while playing).
@@ -1543,19 +1641,19 @@
   function pauseGame() {
     if (game.status !== "playing") return;
     tick();
+    if (game.status !== "playing") return; // that tick was the last one
     clearPending();
     setStatus("paused");
-    els.pauseOverlay.hidden = false;
-    els.pauseBtn.setAttribute("aria-label", "Resume");
-    els.resumeBtn.focus({ preventScroll: true });
+    showControls();
+    els.pauseBtn.focus({ preventScroll: true });
   }
 
   function resumeGame() {
     if (game.status !== "paused") return;
     setStatus("playing");
     game.lastTick = performance.now();
-    els.pauseOverlay.hidden = true;
-    els.pauseBtn.setAttribute("aria-label", "Pause");
+    showControls();
+    if (game.mode === "click" && !mapView.selected) selectRandom();
     kbHidden = false;
     els.answer.focus({ preventScroll: true });
     checkInput();
@@ -1576,11 +1674,8 @@
     clearPending();
     if (game.timerType === "countdown" && timeLeft() < 0) game.elapsedMs = game.limitMs + game.addedMin * 60000;
     renderClock();
-    els.answerPanel.hidden = true;
-    els.pauseBtn.hidden = true;
-    els.addMinute.hidden = true;
-    els.giveUp.hidden = true;
-    els.pauseOverlay.hidden = true;
+    showControls();
+    save(qkey("saved", game.mode), null);
 
     var v = view();
     if (v.select) v.select(null);
@@ -1589,33 +1684,19 @@
     if (v.showFilter) v.showFilter(game.found);
     if (MODES[game.mode].flags) endFlags();
 
+    // the result, where the answer box was
     var n = game.found.size;
-    var p = pct(n);
-    els.endPct.textContent = "You got " + p + "%";
-    var detail = n + " of " + TOTAL + " " + (deck() ? DECK_WORD[deck()][1] : quiz.many) + " in " + fmt(game.elapsedMs);
-    if (game.timerType === "countdown") {
-      var left = Math.max(0, game.limitMs + game.addedMin * 60000 - game.elapsedMs);
-      detail += ", with " + fmt(left) + " left";
-    }
-    if (game.addedMin) {
-      detail += " (" + game.addedMin + (game.addedMin === 1 ? " minute" : " minutes") + " added)";
-    }
-    els.endDetail.textContent = detail;
-
-    var bestEl = els.endBest;
-    bestEl.className = "end-best";
     var best = load(qkey("best", game.mode), null);
     var run = { found: n, timeMs: Math.round(game.elapsedMs), date: new Date().toISOString() };
-    if (game.addedMin) {
-      bestEl.textContent = "Runs with added minutes don't count toward your personal best.";
-    } else if (n > 0 && (!best || n > best.found || (n === best.found && run.timeMs < best.timeMs))) {
-      save(qkey("best", game.mode), run);
-      bestEl.textContent = "New personal best!";
-      bestEl.classList.add("new");
-    } else {
-      bestEl.textContent = bestText(best);
-    }
-    els.endPanel.hidden = false;
+    var isNew = !game.addedMin && n > 0 && (!best || n > best.found || (n === best.found && run.timeMs < best.timeMs));
+    if (isNew) save(qkey("best", game.mode), run);
+    els.endPct.textContent = pct(n) + "%";
+    els.endDetail.textContent = n + " of " + TOTAL + " " + (deck() ? DECK_WORD[deck()][1] : quiz.many) + " in " + fmt(game.elapsedMs);
+    els.endBest.textContent = isNew ? "" : game.addedMin
+      ? "You added " + (game.addedMin === 1 ? "a minute" : game.addedMin + " minutes") + ", so this one doesn't count as a best."
+      : best ? "Your best is " + bestScore(best) + "." : "";
+    showQuizBest(isNew);
+    root.ArcadeKit.finish(MODES[game.mode].board === "map" ? els.mapBoard : els.listBoard, n === TOTAL);
     els.replayBtn.focus({ preventScroll: true });
   }
 
@@ -1637,6 +1718,7 @@
     game.found.add(id);
     clearAnswer();
     view().reveal(id);
+    root.ArcadeKit.sfx.right();
     updateScore();
     if (game.found.size === TOTAL) {
       endGame("complete");
@@ -1760,6 +1842,20 @@
   // through the unnamed ones, and the numbered squares jump to any flag.
   var flagUrls = {};
   var flagWait = null;
+  // The flags live in a file of their own (data/flags.js), loaded in the
+  // background; the one-file build has them inside already.
+  var flagLoad = null;
+  function flagsReady() {
+    if (root.GEO_FLAGS_READY) return root.GEO_FLAGS_READY;
+    if (!flagLoad) flagLoad = new Promise(function (ok, no) {
+      var s = document.createElement("script");
+      s.src = root.BOREDISM_FLAGS || "data/flags.js";
+      s.onload = function () { ok(root.GEO_FLAGS_READY); };
+      s.onerror = function () { flagLoad = null; s.remove(); no(new Error("flags")); };
+      document.head.appendChild(s);
+    });
+    return flagLoad;
+  }
   function flagUrl(id) {
     if (!flagUrls[id]) {
       var svg = root.GEO_FLAGS[quiz.flags][id];
@@ -1833,26 +1929,32 @@
     }
     return a;
   }
-  function resetFlags() {
+  // The deck is dealt as the screen opens; the first card turns over on Play.
+  function startFlags() {
+    var kind = deck();
     if (mapView) mapView.select(null);
-    game.order = [];
+    game.order = shuffled(ITEMS.map(function (c) { return c.id; }));
     game.cursor = 0;
-    els.flagStrip.textContent = "";
-    els.flagStrip.hidden = true;
+    drawStrip();
+    els.flagStrip.setAttribute("aria-label", "Jump to a " + DECK_WORD[kind][0].toLowerCase());
+    els.flagImg.hidden = kind !== "flag";
     els.flagImg.removeAttribute("src");
     els.flagImg.alt = "";
-    els.flagImg.hidden = true;
-    els.flagBox.hidden = true;
-    els.flagName.textContent = "";
-    els.flagCount.textContent = TOTAL + " " + DECK_WORD[deck() || "flag"][1] + ", in a new order every game";
+    while (els.flagMask.firstChild) els.flagMask.removeChild(els.flagMask.firstChild);
+    els.flagBox.style.removeProperty("--ratio");
+    els.flagBox.hidden = false; // a blank card until Play
     els.deckText.hidden = true;
     els.deckShape.setAttribute("hidden", ""); // an <svg>: no .hidden property
-    els.flagStrip.setAttribute("aria-label", "Jump to a " + DECK_WORD[deck() || "flag"][0].toLowerCase());
+    els.flagName.textContent = "";
+    els.flagName.className = "flag-name";
+    els.flagCount.textContent = TOTAL + " " + DECK_WORD[kind][1];
     els.flagPrev.disabled = els.flagNext.disabled = true;
   }
-  function startFlags() {
-    game.order = shuffled(ITEMS.map(function (c) { return c.id; }));
+  function drawStrip() {
     els.flagStrip.textContent = "";
+    // rows that come out even
+    els.flagStrip.style.setProperty("--cells", TOTAL > 100 ? 29 : 25);
+    els.flagStrip.style.setProperty("--cells-phone", TOTAL > 100 ? 17 : 10);
     game.order.forEach(function (id, i) {
       var b = document.createElement("button");
       b.type = "button";
@@ -1862,13 +1964,6 @@
       b.title = String(i + 1);
       els.flagStrip.appendChild(b);
     });
-    els.flagStrip.hidden = false;
-    els.flagImg.hidden = deck() !== "flag";
-    els.flagBox.hidden = deck() !== "flag";
-    els.deckText.hidden = deck() !== "capital";
-    els.deckShape.toggleAttribute("hidden", deck() !== "shape");
-    els.flagPrev.disabled = els.flagNext.disabled = false;
-    showFlag(0);
   }
   function showFlag(i) {
     var n = game.order.length;
@@ -1878,6 +1973,10 @@
     var named = game.found.has(id);
     var over = game.status === "ended";
     var kind = deck(), word = DECK_WORD[kind][0];
+    els.flagPrev.disabled = els.flagNext.disabled = false;
+    els.flagBox.hidden = kind !== "flag";
+    els.deckText.hidden = kind !== "capital";
+    els.deckShape.toggleAttribute("hidden", kind !== "shape");
     if (kind === "flag") {
       // The flags are stored compressed and unpacked as the page loads
       // (data/flags.js); on the rare chance they aren't ready, draw once they are.
@@ -1886,10 +1985,13 @@
         els.flagBox.style.setProperty("--ratio", ratio);
         els.flagImg.src = flagUrl(id);
         drawMask(id, ratio);
-      } else if (root.GEO_FLAGS_READY && !flagWait) {
-        flagWait = root.GEO_FLAGS_READY.then(function () {
+      } else if (!flagWait) {
+        flagWait = flagsReady().then(function () {
           flagWait = null;
           if (deck() === "flag" && game.order.length) showFlag(game.cursor);
+        }, function () {
+          flagWait = null;
+          if (deck() === "flag") els.flagName.textContent = "The flags didn't load. Check your connection, then tap Next.";
         });
       }
       // the name would give it away, so it's only there once it's been named
@@ -1947,19 +2049,19 @@
   els.menuBack.addEventListener("click", function (e) { showShelf(GAMES[quiz.id].parent, { kbd: e.detail === 0 }); });
   els.arcadeBack.addEventListener("click", function (e) { showShelf(GAMES[place] ? GAMES[place].parent : "gameism", { kbd: e.detail === 0 }); });
   els.backToMenu.addEventListener("click", function () { showMenu(); });
-  els.endMenuBtn.addEventListener("click", function () { showMenu(); });
   els.playBtn.addEventListener("click", startGame);
   els.replayBtn.addEventListener("click", resetGame);
   els.pauseBtn.addEventListener("click", function () {
     if (game.status === "playing") pauseGame();
     else resumeGame();
   });
-  els.resumeBtn.addEventListener("click", resumeGame);
+  els.pauseOverlay.addEventListener("click", resumeGame);
   els.addMinute.addEventListener("click", addMinute);
-  els.giveUp.addEventListener("click", function () { endGame("giveup"); });
+  root.ArcadeKit.sure(els.giveUp, function () { return game.found.size > 0; }, function () { endGame("giveup"); });
   els.scoreToggle.addEventListener("click", function () {
     game.showPct = !game.showPct;
     updateScore();
+    showQuizBest(els.quizBestLabel.textContent === "New best");
   });
   els.answer.addEventListener("input", checkInput);
   els.flagNext.addEventListener("click", function () {
@@ -1991,8 +2093,11 @@
       selectRandom(mapView.selected);
     }
   });
-  document.querySelectorAll('input[name="timerType"]').forEach(function (r) {
-    r.addEventListener("change", syncTimerFields);
+  els.timerType.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-type]");
+    if (!b) return;
+    var st = readTimerSettings();
+    setTimerSettings(b.getAttribute("data-type"), st.limitMs);
   });
   [els.limitMin, els.limitSec].forEach(function (inp) {
     inp.addEventListener("input", syncTimerFields);
@@ -2058,7 +2163,27 @@
   // Pause when the tab is hidden so the clock doesn't run away.
   document.addEventListener("visibilitychange", function () {
     if (document.hidden && game.status === "playing") pauseGame();
+    if (document.hidden) keepQuiz();
+    // every game stops too: puzzles pick up on the way back, action games wait for you
+    var a = ARCADE[place];
+    if (a && a.ctl) { if (document.hidden) { a.ctl.hide(); keepArcade(place); } else a.ctl.show(); }
   });
+  // A button pressed with the mouse gives the keyboard back to the game, so
+  // Enter and Space play instead of pressing it again.
+  els.arcade.addEventListener("click", function (e) {
+    var b = e.detail > 0 && e.target.closest("button");
+    if (b && b === document.activeElement) b.blur();
+  });
+  // Boards that take keys (arrows, Space, F...) get them even before they've been clicked.
+  document.addEventListener("keydown", function (e) {
+    if (!ARCADE[place] || document.activeElement !== document.body || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "Tab" || e.key === "Escape" || e.key === "Shift") return;
+    var board = els[ARCADE[place].panel].querySelector("[data-keys]");
+    if (!board || e.target === board || !els.arcadeRules.hidden) return;
+    board.focus({ preventScroll: true });
+    if (!board.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, code: e.code, shiftKey: e.shiftKey, bubbles: true, cancelable: true }))) e.preventDefault();
+  });
+  root.addEventListener("pagehide", function () { if (ARCADE[place]) keepArcade(place); else keepQuiz(); });
 
   // Exposed for automated tests.
   root.Boredism = { game: game, selectRandom: selectRandom, unfoundNear: unfoundNear, openMode: openMode, startGame: startGame, endGame: endGame, showMenu: showMenu,
@@ -2070,5 +2195,12 @@
   setLook(load("look", null));
   renderRecords();
   ensureMenuGlobe();
-  showShelf("home");
+  // opened at a screen's own address (or coming back to it): straight there
+  var start = readAddress(root.location.hash);
+  if (start && start.id !== "home") visit(start);
+  else showShelf("home");
+  // the flags are the biggest file: fetched once everything else is ready
+  if (!root.GEO_FLAGS_READY) root.addEventListener("load", function () {
+    if (!(navigator.connection && navigator.connection.saveData)) setTimeout(function () { flagsReady().catch(function () {}); }, 1200);
+  });
 })(window);

@@ -85,27 +85,18 @@
     var fx = { eat: null, food: 0, dead: 0 };
 
     var wrap = el("div", "snk");
-    var bar = el("div", "mine-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var scoreEl = stat("Score"), lenEl = stat("Length"), bestStat = stat("Best");
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var scoreEl = bar.stat("Score"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var actBtn = el("button", "ghost-btn is-again", "Play"); // Play / Pause / Resume / Play again
-    actBtn.type = "button";
-    tools.appendChild(actBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var actBtn = bar.button("Play", true); // Play / Pause / Resume / Play again
+    wrap.appendChild(bar.el);
+    var field = el("div", "snk-field board-edge");
     var canvas = el("canvas", "snk-canvas");
     canvas.setAttribute("aria-label", "Snake board");
     canvas.setAttribute("role", "img");
-    wrap.appendChild(canvas);
+    field.appendChild(canvas);
+    wrap.appendChild(field);
     var ICONS = { up: '<path d="M6 15l6-6 6 6"/>', left: '<path d="M15 6 9 12l6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', right: '<path d="M9 6l6 6-6 6"/>' };
     var pad = el("div", "tet-pad snk-pad");
     [["up", "Up"], ["left", "Left"], ["down", "Down"], ["right", "Right"]].forEach(function (b) {
@@ -121,10 +112,8 @@
 
     function readColors() { colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint") }; }
     function size() {
-      var phone = root.innerWidth < 760;
-      var w = Math.min(container.clientWidth || 500, 560);
-      var h = root.innerHeight - (phone ? 400 : 456);
-      cell = Math.max(14, Math.floor(Math.min(w / NX, Math.max(h, 220) / NY)));
+      var r = K.room(field);
+      cell = Math.max(13, K.snap(Math.min(r.w, r.h * NX / NY, 640) / NX));
       g = fit(canvas, cell * NX, cell * NY);
       draw(0);
     }
@@ -132,7 +121,6 @@
     function best() { return load(BEST, null); }
     function showStats() {
       scoreEl.textContent = game.score;
-      lenEl.textContent = game.cells.length;
       var b = best();
       bestStat.textContent = b ? b.score : "\u2013";
     }
@@ -162,12 +150,10 @@
       if (!colors.ink) readColors();
       var BW = cell * NX, BH = cell * NY, now = performance.now(), ink = colors.ink, rw = Math.max(2, cell * 0.14);
       g.clearRect(0, 0, BW, BH);
-      // the board: a fine grid of dots at the corners, framed
+      // the board: a fine grid of dots at the corners
       g.fillStyle = colors.rule;
       for (var x = 1; x < NX; x++) for (var y = 1; y < NY; y++) g.fillRect(x * cell - 1, y * cell - 1, 2, 2);
       g.strokeStyle = ink;
-      g.lineWidth = 2;
-      g.strokeRect(1, 1, BW - 2, BH - 2);
       // the ring just eaten: whole until the head reaches it, then it bursts outward and fades
       var popAt = 0;
       if (fx.eat) {
@@ -240,7 +226,7 @@
           if (r === "eat") {
             fx.eat = { x: eaten[0], y: eaten[1], t: now };
             fx.food = now;
-            if (K) K.tone(660 + Math.min(game.score, 60) * 6, 0.06, "triangle", 0.15, eatDelay() / 1000);
+            K.mallet([523.3, 587.3, 659.3, 784, 880][game.score % 5], 0.14, eatDelay() / 1000, 0.14);
           }
           if (r === "dead") { over(); break; }
           showStats();
@@ -265,9 +251,9 @@
     }
     function over() {
       fx.dead = performance.now();
-      K && K.tone(150, 0.25, "triangle", 0.2);
+      K.sfx.lose();
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
-      if (isBest) { save(BEST, { score: game.score, date: Date.now() }); if (opts.onRecord) opts.onRecord(); }
+      if (isBest) { save(BEST, { score: game.score, date: Date.now() }); if (opts.onRecord) opts.onRecord(); K.flourish(field); }
       bestLabel.textContent = isBest ? "New best" : "Best";
       setAct();
       showStats();
@@ -323,7 +309,15 @@
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { canvas.addEventListener(t, function () { swiping = false; }); });
     canvas.style.touchAction = "none";
 
+    var s = opts.saved;
+    if (s && s.cells && s.cells.length >= 2 && s.food) {
+      ["cells", "dir", "food", "score"].forEach(function (k) { game[k] = s[k]; });
+      game.status = "playing";
+      paused = true; // it waits for you
+    }
+
     return {
+      snapshot: function () { return game.status === "playing" ? { cells: game.cells, dir: game.dir, food: game.food, score: game.score } : null; },
       show: function () { active = true; readColors(); size(); showStats(); setAct(); kick(); },
       hide: function () {
         active = false;

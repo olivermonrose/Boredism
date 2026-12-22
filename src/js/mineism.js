@@ -157,64 +157,38 @@
     var flagMode = false;
     var press = null;
 
-    var wrap = el("div", "mine");
-    var bar = el("div", "mine-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var minesEl = stat("Mines left");
-    var timeEl = stat("Time");
-    var bestStat = stat("Best");
+    var K = root.ArcadeKit;
+    var wrap = el("div", "game mine"), bar = K.bar();
+    var minesEl = bar.stat("Mines left"), timeEl = bar.stat("Time"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var flagBtn = el("button", "ghost-btn mine-flag", "Flag");
-    flagBtn.type = "button";
-    flagBtn.setAttribute("aria-pressed", "false");
-    flagBtn.title = "When on, a click flags instead of digging (F)";
-    var newBtn = el("button", "ghost-btn", "New game");
-    newBtn.type = "button";
-    tools.appendChild(flagBtn);
-    tools.appendChild(newBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var newBtn = bar.button("New game"); // Play again once it's over
+    wrap.appendChild(bar.el);
 
-    var field = el("div", "mine-field");
+    var field = el("div", "mine-field board-edge");
     var canvas = el("canvas", "mine-canvas");
     canvas.tabIndex = 0;
+    canvas.setAttribute("data-keys", "");
     canvas.setAttribute("aria-label", "Mines board, 18 by 14, 52 mines. Arrow keys move, Space digs, F flags.");
     field.appendChild(canvas);
-    var note = el("div", "mine-note");
-    note.setAttribute("aria-live", "polite");
-    var noteText = el("p", "mine-note-text");
-    var againBtn = el("button", "play-btn small", "Play again");
-    againBtn.type = "button";
-    note.appendChild(noteText);
-    note.appendChild(againBtn);
-    note.hidden = true;
-    field.appendChild(note);
     wrap.appendChild(field);
-    var help = el("p", "mine-help", "Click to dig. Right-click, long-press or switch on Flag to mark a mine. Click a number to open the squares around it once its mines are flagged.");
-    wrap.appendChild(help);
-    var bestEl = el("p", "mine-best");
-    // (no best line under the game: Oliver; bests show on the game lists)
+    var flagBtn = K.button("Flag", "When on, a tap flags instead of digging (F)");
+    flagBtn.classList.add("mine-flag");
+    flagBtn.setAttribute("aria-pressed", "false");
+    wrap.appendChild(K.tools([flagBtn]));
     container.appendChild(wrap);
+    // squares that just changed ease in, spreading out from the one you dug
+    var fresh = {}, freshEnd = 0, raf = 0;
 
     function readColors() {
       colors = { ink: css("--fg"), paper: css("--bg"), wash: css("--wash"), hi: css("--hi"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), land: css("--globe-land"), flash: css("--flash-bg"), a: css("--mine-a"), b: css("--mine-b"), hover: css("--mine-hover") };
     }
 
     function size() {
-      var w = Math.min(container.clientWidth || 900, 980);
-      var h = root.innerHeight - 340;
+      var r = K.room(field), w = r.w, h = r.h;
       // on a narrow screen the board stands on its side (14 wide, 18 tall), like phone versions do
       tall = w < 560 && h > w;
       var sc = tall ? board.rows : board.cols, sr = tall ? board.cols : board.rows;
-      cell = Math.max(18, Math.floor(Math.min(w / sc, h / sr, 44)));
+      cell = Math.max(18, K.snap(Math.min(w / sc, h / sr, 40)));
       var dpr = root.devicePixelRatio || 1;
       canvas.style.width = cell * sc + "px";
       canvas.style.height = cell * sr + "px";
@@ -264,6 +238,7 @@
       for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
         var i = board.index(x, y), px = (tall ? y : x) * cell, py = (tall ? x : y) * cell, odd = (x + y) % 2;
         var st = board.state[i];
+        var ease = grown(i);
         if (st === OPEN) {
           // dug squares: plain paper, flat, with a fine line between them
           g.fillStyle = colors.paper;
@@ -275,10 +250,17 @@
             g.fillStyle = colors.ink;
             g.fillText(String(board.adj[i]), px + cell / 2, py + cell / 2 + 1);
           }
+          if (ease < 1) { // the cover lifts off
+            g.globalAlpha = 1 - ease;
+            g.fillStyle = odd ? colors.b : colors.a;
+            g.fillRect(px, py, cell, cell);
+            g.globalAlpha = 1;
+          }
         } else {
           // covered squares: a solid two-tone checker (no texture); lighter under the pointer
           g.fillStyle = i === hover && !over ? colors.hover : odd ? colors.b : colors.a;
           g.fillRect(px, py, cell, cell);
+          g.globalAlpha = ease;
           if (board.status === "lost" && board.mine[i] && st !== FLAG) {
             if (i === board.exploded) { g.fillStyle = colors.ink; g.fillRect(px, py, cell, cell); drawMine(g, px, py, cell, colors.paper, colors.ink); }
             else drawMine(g, px, py, cell, colors.ink, colors.paper);
@@ -292,6 +274,7 @@
               g.moveTo(px + cell * 0.8, py + cell * 0.2); g.lineTo(px + cell * 0.2, py + cell * 0.8); g.stroke();
             }
           }
+          g.globalAlpha = 1;
         }
       }
       if (keyed && cursor >= 0 && document.activeElement === canvas && !over) {
@@ -305,11 +288,33 @@
       timeEl.textContent = clock(elapsed);
     }
 
+    // how far square i has eased in (0 to 1)
+    function grown(i) {
+      if (fresh[i] === undefined) return 1;
+      var t = Math.max(0, Math.min(1, (performance.now() - fresh[i]) / 160));
+      return t * t * (3 - 2 * t);
+    }
+    function spread(list, from, gap) {
+      var fx = from % board.cols, fy = (from - fx) / board.cols, now = performance.now();
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      list.forEach(function (i) {
+        var x = i % board.cols, y = (i - x) / board.cols, d = Math.sqrt((x - fx) * (x - fx) + (y - fy) * (y - fy));
+        fresh[i] = now + d * gap;
+        freshEnd = Math.max(freshEnd, fresh[i] + 170);
+      });
+      if (!raf) raf = requestAnimationFrame(ease);
+    }
+    function ease() {
+      raf = 0;
+      draw();
+      if (performance.now() < freshEnd) raf = requestAnimationFrame(ease);
+      else fresh = {};
+    }
+
     function best() { return opts.load ? opts.load(BEST, null) : null; }
     function showBest() {
       var b = best();
       bestStat.textContent = b ? clock(b.ms) : "–";
-      bestEl.textContent = b ? "Best time " + clock(b.ms) + (opts.fmtDate && b.date ? ", " + opts.fmtDate(b.date) : "") : "No best time yet";
     }
 
     function startClock() {
@@ -323,7 +328,9 @@
       stopClock();
       board.reset();
       elapsed = 0;
-      note.hidden = true;
+      fresh = {};
+      flagMode = false;
+      flagBtn.setAttribute("aria-pressed", "false");
       newBtn.textContent = "New game";
       newBtn.classList.remove("is-again");
       bestLabel.textContent = "Best";
@@ -336,15 +343,11 @@
       if (board.status === "won") {
         var b = best(), isBest = !b || elapsed < b.ms;
         if (isBest && opts.save) opts.save(BEST, { ms: Math.round(elapsed), date: Date.now() });
-        noteText.textContent = "Cleared in " + clock(elapsed) + "." + (isBest ? " New best time!" : " Best: " + clock(b.ms) + ".");
         if (isBest && opts.onRecord) opts.onRecord();
         bestLabel.textContent = isBest ? "New best" : "Best";
         showBest();
-      } else {
-        var right = 0;
-        for (var i = 0; i < board.mine.length; i++) if (board.mine[i] && board.state[i] === FLAG) right++;
-        noteText.textContent = "You hit a mine. " + right + " of " + board.mines + " mines flagged.";
       }
+      K.finish(field, board.status === "won");
       // no box over the board (Oliver): the mines stay in view and the button says Play again
       newBtn.textContent = "Play again";
       newBtn.classList.add("is-again");
@@ -354,14 +357,29 @@
     function dig(i) {
       var was = board.status;
       if (was === "won" || was === "lost") return;
+      var before = board.state.slice();
       board.dig(i);
+      var opened = [];
+      for (var k = 0; k < board.state.length; k++) if (board.state[k] === OPEN && before[k] !== OPEN) opened.push(k);
+      if (opened.length) {
+        spread(opened, i, 16);
+        if (opened.length > 1) K.sfx.clear(Math.ceil(opened.length / 12)); else K.sfx.place();
+      }
+      if (board.status === "lost") {
+        var mines = [];
+        for (k = 0; k < board.mine.length; k++) if (board.mine[k] && k !== board.exploded) mines.push(k);
+        spread(mines, i, 34);
+      }
       if (was === "ready" && board.status !== "ready") startClock();
       if (board.status === "won" || board.status === "lost") finish();
       else draw();
     }
     function flag(i) {
       if (board.status === "ready") return; // nothing to flag before the first dig
-      if (board.flag(i)) draw();
+      if (!board.flag(i)) return;
+      K.sfx.move();
+      spread([i], i, 0);
+      draw();
     }
 
     function cellAt(e) {
@@ -427,12 +445,23 @@
       flagBtn.setAttribute("aria-pressed", String(flagMode));
     });
     newBtn.addEventListener("click", newGame);
-    againBtn.addEventListener("click", function () { newGame(); canvas.focus({ preventScroll: true }); });
     root.addEventListener("resize", function () { if (active) size(); });
+    var s = opts.saved;
+    if (s && s.state && s.state.length === board.state.length && s.mine.length === board.mine.length) {
+      s.mine.forEach(function (v, i) { board.mine[i] = v; });
+      s.adj.forEach(function (v, i) { board.adj[i] = v; });
+      s.state.forEach(function (v, i) { board.state[i] = v; });
+      board.flags = s.flags; board.opened = s.opened; board.placed = true; board.status = "playing"; elapsed = s.elapsed;
+    }
 
     return {
       show: function () { active = true; readColors(); size(); showBest(); if (board.status === "playing" && !tick) startClock(); },
       hide: function () { active = false; if (board.status === "playing") { elapsed = performance.now() - t0; stopClock(); } },
+      // a game in progress, to pick up later
+      snapshot: function () {
+        if (board.status !== "playing") return null;
+        return { mine: Array.from(board.mine), adj: Array.from(board.adj), state: Array.from(board.state), flags: board.flags, opened: board.opened, elapsed: Math.round(tick ? performance.now() - t0 : elapsed) };
+      },
       readColors: function () { readColors(); draw(); },
       newGame: newGame,
       dig: dig,

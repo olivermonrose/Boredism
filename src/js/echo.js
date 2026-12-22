@@ -52,24 +52,12 @@
     var timers = [], timeout = null, stops = [null, null, null, null];
 
     var wrap = el("div", "echo");
-    var bar = el("div", "mine-bar echo-bar");
-    function stat(label) {
-      var s = el("div", "tet-stat");
-      var v = el("div", "tet-stat-value", "0");
-      s.appendChild(v);
-      s.appendChild(el("div", "tet-stat-label", label));
-      bar.appendChild(s);
-      return v;
-    }
-    var scoreEl = stat("Score");
-    var bestStat = stat("Best");
+    wrap.classList.add("game");
+    var bar = K.bar();
+    var scoreEl = bar.stat("Score"), bestStat = bar.stat("Best");
     var bestLabel = bestStat.nextSibling;
-    var tools = el("div", "mine-tools");
-    var playBtn = el("button", "ghost-btn is-again", "Play"); // New game while playing, Play again after
-    playBtn.type = "button";
-    tools.appendChild(playBtn);
-    bar.appendChild(tools);
-    wrap.appendChild(bar);
+    var playBtn = bar.button("Play", true); // New game while playing, Play again after
+    wrap.appendChild(bar.el);
 
     var board = el("div", "echo-board");
     board.setAttribute("role", "group");
@@ -93,34 +81,19 @@
     var count = el("div", "echo-count", "");
     count.setAttribute("aria-live", "polite");
     board.appendChild(count);
-    var cover = el("div", "mine-note echo-note");
-    var coverText = el("p", "mine-note-text", "Watch, then repeat. One more each round.");
-    var startBtn = el("button", "play-btn small", "Start");
-    startBtn.type = "button";
-    cover.appendChild(coverText);
-    cover.appendChild(startBtn);
-    cover.hidden = true; // no box over the pads (Oliver): the Play button starts it
-    board.appendChild(cover);
     wrap.appendChild(board);
     var status = el("p", "echo-status");
     status.setAttribute("aria-live", "polite");
     wrap.appendChild(status);
-    wrap.appendChild(el("p", "mine-help", "Tap the triangles, or use the arrow keys. You have 3 seconds for each press."));
-    var bestEl = el("p", "mine-best");
-    // (no best line under the game: Oliver; bests show on the game lists)
     container.appendChild(wrap);
 
     function best() { return load("best:echo", null); }
     function showBest() {
       var bb = best();
       bestStat.textContent = bb ? bb.score : "\u2013";
-      bestEl.textContent = bb ? "Best " + bb.score + (opts.fmtDate && bb.date ? ", " + opts.fmtDate(bb.date) : "") : "No best score yet";
     }
     function size() {
-      var w = Math.min(container.clientWidth || 400, 440);
-      var phone = root.innerWidth < 760;
-      var h = root.innerHeight - (phone ? 300 : 420);
-      var s = Math.floor(Math.max(220, Math.min(w, h)));
+      var r = K.room(board), s = Math.floor(Math.max(220, Math.min(r.w, r.h, 520)));
       board.style.width = board.style.height = s + "px";
     }
 
@@ -138,17 +111,18 @@
     function start() {
       clearTimers();
       game = new Game();
-      cover.hidden = true;
       scoreEl.textContent = "0";
       bestLabel.textContent = "Best";
       playBtn.textContent = "New game";
       playBtn.classList.remove("is-again");
       nextRound();
     }
-    function nextRound() {
+    function nextRound() { game.grow(); replay(); }
+    var held = false;
+    function replay() {
       state = "showing";
       pads.forEach(function (p, i) { if (!showing[i]) p.classList.remove("lit"); });
-      game.grow();
+      game.at = 0;
       count.textContent = game.seq.length;
       status.textContent = "Watch";
       board.classList.add("watching");
@@ -171,7 +145,7 @@
       pads.forEach(function (p) { p.classList.remove("lit"); });
       // show the one that was next
       var want = game.seq[game.at];
-      K.tone(90, BUZZ, "sawtooth", 0.18);
+      K.tone(90, BUZZ, "triangle", 0.3);
       var blinks = 0;
       (function blink() {
         if (blinks >= 6) return;
@@ -186,6 +160,7 @@
       bestLabel.textContent = isBest ? "New best" : "Best";
       playBtn.textContent = "Play again";
       playBtn.classList.add("is-again");
+      if (isBest) { K.flourish(board); if (opts.onRecord) opts.onRecord(); }
     }
     function press(i) {
       if (state !== "input") return;
@@ -244,20 +219,23 @@
       if (up) keyUps[e.key] = up;
     });
     document.addEventListener("keyup", function (e) { var u = keyUps[e.key]; if (u) { u(); delete keyUps[e.key]; } });
-    startBtn.addEventListener("click", start);
     playBtn.addEventListener("click", start);
     root.addEventListener("resize", function () { if (active) size(); });
 
     return {
-      show: function () { active = true; size(); showBest(); },
+      show: function () {
+        active = true;
+        size();
+        showBest();
+        if (held) { held = false; replay(); } // back again: the same round, from the top
+      },
       hide: function () {
         active = false;
-        if (state === "showing" || state === "input") { // leaving ends the round
+        if (state === "showing" || state === "input") {
           clearTimers();
-          state = "over";
+          held = true;
+          state = "held";
           pads.forEach(function (p) { p.classList.remove("lit"); });
-          playBtn.textContent = "Play again";
-          playBtn.classList.add("is-again");
         }
       },
       readColors: function () {},
