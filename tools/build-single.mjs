@@ -44,7 +44,10 @@ put("dist/page/" + FLAGS, flags);
 // a web app
 const icons = { "icon-180.png": 180, "icon-192.png": 192, "icon-512.png": 512, "icon-maskable-512.png": 512 };
 const about = "Games, puzzles and quizzes in black and white.";
+const SITE = "https://olivermonrose.github.io/Boredism/"; // where docs/ is hosted: a link's picture needs the whole address
+const pictures = { "preview.jpg": "", "shot-home.jpg": "narrow", "shot-globe.jpg": "narrow", "shot-pegs.jpg": "narrow", "shot-wide.jpg": "wide" };
 const app = page
+  .replace("window.BOREDISM_FLAGS =", "window.BOREDISM_APP = true; window.BOREDISM_FLAGS =")
   .replace("</title>", `</title>
   <meta name="description" content="${about}">
   <meta name="application-name" content="Boredism">
@@ -54,6 +57,13 @@ const app = page
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta property="og:title" content="Boredism">
   <meta property="og:description" content="${about}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${SITE}">
+  <meta property="og:image" content="${SITE}icons/preview.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Boredism mark: a globe inside a triangle inside a square">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">`)
   .replace("</body>", `<script>
@@ -70,7 +80,7 @@ put("docs/index.html", app);
 put("docs/" + FLAGS, flags);
 put("docs/.nojekyll", "");
 mkdirSync(new URL("docs/icons/", root), { recursive: true });
-for (const f of Object.keys(icons)) copyFileSync(new URL("src/icons/" + f, root), new URL("docs/icons/" + f, root));
+for (const f of [...Object.keys(icons), ...Object.keys(pictures)]) copyFileSync(new URL("src/icons/" + f, root), new URL("docs/icons/" + f, root));
 put("docs/manifest.webmanifest", JSON.stringify({
   name: "Boredism", short_name: "Boredism", description: about,
   id: "./", start_url: "./", scope: "./", display: "standalone",
@@ -80,6 +90,7 @@ put("docs/manifest.webmanifest", JSON.stringify({
     { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
     { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
   ],
+  screenshots: Object.keys(pictures).filter((f) => pictures[f]).map((f) => ({ src: "icons/" + f, sizes: pictures[f] === "wide" ? "1280x800" : "780x1688", type: "image/jpeg", form_factor: pictures[f] })),
 }, null, 2) + "\n");
 const shell = ["./", "manifest.webmanifest", ...Object.keys(icons).map((f) => "icons/" + f)];
 put("docs/sw.js", src("sw.js").replace("__VERSION__", hash(app + flags)).replace("__SHELL__", JSON.stringify(shell)).replace("__FLAGS__", flagsUrl));

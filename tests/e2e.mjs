@@ -2463,6 +2463,8 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const URL0 = `http://127.0.0.1:${server.address().port}/app/`;
+// Chrome's own offer to install is noted, and kept back so the checks can stand in for it
+await page.evaluateOnNewDocument(() => window.addEventListener("beforeinstallprompt", (e) => { if (e.isTrusted) { window.__installable = true; e.preventDefault(); e.stopImmediatePropagation(); } }));
 await page.goto(URL0);
 const first = asked.filter((p) => p.includes("flags")).length;
 const head = await page.evaluate(async () => {
@@ -2478,6 +2480,44 @@ await page.click("#lookSwitch [data-look=slate]");
 check(await page.evaluate(() => document.querySelector('meta[name="theme-color"]').content === getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()), "and follows Dark");
 await page.click("#lookSwitch [data-look=paper]");
 check(first === 0, "the page opens without waiting for the flags");
+{
+  // the link's own picture and description, and the pictures in the install box
+  const og = await page.evaluate(async () => {
+    const m = (p) => (document.querySelector(`meta[property="${p}"]`) || {}).content;
+    const man = await (await fetch("manifest.webmanifest")).json(), size = async (u) => { const b = await createImageBitmap(await (await fetch(u)).blob()); return b.width + "x" + b.height; };
+    return { title: m("og:title"), image: m("og:image"), size: await size("icons/" + m("og:image").split("/").pop()), shots: (await Promise.all(man.screenshots.map(async (s) => (await size(s.src)) === s.sizes))) };
+  });
+  check(og.title === "Boredism" && /^https:\/\/olivermonrose\.github\.io\/Boredism\/icons\/preview\.jpg$/.test(og.image) && og.size === "1200x630" && og.shots.length === 4 && og.shots.every(Boolean), "a link to it shows its name and picture " + JSON.stringify(og));
+  // installing it
+  const seen = () => page.evaluate(() => { const b = document.getElementById("installBar"), r = b.getBoundingClientRect(); return !b.hidden && r.top >= 0 && r.bottom <= innerHeight + 1; });
+  check(await seen(), "the hosted copy offers to install it from the home screen");
+  check(await page.waitForFunction(() => window.__installable, { timeout: 8000 }).then(() => true, () => false), "Chrome agrees it can be installed as an app");
+  await page.click("#installBtn"); await sleep(500);
+  const steps = await page.evaluate(() => ({ hash: location.hash, h1: document.getElementById("installTitle").textContent, n: document.querySelectorAll(".in-step").length, on: document.querySelector(".in-tabs [aria-pressed=true]").textContent }));
+  check(steps.hash === "#install" && steps.h1 === "Put It On Your Computer." && steps.n === 2 && steps.on === "Computer", "without the browser's own box, it shows this computer's steps " + JSON.stringify(steps));
+  await page.click('.in-tabs [data-tab="iphone"]');
+  check(await page.evaluate(() => document.querySelectorAll(".in-step").length === 5 && document.getElementById("installTitle").textContent === "Put It On Your Phone."), "and the other devices' too");
+  await page.click("#installBack"); await sleep(400);
+  check(await page.evaluate(() => window.Boredism.place === "home"), "and goes back home");
+  // a browser with its own box: one press opens it
+  const asked1 = await page.evaluate(async () => {
+    let n = 0; const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { n++; }; e.userChoice = Promise.resolve({ outcome: "accepted" });
+    window.dispatchEvent(e); document.getElementById("installBtn").click();
+    const stayed = window.Boredism.place === "home"; window.dispatchEvent(new Event("appinstalled"));
+    return { n, held: e.defaultPrevented, stayed, gone: document.getElementById("installBar").hidden };
+  });
+  check(asked1.n === 1 && asked1.held && asked1.stayed && asked1.gone, "where the browser can ask, one press asks, and the button goes once it's in " + JSON.stringify(asked1));
+  // on a phone it's in sight without scrolling; in the installed app it isn't there at all
+  await page.setViewport({ width: 390, height: 664, isMobile: true, hasTouch: true }); await page.reload(); await sleep(700);
+  const phone = await page.evaluate(() => ({ x: document.documentElement.scrollWidth - innerWidth, last: Math.round(document.querySelector("#hubList .card:last-child").getBoundingClientRect().bottom), bar: Math.round(document.getElementById("installBar").getBoundingClientRect().top) }));
+  check((await seen()) && phone.x <= 0 && phone.last <= phone.bar + 1, "on an iPhone in Safari the button and all five rows show without scrolling " + JSON.stringify(phone));
+  const inside = await browser.newPage();
+  await inside.evaluateOnNewDocument(() => Object.defineProperty(navigator, "standalone", { get: () => true }));
+  await inside.goto(URL0 + "#install"); await sleep(700);
+  check(await inside.evaluate(() => document.getElementById("installBar").hidden && window.Boredism.place === "home"), "inside the installed app there's no install button, and its address leads home");
+  await inside.close();
+  await page.setViewport({ width: 1366, height: 900 }); await page.reload(); await sleep(500);
+}
 // addresses and Back
 const at = () => page.evaluate(() => location.hash + "|" + window.Boredism.place + "|" + (window.Boredism.game.mode || ""));
 await page.evaluate(() => window.Boredism.go("gameism")); await sleep(200);

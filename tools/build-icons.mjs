@@ -1,5 +1,5 @@
 // Draws the app icons (src/icons/): the Boredism mark alone, black on white
-// e-ink. Run it again only if the mark changes: npm run build:icons
+// e-ink, and the pictures that go with a link. Run it again only if the mark changes: npm run build:icons
 import puppeteer from "puppeteer";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -37,5 +37,34 @@ for (const [file, size, fill] of [["icon-1024.png", 1024, 0.64], ["icon-512.png"
   await tab.setContent(page(size, fill));
   await tab.screenshot({ path: out(file) });
 }
+
+// what a link to it looks like in a message, and the pictures in Android's
+// and Chrome's install box: taken from the built game (npm run build first)
+const GAME = new URL("../dist/boredism.html", import.meta.url).href;
+const shot = async (file, view, look, hash, setUp) => {
+  await tab.setViewport(view);
+  await tab.goto("about:blank");
+  await tab.goto(GAME + hash);
+  await tab.evaluate((l) => document.querySelector(`#lookSwitch [data-look=${l}]`).click(), look);
+  await new Promise((r) => setTimeout(r, 1200));
+  if (setUp) await tab.evaluate(setUp);
+  await new Promise((r) => setTimeout(r, 900));
+  await tab.screenshot({ path: out(file), type: "jpeg", quality: 82 });
+};
+const PHONE = { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
+await shot("preview.jpg", { width: 1200, height: 630 }, "paper", "", () => {
+  const mark = document.getElementById("hubMark").cloneNode(true);
+  mark.removeAttribute("id"); mark.style.cssText = "width:390px;height:390px;margin:0;display:block";
+  const name = Object.assign(document.createElement("h1"), { textContent: "Boredism" });
+  name.style.cssText = "margin:0;font-size:132px;font-weight:700;letter-spacing:-.05em;line-height:1";
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;align-items:center;justify-content:center;gap:64px";
+  box.append(mark, name);
+  document.body.append(box);
+});
+await shot("shot-home.jpg", PHONE, "paper", "");
+await shot("shot-globe.jpg", PHONE, "paper", "#globe");
+await shot("shot-pegs.jpg", PHONE, "slate", "#pegs");
+await shot("shot-wide.jpg", { width: 1280, height: 800, deviceScaleFactor: 1 }, "paper", "");
 await browser.close();
 console.log("Wrote src/icons/");

@@ -141,7 +141,7 @@
     "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
     "pauseOverlay", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
-    "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
+    "hubMark", "hubMap", "installBar", "installBtn", "installScreen", "installBack", "installTitle", "installPanel", "installArt", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
     "arcade", "arcadeBack", "arcadeTitle", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "ladderPanel", "hangmanPanel", "snakePanel", "chessPanel", "poolPanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
@@ -395,6 +395,8 @@
       open: function (from, kbd) { showArcade("pool", { from: from, kbd: kbd }); } },
     snake: { name: "Snake", parent: "gameism", meta: function () { var b = load("best:snake", null); return b ? "Best " + b.score : ""; },
       open: function (from, kbd) { showArcade("snake", { from: from, kbd: kbd }); } },
+    // not a game: how to put Boredism on a phone or computer (js/install.js)
+    install: { name: "Install", parent: "home", meta: "", open: function (from, kbd) { showInstall(kbd); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -421,6 +423,7 @@
     els.menu.hidden = id !== "menu";
     els.game.hidden = id !== "game";
     els.arcade.hidden = id !== "arcade";
+    els.installScreen.hidden = id !== "install";
     if (menuGlobe) menuGlobe.autoSpin = id === "menu" ? quiz.spin : 0;
     window.scrollTo(0, 0);
   }
@@ -458,6 +461,7 @@
       els.hubList.appendChild(b);
     });
     showScreen("hub");
+    installer.changed();
     setArt(shelf.art);
     document.title = id === "home" ? "Boredism" : shelf.name + " | Boredism";
     // The name you picked becomes the heading; going back, the heading
@@ -489,6 +493,25 @@
     arrive(els.hub, target ? from : null, target, art ? els.hubArt : null);
     writeAddress();
     if (opts.kbd) focusFirst(els.hub);
+  }
+
+  // How to install it as an app; home instead where there's nothing to install.
+  var installer = root.Install.mount({
+    bar: els.installBar, button: els.installBtn, panel: els.installPanel, title: els.installTitle, art: els.installArt,
+    atHome: function () { return place === "home"; },
+    open: function () { go("install"); },
+  });
+  function showInstall(kbd) {
+    if (!installer.offered) return showShelf("home", { kbd: kbd });
+    stopMorph();
+    leaveGame();
+    place = "install";
+    installer.show();
+    showScreen("install");
+    document.title = "Install | Boredism";
+    arrive(els.installScreen);
+    writeAddress();
+    if (kbd) els.installBack.focus({ preventScroll: true });
   }
 
   // A quiz's menu (Globeism.'s, or another's: opts.quiz): the three modes
@@ -587,6 +610,7 @@
     var to = readAddress(root.location.hash) || { id: "home" };
     if (addressOf(to.id, to.mode) === here()) return;
     visit(to);
+    if (to.id === "install" && place !== "install") writeAddress();
   });
   function visit(to) {
     if (!to.mode) return go(to.id);
@@ -1219,6 +1243,7 @@
     if (place === "game") return els.gameTitle;
     if (ARCADE[place]) return els.arcadeTitle;
     if (atMenu()) return els.menuTitle;
+    if (place === "install") return els.installTitle;
     return place ? els.hubTitle : null;
   }
   function rowFor(id) { return els.hubList.querySelector('.card[data-to="' + id + '"] h2'); }
@@ -2041,6 +2066,7 @@
     card.addEventListener("click", function () { openMode(card.getAttribute("data-mode")); });
   });
   els.brandHome.addEventListener("click", function (e) { showShelf("home", { kbd: e.detail === 0 }); });
+  els.installBack.addEventListener("click", function (e) { showShelf("home", { kbd: e.detail === 0 }); });
   els.hubBack.addEventListener("click", function (e) { go(els.hubBack.getAttribute("data-to"), null, e.detail === 0); });
   els.hubList.addEventListener("click", function (e) {
     var row = e.target.closest(".card[data-to]");

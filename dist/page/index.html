@@ -243,7 +243,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 22px calc(32px + env(safe-are
 .menu-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; min-height: calc(100vh - 110px); }
 .menu-text { padding-top: clamp(0px, calc((100vh - 760px) / 4), 72px); }
 .hero { margin: 14px 0 0; }
-.hero h1 { margin: 0; font-size: clamp(44px, 6vw, 80px); line-height: .94; font-weight: 700; letter-spacing: -0.045em; }
+.hero h1 { margin: 0; font-size: clamp(44px, 6vw, 80px); line-height: .94; text-wrap: balance; font-weight: 700; letter-spacing: -0.045em; }
 .hero-sub { margin: 12px 0 0; font-size: var(--t5); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--muted); }
 /* Rows share the height that's left, so ten games still fit a laptop. */
 .cards { --rows: 6; --row: clamp(40px, calc((100vh - 272px) / var(--rows)), 65px); display: flex; flex-direction: column; margin-top: clamp(16px, 4vh, 40px); border-bottom: 1px solid var(--rule); }
@@ -287,6 +287,34 @@ main { max-width: 1280px; margin: 0 auto; padding: 22px calc(32px + env(safe-are
 .hub-mark .hub-lines { stroke-width: 1.1; }
 .hub-mark .hub-sea { fill: url(#hubDots); stroke: none; }
 .hub-mark pattern circle { fill: var(--globe-dots); }
+
+/* ---------- installing it as an app (js/install.js) ---------- */
+.install-bar { margin-top: 24px; }
+.install-bar[hidden] { display: none; }
+.install-btn { height: 48px; padding: 0 28px; font-size: var(--t3); }
+.in-panel { margin-top: 24px; max-width: 560px; }
+.in-tabs .link-size { height: 40px; }
+.in-steps { list-style: none; margin: 14px 0 0; padding: 0; }
+.in-step { display: grid; grid-template-columns: 28px minmax(0, 1fr) 44px; align-items: center; column-gap: 8px; min-height: 62px; border-bottom: 1px solid var(--rule); }
+.in-step p { margin: 0; font-size: var(--t4); line-height: 1.25; letter-spacing: -0.01em; }
+.in-n { font-size: var(--t4); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.in-pic { width: 44px; height: 44px; padding: 8px; border: var(--line) solid var(--rule); border-radius: 10px; fill: none; stroke: var(--fg); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.in-pic .solid { fill: var(--fg); stroke: none; }
+/* the icon itself is black on white in both looks */
+.in-app { padding: 0; border-color: var(--fg); background: #faf9f5; stroke: #1a1a18; }
+.in-app .mark { stroke-width: 1.3; stroke-linejoin: miter; }
+.in-note { margin: 12px 0 0; font-size: var(--t2); line-height: 1.4; color: var(--muted); }
+.in-note + .in-note { margin-top: 4px; }
+.in-now { margin-top: 24px; width: 100%; height: 56px; font-size: var(--t4); }
+.in-done { margin: 24px 0 0; font-size: var(--t4); font-weight: 700; letter-spacing: -0.01em; }
+.install-art { align-self: center; justify-self: center; width: min(100%, calc(100vh - 180px), 520px); stroke: var(--fg); stroke-width: 1.6; }
+.install-art .ia-faint { stroke: var(--faint); stroke-width: 1.2; }
+.install-art .ia-tile { fill: #faf9f5; }
+.install-art .ia-app g { stroke: #1a1a18; }
+.install-art .ia-app { transform-box: fill-box; transform-origin: center; animation: ia-land .7s .25s cubic-bezier(.2, .8, .25, 1) both; }
+.install-art .ia-app g { stroke-width: 1.3; }
+.install-art[data-tab="computer"] .ia-phone, .install-art:not([data-tab="computer"]) .ia-computer { display: none; }
+@keyframes ia-land { from { opacity: 0; transform: scale(2.6); } to { opacity: 1; transform: none; } }
 
 /* ---------- the heading above every game and quiz ---------- */
 .game-head { margin: 0 0 18px; }
@@ -450,6 +478,11 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
   .hub-art, .menu-globe { order: -1; }
   .menu-globe { max-width: 324px; margin: -8px auto 12px; }
   .hub-mark, .hub-map { width: min(100%, 300px); margin: 4px 0 24px; }
+  .install-art { display: none; }
+  /* always in sight on a phone, while the list scrolls behind it */
+  .install-bar { position: sticky; bottom: 0; z-index: 2; margin: 0 -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
+  .install-btn { width: 100%; }
+  .in-panel { margin-top: 18px; max-width: none; }
   .cards { --row: 58px; margin-top: 20px; }
   .hero { margin-top: 10px; }
   .list-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -457,6 +490,16 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
   .board[data-flags] .map-board { height: 300px; }
   .flag-frame { height: 200px; }
 }
+
+/* a phone's browser leaves less height than the app does: smaller art, so the list still shows */
+@media (max-width: 760px) {
+  .hub-mark, .hub-map { width: clamp(140px, calc(100vh - 524px), 300px); width: clamp(140px, calc(100svh - 524px), 300px); }
+  .menu-globe { max-width: clamp(170px, calc(100svh - 524px), 324px); }
+}
+@media (max-width: 760px) and (max-height: 720px) { .hub-mark, .hub-map { margin-bottom: 18px; } .cards { --row: 50px; margin-top: 16px; } }
+/* a phone held sideways, and the narrowest phones */
+@media (max-width: 960px) and (max-height: 480px) { .hub-mark, .hub-map { width: 110px; margin-bottom: 12px; } .menu-globe { max-width: 130px; } }
+@media (max-width: 350px) { .topbar { gap: 8px; } .topbar .brand { gap: 7px; } .topbar .wordmark { font-size: 17px; } .in-tabs .link-size { font-size: 12.5px; padding: 0 4px; } }
 
 @media (max-width: 760px) {
   .topbar { padding: calc(14px + env(safe-area-inset-top)) 16px 0; }
@@ -1239,6 +1282,8 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
             <h1 id="hubTitle">Pick Something To Play.</h1>
           </div>
           <div id="hubList" class="cards"></div>
+          <!-- only on the hosted copy, until it's installed (js/install.js) -->
+          <div id="installBar" class="install-bar" hidden><button id="installBtn" class="ghost-btn is-again install-btn" type="button">Install the app</button></div>
         </div>
         <div id="hubArt" class="hub-art" aria-hidden="true">
           <!-- the Boredism mark, large; Globeism's globe pops out of its circle -->
@@ -1353,6 +1398,21 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
           </div>
         </div>
         <div id="menuGlobe" class="menu-globe" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- How to install it as an app (js/install.js) -->
+    <section id="installScreen" class="screen" hidden>
+      <div class="menu-layout">
+        <div class="menu-text">
+          <button id="installBack" class="link-btn back-link" type="button">&larr; Boredism</button>
+          <div class="hero"><h1 id="installTitle">Put It On Your Phone.</h1></div>
+          <div id="installPanel" class="in-panel"></div>
+        </div>
+        <svg id="installArt" class="install-art" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+          <g class="ia-phone"><rect x="56" y="3" width="128" height="234" rx="20"/><path d="M106 14h28" stroke-linecap="round"/><g class="ia-faint"><rect x="69" y="30" width="26" height="26" rx="5.98"/><rect x="107" y="30" width="26" height="26" rx="5.98"/><rect x="145" y="30" width="26" height="26" rx="5.98"/><rect x="69" y="68" width="26" height="26" rx="5.98"/><rect x="145" y="68" width="26" height="26" rx="5.98"/><rect x="69" y="106" width="26" height="26" rx="5.98"/><rect x="107" y="106" width="26" height="26" rx="5.98"/><rect x="145" y="106" width="26" height="26" rx="5.98"/><rect x="69" y="144" width="26" height="26" rx="5.98"/><rect x="107" y="144" width="26" height="26" rx="5.98"/><rect x="145" y="144" width="26" height="26" rx="5.98"/></g><path class="ia-faint" d="M70 190h100"/><g class="ia-faint"><rect x="69" y="198" width="26" height="26" rx="5.98"/><rect x="107" y="198" width="26" height="26" rx="5.98"/><rect x="145" y="198" width="26" height="26" rx="5.98"/></g><g class="ia-app"><rect class="ia-tile" x="107" y="68" width="26" height="26" rx="5.98"/><g transform="translate(111.94 72.94) scale(1.1514)"><path d="M0 0h14v14H0zM7 0l7 14H0z"/><circle cx="7" cy="9.67" r="4.33"/></g></g></g>
+          <g class="ia-computer"><rect x="24" y="44" width="192" height="126" rx="7"/><path d="M8 170h224l-7 11a5 5 0 0 1-4 2H19a5 5 0 0 1-4-2z" stroke-linejoin="round"/><g class="ia-faint"><rect x="49" y="133" width="142" height="30" rx="8"/><rect x="56" y="138" width="20" height="20" rx="4.6"/><rect x="83" y="138" width="20" height="20" rx="4.6"/><rect x="137" y="138" width="20" height="20" rx="4.6"/><rect x="164" y="138" width="20" height="20" rx="4.6"/></g><g class="ia-app"><rect class="ia-tile" x="110" y="138" width="20" height="20" rx="4.60"/><g transform="translate(113.80 141.80) scale(0.8857)"><path d="M0 0h14v14H0zM7 0l7 14H0z"/><circle cx="7" cy="9.67" r="4.33"/></g></g></g>
+        </svg>
       </div>
     </section>
 
@@ -14188,6 +14248,187 @@ function ChessCore() {
 </script>
 <script>
 /*
+ * How to install Boredism as an app: the steps for the phone or computer
+ * that's looking, and its own Install button where the browser has one.
+ *
+ * Only the hosted copy (docs/) offers it: tools/build-single.mjs sets
+ * BOREDISM_APP there. It hides itself once the app is installed.
+ */
+(function (root) {
+  "use strict";
+
+  // ---------- who's looking ----------
+  // { tab: "iphone" | "android" | "computer", kind, version }
+  function device(ua, touches) {
+    ua = ua || "";
+    var m, ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touches > 1);
+    var inside = /FBAN|FBAV|Instagram|Line\/|Snapchat|musical_ly|TikTok|BytedanceWebview|Pinterest|LinkedInApp|GSA\//.test(ua);
+    if (ipad || /iPhone|iPod/.test(ua)) {
+      // the system's own number stopped moving at 18, Safari's didn't
+      m = /Version\/(\d+)/.exec(ua);
+      return { tab: "iphone", ipad: ipad, inside: inside, browser: /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua) ? "other" : "safari", version: m ? +m[1] : 0 };
+    }
+    if (/Android/.test(ua)) return { tab: "android", inside: inside || /; wv\)/.test(ua), browser: /SamsungBrowser/.test(ua) ? "samsung" : /Firefox/.test(ua) ? "firefox" : "chrome" };
+    var chromium = /Chrome\//.test(ua);
+    return { tab: "computer", mac: /Macintosh/.test(ua), browser: /Edg\//.test(ua) ? "edge" : chromium ? "chrome" : /Firefox/.test(ua) ? "firefox" : /Safari/.test(ua) ? "safari" : "chrome" };
+  }
+
+  // ---------- the steps ----------
+  // Each is [what to do, the button to look for]. *Stars* mark a button's name.
+  var ADD = ["Tap *Add*.", "app"];
+  function steps(tab, d) {
+    var here = d.tab === tab ? d : {}; // someone else's device: the newest way
+    var list = [];
+    if (tab === "iphone") {
+      if (here.inside) list.push(["Open this page in *Safari*: tap the menu, then *Open in browser*.", "compass"]);
+      var v = here.inside ? 0 : here.version || 0;
+      if (here.browser === "other" && !here.inside) list.push(["Tap *Share*, beside the address.", "share"]);
+      else if (here.ipad) list.push(["Tap *Share*, at the top beside the address.", "share"]);
+      else if (v && v < 26) list.push(["Tap *Share*, at the bottom of the screen.", "share"]);
+      else {
+        list.push(v === 26 ? ["Tap the *three dots*, right of the address.", "dots"] : ["Tap the *three lines*, left of the address.", "lines"]);
+        list.push(["Tap *Share*.", "share"]);
+      }
+      if (v && v < 26) list.push(["Scroll down and tap *Add to Home Screen*.", "plus"]);
+      else {
+        list.push([here.browser === "other" || here.ipad ? "Tap *View More*, if it's there." : "Tap *View More*.", "more"]);
+        list.push(["Tap *Add to Home Screen*.", "plus"]);
+      }
+      list.push(ADD);
+    } else if (tab === "android") {
+      if (here.inside) list.push(["Open this page in *Chrome*: tap the menu, then *Open in browser*.", "compass"]);
+      if (here.browser === "samsung" && !here.inside) {
+        list.push(["Tap the *menu*, at the bottom right.", "lines"], ["Tap *Add page to*, then *Home screen*.", "plus"], ADD);
+      } else {
+        list.push(["Tap the *three dots*, beside the address.", "dotsUp"], ["Tap *Install and create shortcut*, or *Add to Home screen*.", "phone"], ["Tap *Install*.", "app"]);
+      }
+    } else if (here.browser === "safari") {
+      list.push(["Click *File*, at the top of the screen.", "file"], ["Click *Add to Dock*.", "plus"], ["Click *Add*.", "app"]);
+    } else {
+      if (here.browser === "firefox") list.push(["Open this page in *Chrome* or *Edge*.", "compass"]);
+      list.push(["Click the *install button*, at the right end of the address bar.", "screen"], ["Click *Install*.", "app"]);
+    }
+    return list;
+  }
+  // under the steps: the one thing that might trip you up, then what to expect
+  function notes(tab, d) {
+    var here = d.tab === tab ? d : {}, out = [];
+    if (tab === "iphone") {
+      if (here.version === 26 && !here.inside && !here.ipad) out.push("If you can already see the Share button, start with that.");
+      if (!here.tab || here.inside) out.push("On an older iPhone, look for three dots or the Share button instead.");
+      out.push("Install it before you play. Scores from the browser don't move into the app.");
+    } else if (tab === "computer" && here.browser !== "safari") {
+      out.push("No install button? Open the browser's menu and look for Install page as app.");
+      if (!here.tab || here.mac) out.push("In Safari on a Mac: File, then Add to Dock.");
+    }
+    return out;
+  }
+
+  // ---------- drawings of the buttons ----------
+  var DRAW = {
+    lines: '<path d="M5 8h14M5 12h14M5 16h14"/>',
+    dots: '<g class="solid"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></g>',
+    dotsUp: '<g class="solid"><circle cx="12" cy="6" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="18" r="1.7"/></g>',
+    share: '<path d="M8.5 9.5H6v11h12v-11h-2.5M12 14.5V3.5M8.5 6.8 12 3.3l3.5 3.5"/>',
+    more: '<circle cx="12" cy="12" r="8.5"/><path d="m8.3 10.5 3.7 3.7 3.7-3.7"/>',
+    plus: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.3v7.400M8.3 12h7.400"/>',
+    phone: '<path d="M17.5 15v4.5a1.5 1.5 0 0 1-1.5 1.5H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3h4M10.5 18h3M17 3v8M13.7 8 17 11.3 20.3 8"/>',
+    screen: '<path d="M12 4.5H4.5A1.5 1.5 0 0 0 3 6v9.5A1.5 1.5 0 0 0 4.5 17h15a1.5 1.5 0 0 0 1.5-1.5V13M8 20.5h8M17 3v7M13.900 7.200 17 10.3l3.100-3.100"/>',
+    file: '<path d="M3 5.5h18v13H3zM3 9.5h18"/><path class="solid" d="M5.5 6.8h4v1.5h-4z"/>',
+    compass: '<circle cx="12" cy="12" r="8.5"/><path d="m15.8 8.200-2.3 5.3-5.3 2.3 2.3-5.3z"/>',
+    app: '<g class="mark"><rect x="5" y="5" width="14" height="14"/><path d="M12 5l7 14H5z"/><circle cx="12" cy="14.67" r="4.33"/></g>',
+  };
+  function picture(name) {
+    return '<svg class="in-pic' + (name === "app" ? " in-app" : "") + '" viewBox="0 0 24 24" aria-hidden="true">' + DRAW[name] + "</svg>";
+  }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // opts: bar and its button (on the home screen), open() (show the steps), panel, title, art
+  function mount(opts) {
+    var nav = root.navigator || {};
+    var d = device(nav.userAgent, nav.maxTouchPoints);
+    var offered = !!root.BOREDISM_APP && !(nav.standalone === true || (root.matchMedia && root.matchMedia("(display-mode: standalone)").matches));
+    var ask = null; // the browser's own install question, when it has one ready
+    var done = false, tab = d.tab, tabs = null, body = null;
+    var TABS = [["iphone", "iPhone or iPad"], ["android", "Android"], ["computer", "Computer"]];
+
+    function changed() { opts.bar.hidden = !offered || done || !opts.atHome(); if (body) draw(); }
+    function install() {
+      if (!ask) return opts.open();
+      var a = ask;
+      ask = null; // it can only be asked once
+      a.prompt();
+      if (a.userChoice) a.userChoice.then(function (c) { if (c && c.outcome !== "accepted") changed(); });
+    }
+    root.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ask = e; changed(); });
+    root.addEventListener("appinstalled", function () { done = true; ask = null; changed(); });
+    opts.button.addEventListener("click", install);
+
+    function build() {
+      tabs = el("div", "link-sizes in-tabs");
+      tabs.setAttribute("role", "group");
+      tabs.setAttribute("aria-label", "Your device");
+      tabs.style.setProperty("--n", TABS.length);
+      TABS.forEach(function (t) {
+        var b = el("button", "link-size", t[1]);
+        b.type = "button";
+        b.setAttribute("data-tab", t[0]);
+        tabs.appendChild(b);
+      });
+      tabs.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-tab]");
+        if (b) { tab = b.getAttribute("data-tab"); draw(); }
+      });
+      body = el("div", "in-body");
+      opts.panel.appendChild(tabs);
+      opts.panel.appendChild(body);
+    }
+    function draw() {
+      opts.title.textContent = tab === "computer" ? "Put It On Your Computer." : tab === "iphone" && d.ipad ? "Put It On Your iPad." : "Put It On Your Phone.";
+      opts.art.setAttribute("data-tab", tab);
+      [].forEach.call(tabs.children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-tab") === tab)); });
+      body.textContent = "";
+      if (done) { body.appendChild(el("p", "in-done", "It's installed. Open Boredism from its new icon.")); return; }
+      if (ask && tab === d.tab) {
+        var b = el("button", "ghost-btn is-again in-now", "Install");
+        b.type = "button";
+        b.addEventListener("click", install);
+        body.appendChild(b);
+        return;
+      }
+      var ol = el("ol", "in-steps");
+      steps(tab, d).forEach(function (s, i) {
+        var li = el("li", "in-step"), p = el("p");
+        li.appendChild(el("span", "in-n", String(i + 1)));
+        s[0].split("*").forEach(function (t, k) { p.appendChild(k % 2 ? el("b", "", t) : document.createTextNode(t)); });
+        li.appendChild(p);
+        li.insertAdjacentHTML("beforeend", picture(s[1]));
+        ol.appendChild(li);
+      });
+      body.appendChild(ol);
+      notes(tab, d).forEach(function (n) { body.appendChild(el("p", "in-note", n)); });
+    }
+    return {
+      get offered() { return offered; },
+      changed: changed,
+      show: function () { if (!tabs) build(); tab = d.tab; draw(); },
+    };
+  }
+
+  var api = { device: device, steps: steps, notes: notes, mount: mount };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Install = api;
+})(typeof window !== "undefined" ? window : this);
+
+</script>
+<script>
+/*
  * Boredism controller: the launcher (home and genre shelves), and the
  * quizzes (Globeism. and Americanism.): each one's menu, start screen,
  * timer, score, answer checking and the end screen for all three modes.
@@ -14330,7 +14571,7 @@ function ChessCore() {
     "timer", "addMinute", "giveUp", "board", "mapBoard", "listBoard",
     "pauseOverlay", "mapToggles", "toggleLabels", "toggleLocations",
     "menuGlobe", "lookSwitch", "hub", "hubBack", "hubTitle", "hubList", "hubGlobe",
-    "hubMark", "hubMap", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
+    "hubMark", "hubMap", "installBar", "installBtn", "installScreen", "installBack", "installTitle", "installPanel", "installArt", "menuBack", "menuTitle", "menuSub", "morphLayer", "hubArt",
     "arcade", "arcadeBack", "arcadeTitle", "arcadeHelp", "arcadeRules", "tetrismPanel", "mineismPanel", "linkismPanel", "blockismPanel", "sudokismPanel", "echoPanel", "bricksPanel", "pegsPanel", "guessismPanel", "huntismPanel", "ladderPanel", "hangmanPanel", "snakePanel", "chessPanel", "poolPanel", "presidentsPanel", "elementsPanel", "biblePanel", "fbsPanel", "mascotsPanel", "proPanel", "picturePanel", "flipPanel", "mergePanel", "hubPix", "hubPixGrid", "hubRecall", "rcLeft", "rcRight", "rcEquator", "hubWords", "hubWordGrid", "hubTri", "hubA", "screenGrow", "hubSquare", "hubScreen",
     "flagPanel", "deckText", "deckShape", "flagBox", "flagMask", "flagImg", "flagCount", "flagName", "flagPrev", "flagNext", "flagStrip",
   ].forEach(function (id) { els[id] = $(id); });
@@ -14584,6 +14825,8 @@ function ChessCore() {
       open: function (from, kbd) { showArcade("pool", { from: from, kbd: kbd }); } },
     snake: { name: "Snake", parent: "gameism", meta: function () { var b = load("best:snake", null); return b ? "Best " + b.score : ""; },
       open: function (from, kbd) { showArcade("snake", { from: from, kbd: kbd }); } },
+    // not a game: how to put Boredism on a phone or computer (js/install.js)
+    install: { name: "Install", parent: "home", meta: "", open: function (from, kbd) { showInstall(kbd); } },
   };
   var place = null; // where we are: a shelf id, a quiz's id (its menu) or "game"
   function atMenu() { return !!QUIZZES[place]; }
@@ -14610,6 +14853,7 @@ function ChessCore() {
     els.menu.hidden = id !== "menu";
     els.game.hidden = id !== "game";
     els.arcade.hidden = id !== "arcade";
+    els.installScreen.hidden = id !== "install";
     if (menuGlobe) menuGlobe.autoSpin = id === "menu" ? quiz.spin : 0;
     window.scrollTo(0, 0);
   }
@@ -14647,6 +14891,7 @@ function ChessCore() {
       els.hubList.appendChild(b);
     });
     showScreen("hub");
+    installer.changed();
     setArt(shelf.art);
     document.title = id === "home" ? "Boredism" : shelf.name + " | Boredism";
     // The name you picked becomes the heading; going back, the heading
@@ -14678,6 +14923,25 @@ function ChessCore() {
     arrive(els.hub, target ? from : null, target, art ? els.hubArt : null);
     writeAddress();
     if (opts.kbd) focusFirst(els.hub);
+  }
+
+  // How to install it as an app; home instead where there's nothing to install.
+  var installer = root.Install.mount({
+    bar: els.installBar, button: els.installBtn, panel: els.installPanel, title: els.installTitle, art: els.installArt,
+    atHome: function () { return place === "home"; },
+    open: function () { go("install"); },
+  });
+  function showInstall(kbd) {
+    if (!installer.offered) return showShelf("home", { kbd: kbd });
+    stopMorph();
+    leaveGame();
+    place = "install";
+    installer.show();
+    showScreen("install");
+    document.title = "Install | Boredism";
+    arrive(els.installScreen);
+    writeAddress();
+    if (kbd) els.installBack.focus({ preventScroll: true });
   }
 
   // A quiz's menu (Globeism.'s, or another's: opts.quiz): the three modes
@@ -14776,6 +15040,7 @@ function ChessCore() {
     var to = readAddress(root.location.hash) || { id: "home" };
     if (addressOf(to.id, to.mode) === here()) return;
     visit(to);
+    if (to.id === "install" && place !== "install") writeAddress();
   });
   function visit(to) {
     if (!to.mode) return go(to.id);
@@ -15408,6 +15673,7 @@ function ChessCore() {
     if (place === "game") return els.gameTitle;
     if (ARCADE[place]) return els.arcadeTitle;
     if (atMenu()) return els.menuTitle;
+    if (place === "install") return els.installTitle;
     return place ? els.hubTitle : null;
   }
   function rowFor(id) { return els.hubList.querySelector('.card[data-to="' + id + '"] h2'); }
@@ -16230,6 +16496,7 @@ function ChessCore() {
     card.addEventListener("click", function () { openMode(card.getAttribute("data-mode")); });
   });
   els.brandHome.addEventListener("click", function (e) { showShelf("home", { kbd: e.detail === 0 }); });
+  els.installBack.addEventListener("click", function (e) { showShelf("home", { kbd: e.detail === 0 }); });
   els.hubBack.addEventListener("click", function (e) { go(els.hubBack.getAttribute("data-to"), null, e.detail === 0); });
   els.hubList.addEventListener("click", function (e) {
     var row = e.target.closest(".card[data-to]");

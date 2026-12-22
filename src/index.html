@@ -49,6 +49,8 @@
             <h1 id="hubTitle">Pick Something To Play.</h1>
           </div>
           <div id="hubList" class="cards"></div>
+          <!-- only on the hosted copy, until it's installed (js/install.js) -->
+          <div id="installBar" class="install-bar" hidden><button id="installBtn" class="ghost-btn is-again install-btn" type="button">Install the app</button></div>
         </div>
         <div id="hubArt" class="hub-art" aria-hidden="true">
           <!-- the Boredism mark, large; Globeism's globe pops out of its circle -->
@@ -163,6 +165,21 @@
           </div>
         </div>
         <div id="menuGlobe" class="menu-globe" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- How to install it as an app (js/install.js) -->
+    <section id="installScreen" class="screen" hidden>
+      <div class="menu-layout">
+        <div class="menu-text">
+          <button id="installBack" class="link-btn back-link" type="button">&larr; Boredism</button>
+          <div class="hero"><h1 id="installTitle">Put It On Your Phone.</h1></div>
+          <div id="installPanel" class="in-panel"></div>
+        </div>
+        <svg id="installArt" class="install-art" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+          <g class="ia-phone"><rect x="56" y="3" width="128" height="234" rx="20"/><path d="M106 14h28" stroke-linecap="round"/><g class="ia-faint"><rect x="69" y="30" width="26" height="26" rx="5.98"/><rect x="107" y="30" width="26" height="26" rx="5.98"/><rect x="145" y="30" width="26" height="26" rx="5.98"/><rect x="69" y="68" width="26" height="26" rx="5.98"/><rect x="145" y="68" width="26" height="26" rx="5.98"/><rect x="69" y="106" width="26" height="26" rx="5.98"/><rect x="107" y="106" width="26" height="26" rx="5.98"/><rect x="145" y="106" width="26" height="26" rx="5.98"/><rect x="69" y="144" width="26" height="26" rx="5.98"/><rect x="107" y="144" width="26" height="26" rx="5.98"/><rect x="145" y="144" width="26" height="26" rx="5.98"/></g><path class="ia-faint" d="M70 190h100"/><g class="ia-faint"><rect x="69" y="198" width="26" height="26" rx="5.98"/><rect x="107" y="198" width="26" height="26" rx="5.98"/><rect x="145" y="198" width="26" height="26" rx="5.98"/></g><g class="ia-app"><rect class="ia-tile" x="107" y="68" width="26" height="26" rx="5.98"/><g transform="translate(111.94 72.94) scale(1.1514)"><path d="M0 0h14v14H0zM7 0l7 14H0z"/><circle cx="7" cy="9.67" r="4.33"/></g></g></g>
+          <g class="ia-computer"><rect x="24" y="44" width="192" height="126" rx="7"/><path d="M8 170h224l-7 11a5 5 0 0 1-4 2H19a5 5 0 0 1-4-2z" stroke-linejoin="round"/><g class="ia-faint"><rect x="49" y="133" width="142" height="30" rx="8"/><rect x="56" y="138" width="20" height="20" rx="4.6"/><rect x="83" y="138" width="20" height="20" rx="4.6"/><rect x="137" y="138" width="20" height="20" rx="4.6"/><rect x="164" y="138" width="20" height="20" rx="4.6"/></g><g class="ia-app"><rect class="ia-tile" x="110" y="138" width="20" height="20" rx="4.60"/><g transform="translate(113.80 141.80) scale(0.8857)"><path d="M0 0h14v14H0zM7 0l7 14H0z"/><circle cx="7" cy="9.67" r="4.33"/></g></g></g>
+        </svg>
       </div>
     </section>
 
@@ -344,6 +361,7 @@
   <script src="js/picture.js"></script>
   <script src="js/flip.js"></script>
   <script src="js/merge.js"></script>
+  <script src="js/install.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

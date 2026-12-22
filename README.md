@@ -140,7 +140,13 @@ Open `dist/boredism.html` in any browser. It is one self-contained file and work
 
 ## Put it online
 
-`docs/` is the same game as a web app, ready for any static host. For GitHub Pages: Settings > Pages > Deploy from a branch > `main` and `/docs` > Save. Opened on a phone and added to the Home Screen, it runs full screen with its own icon, and `sw.js` keeps a copy so it works with no connection. The flags (the biggest part) load after the page, in `docs/data/flags.js`.
+Play it at **https://olivermonrose.github.io/Boredism/**. The capital B matters.
+
+`docs/` is the same game as a web app, served by GitHub Pages (Settings > Pages > Deploy from a branch > `main` and `/docs`). Installed on a phone or computer, it runs full screen with its own icon, and `sw.js` keeps a copy so it works with no connection. The flags (the biggest part) load after the page, in `docs/data/flags.js`.
+
+The home screen has an **Install the app** button there. Where the browser can install it in one press, it does; everywhere else the button opens the steps for that phone or computer (`src/js/install.js`), which also have their own link: https://olivermonrose.github.io/Boredism/#install. The button is hidden in the installed app and in the other builds.
+
+`npm run build:icons` redraws the icon, the picture a shared link shows, and the pictures in Android's install box. Build first, then again after. If the site moves, change `SITE` in `tools/build-single.mjs`.
 
 Every screen has its own address, like `#snake` or `#globe-flags`, so links and the Back button work. Records and unfinished games are kept in the browser they were played in.
 
