@@ -170,7 +170,7 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
   white-space: nowrap;
   cursor: pointer;
 }
-.ghost-btn.is-again, .ghost-btn.is-sure, .ghost-btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.ghost-btn.is-again, .ghost-btn.is-sure, .pegs-shoot, .ghost-btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
 .ghost-btn:disabled { opacity: .35; cursor: default; }
 .ghost-btn, .tet-pad-btn, .gs-key, .sud-num, .help-btn, .zoom-controls button, .chs-promo-btn, .hs-miss, .link-size, .continent-filter button {
   transition: transform .14s var(--ease), background-color .14s ease, color .14s ease, border-color .14s ease, opacity .14s ease;
@@ -178,7 +178,7 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
 .ghost-btn:active:not(:disabled), .tet-pad-btn:active, .tet-pad-btn.on, .gs-key:active:not(:disabled), .sud-num:active, .help-btn:active, .zoom-controls button:active, .hs-miss:active {
   transform: scale(.95); background: var(--fg); color: var(--bg); transition-duration: .04s;
 }
-.ghost-btn.is-again:active, .ghost-btn[aria-pressed="true"]:active { opacity: .8; }
+.ghost-btn.is-again:active, .pegs-shoot:active, .ghost-btn[aria-pressed="true"]:active { opacity: .8; }
 .link-size:active:not([aria-pressed="true"]) { background: var(--hi); }
 .link-btn {
   background: none;
@@ -194,8 +194,8 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
 .back-link::after { content: ""; position: absolute; inset: -12px -14px; } /* easy to tap */
 /* only where there's a pointer to hover with: a phone would leave them lit after a tap */
 @media (hover: hover) {
-  .ghost-btn:hover:not(:disabled):not(.is-again):not(.is-sure):not([aria-pressed="true"]), .help-btn:hover, .zoom-controls button:hover, .continent-filter button:hover { background: var(--fg); color: var(--bg); }
-  .ghost-btn.is-again:hover, .ghost-btn.is-sure:hover, .ghost-btn[aria-pressed="true"]:hover { opacity: .84; }
+  .ghost-btn:hover:not(:disabled):not(.is-again):not(.is-sure):not(.pegs-shoot):not([aria-pressed="true"]), .help-btn:hover, .zoom-controls button:hover, .continent-filter button:hover { background: var(--fg); color: var(--bg); }
+  .ghost-btn.is-again:hover, .ghost-btn.is-sure:hover, .pegs-shoot:hover, .ghost-btn[aria-pressed="true"]:hover { opacity: .84; }
   .link-size:hover:not([aria-pressed="true"]), .tet-pad-btn:hover:not(:active):not(.on), .gs-key:hover:not(.right):not(.out):not(:disabled):not(:active), .sud-num:hover:not(:active), .hs-miss:hover:not(.got):not(:active), .sound-btn:hover, .look-switch button:hover:not([aria-pressed="true"]) { background: var(--wash); }
   .link-btn:hover, button.stat-label:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 }
@@ -477,6 +477,11 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
     display: flex; flex-direction: column;
     padding: calc(8px + env(safe-area-inset-top)) 16px 6px;
   }
+  /* three buttons beside the numbers, playing (Blind) or paused */
+  #game:is([data-status="playing"], [data-status="paused"]) .bar-stats { gap: 14px; }
+  #game:is([data-status="playing"], [data-status="paused"]) .mine-tools { gap: 6px; }
+  #game:is([data-status="playing"], [data-status="paused"]) .mine-tools .ghost-btn { min-width: 0; padding: 0 10px; }
+  #game:is([data-status="playing"], [data-status="paused"]) .mine-tools .pause-btn { padding: 0; }
   #game[data-play] .game-head, #game[data-play] .map-toggles, #game[data-play] .slot-label { display: none; }
   #game[data-play] .quiz-bar { flex: none; gap: 4px; margin: 0 0 6px; }
   #game[data-play] .tet-stat-label { display: none; }
@@ -484,8 +489,8 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
   #game[data-play] .bar-row { gap: 10px; }
   #game[data-play] .bar-stats { gap: 14px; }
   #game[data-play] .mine-tools { gap: 6px; }
-  #game[data-play] .mine-tools .ghost-btn { height: 34px; min-width: 0; padding: 0 9px; }
-  #game[data-play] .mine-tools .pause-btn { width: 36px; padding: 0; }
+  #game[data-play] .mine-tools .ghost-btn { height: 34px; padding: 0 9px !important; }
+  #game[data-play] .mine-tools .pause-btn { width: 36px; padding: 0 !important; }
   #game[data-play] .answer-area { min-height: 0; }
   #game[data-play] #answer { font-size: 22px; line-height: 30px; }
   /* a square board right under the answer box, so the globe sits high and

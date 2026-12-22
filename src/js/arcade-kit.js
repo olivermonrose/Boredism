@@ -123,18 +123,12 @@
   }
 
   // ---------- layout ----------
-  // The bar above every board: choices (size, level, side) first, then the
-  // numbers, then the one main button at the right end.
-  function bar(cls) {
-    var box = el("div", "mine-bar" + (cls ? " " + cls : ""));
-    var row = el("div", "bar-row"), stats = el("div", "bar-stats"), main = el("div", "mine-tools");
-    var opts = null, seen = "";
-    row.appendChild(stats);
-    row.appendChild(main);
-    box.appendChild(row);
-    // long scores: the numbers step down in size together until the row fits
+  // Long scores: the numbers step down in size together until the row fits
+  // beside its buttons.
+  function fitBar(box) {
+    var row = box.querySelector(".bar-row"), stats = row.querySelector(".bar-stats"), main = row.querySelector(".mine-tools"), seen = "";
     function fit() {
-      var now = stats.textContent.length + "/" + main.textContent.length + "/" + box.clientWidth;
+      var now = stats.textContent.length + "/" + main.offsetWidth + "/" + box.clientWidth;
       if (now === seen || !box.clientWidth) return;
       seen = now;
       for (var k = 0; k < 6; k++) {
@@ -143,7 +137,18 @@
       }
     }
     if (root.MutationObserver) new MutationObserver(fit).observe(row, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-    if (root.ResizeObserver) new ResizeObserver(fit).observe(box);
+    if (root.ResizeObserver) { var ro = new ResizeObserver(fit); ro.observe(box); ro.observe(main); }
+  }
+  // The bar above every board: choices (size, level, side) first, then the
+  // numbers, then the one main button at the right end.
+  function bar(cls) {
+    var box = el("div", "mine-bar" + (cls ? " " + cls : ""));
+    var row = el("div", "bar-row"), stats = el("div", "bar-stats"), main = el("div", "mine-tools");
+    var opts = null;
+    row.appendChild(stats);
+    row.appendChild(main);
+    box.appendChild(row);
+    fitBar(box);
     return {
       el: box,
       // a number with its name under it; returns the number (its name is .nextSibling)
@@ -265,14 +270,26 @@
       ).onfinish = function () { r.remove(); };
     });
   }
-  // the end of a game: win or lose sound, and the flourish for a win
-  function finish(field, won) {
+  // Reads a finished game's numbers out: "Game over. Score 120. New best 120."
+  function result(field, lead) {
+    var game = field.closest(".game");
+    if (!game) return;
+    setTimeout(function () { // once the numbers are up to date
+      var list = [].slice.call(game.querySelectorAll(".tet-stat")).filter(function (s) { return s.getClientRects().length; }).map(function (s) {
+        return s.lastChild.textContent + " " + s.firstChild.textContent.replace("\u2013", "none");
+      });
+      say([lead || "Game over"].concat(list).join(". ") + ".");
+    }, 60);
+  }
+  // the end of a game: win or lose sound, the flourish for a win, and the result read out
+  function finish(field, won, lead) {
     if (won) { sfx.win(); flourish(field); } else sfx.lose();
+    result(field, lead);
   }
 
   var api = {
     el: el, css: css, fitCanvas: fitCanvas, tone: tone, hold: hold, setSound: setSound, get soundOn() { return on; },
-    sfx: sfx, mallet: mallet, bar: bar, tools: tools, button: button, room: room, phone: phone, snap: snap, sure: sure, say: say, keyboard: keyboard, flourish: flourish, finish: finish,
+    sfx: sfx, mallet: mallet, bar: bar, fitBar: fitBar, tools: tools, button: button, room: room, phone: phone, snap: snap, sure: sure, say: say, keyboard: keyboard, flourish: flourish, finish: finish, result: result,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ArcadeKit = api;

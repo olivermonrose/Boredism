@@ -1196,7 +1196,7 @@
         "eight-pocket": won ? "The computer's 8 went in the wrong pocket. You win." : "The 8 went in the wrong pocket. The computer wins.",
       }[rules.why] || (won ? "You win." : "The computer wins.");
       say(how);
-      Kit.finish(field, won);
+      Kit.finish(field, won, won ? "You win" : "You lose");
       showStats();
       draw();
     }

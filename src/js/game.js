@@ -87,7 +87,7 @@
       desc: "Type the name of the highlighted {one}. After each one, a new random {one} lights up. Click any {one} to pick it yourself.",
       board: "map",
       selectable: true,
-      hideBorders: true, // outlines only for what's been found (Oliver)
+      hideBorders: true, // outlines only for what's been found
     },
     // Flag Mode: every flag in a random order that stays put for the game.
     flag: {
@@ -98,7 +98,7 @@
       deck: "flag",
       selectable: false,
     },
-    // Capitals and Shapes (Oliver): the same deck as Flags. Capitals shows a
+    // Capitals and Shapes: the same deck as Flags. Capitals shows a
     // name and lights it up on the globe; you type its capital. Shapes shows
     // only the outline; you type its name.
     capital: {
@@ -267,7 +267,7 @@
       });
     } catch (e) { /* storage unavailable */ }
   })("geographism:");
-  // Luckism. and its credits were taken out (Oliver): drop the saved balance
+  // Luckism. and its credits were taken out: drop the saved balance
   try { localStorage.removeItem(STORE + "credits"); localStorage.removeItem(STORE + "co" + "ins"); } catch (e) { /* storage unavailable */ }
 
   // ---------- formatting ----------
@@ -302,7 +302,7 @@
       var day = fmtDate(b.date);
       sub.textContent = day ? "Personal best, " + day : "Personal best";
     } else {
-      sub.textContent = ""; // blank until there's a best, like every list (Oliver)
+      sub.textContent = ""; // blank until there's a best, like every list
     }
     if (b) el.appendChild(top);
     el.appendChild(sub);
@@ -365,7 +365,7 @@
       open: function (from, kbd) { showArcade("tetrism", { from: from, kbd: kbd }); } },
     mineism: { name: "Mines", parent: "gameism", meta: function () { var b = load("best:mineism", null); return b ? "Best " + fmt(b.ms) : ""; },
       open: function (from, kbd) { showArcade("mineism", { from: from, kbd: kbd }); } },
-    // random levels, so no timer or records (Oliver)
+    // random levels, so no timer or records
     linkism: { name: "Link", parent: "gameism", meta: "", open: function (from, kbd) { showArcade("linkism", { from: from, kbd: kbd }); } },
     blockism: { name: "Blocks", parent: "gameism", meta: function () { var b = load("best:blockism", null); return b ? "Best " + b.score.toLocaleString("en-US") : ""; },
       open: function (from, kbd) { showArcade("blockism", { from: from, kbd: kbd }); } },
@@ -403,7 +403,7 @@
   function parentOf(id) { return (SHELVES[id] || GAMES[id] || {}).parent; }
   function metaOf(id) {
     if (GAMES[id]) return typeof GAMES[id].meta === "function" ? GAMES[id].meta() : GAMES[id].meta;
-    return ""; // rows stay blank unless there's a personal best (Oliver)
+    return ""; // rows stay blank unless there's a personal best
   }
 
   // Put away whatever game was going, keeping it for next time.
@@ -623,7 +623,7 @@
     flip: { module: "Flip", panel: "flipPanel", ctl: null },
     merge: { module: "Merge", panel: "mergePanel", ctl: null },
   };
-  // Each game's rules, shown only when "?" is tapped (Oliver: nothing on
+  // Each game's rules, shown only when "?" is tapped (nothing on
   // screen). A few short lines, then the keys for anyone at a keyboard.
   var RULES = {
     tetrism: { text: [
@@ -834,7 +834,7 @@
   // A box that grows from one rectangle to another (the cabinet's screen and
   // a game's board), then steps away like the rest of the e-paper.
   var growAnim = null;
-  var SMOOTH = "cubic-bezier(.25,.1,.25,1)"; // fades ease in and out smoothly (Oliver: smooth, not stepped)
+  var SMOOTH = "cubic-bezier(.25,.1,.25,1)"; // fades ease in and out smoothly (smooth, not stepped)
   function growBox(a, b, hideDuring) {
     if (!a || !b || !a.width || !b.width) return;
     var box = els.screenGrow;
@@ -898,7 +898,7 @@
     cabTimer = setTimeout(settleArt, 300 + CAB_MS + 120);
   }
 
-  // The mark's triangle shrinks into the A of the first word (Oliver) as
+  // The mark's triangle shrinks into the A of the first word as
   // the square and globe step away; then the letter squares draw in around
   // it and the guesses start filling in. Going back runs it the other way.
   var WD_TRI = "translate(111.96px, 48.1px) scale(0.06753)"; // over the A's own outline
@@ -1198,7 +1198,7 @@
   }
 
   // ---------- transitions ----------
-  // Screens change with a quick, smooth fade (Oliver asked for smooth over
+  // Screens change with a quick, smooth fade (smooth over
   // e-paper steps). What you clicked carries over: a row's
   // name grows into the next screen's heading (and shrinks back going back),
   // the mark's circle grows into Geographism.'s map, and the map curls up
@@ -2169,9 +2169,15 @@
     if (a && a.ctl) { if (document.hidden) { a.ctl.hide(); keepArcade(place); } else a.ctl.show(); }
   });
   // A button pressed with the mouse gives the keyboard back to the game, so
-  // Enter and Space play instead of pressing it again.
+  // Enter and Space play instead of pressing it again. So does the one that
+  // starts a new game ("Play again", or "Sure?"), however it's pressed.
+  var starting = false;
   els.arcade.addEventListener("click", function (e) {
-    var b = e.detail > 0 && e.target.closest("button");
+    var b = e.target.closest("button");
+    starting = !!b && (b.classList.contains("is-again") || b.classList.contains("is-sure"));
+  }, true);
+  els.arcade.addEventListener("click", function (e) {
+    var b = (e.detail > 0 || starting) && e.target.closest("button");
     if (b && b === document.activeElement) b.blur();
   });
   // Boards that take keys (arrows, Space, F...) get them even before they've been clicked.
@@ -2191,6 +2197,7 @@
     get tetrism() { return ARCADE.tetrism.ctl; }, get mineism() { return ARCADE.mineism.ctl; }, get linkism() { return ARCADE.linkism.ctl; }, get blockism() { return ARCADE.blockism.ctl; }, get sudokism() { return ARCADE.sudokism.ctl; }, get echo() { return ARCADE.echo.ctl; }, get bricks() { return ARCADE.bricks.ctl; }, get pegs() { return ARCADE.pegs.ctl; }, get guessism() { return ARCADE.guessism.ctl; }, get huntism() { return ARCADE.huntism.ctl; }, get ladder() { return ARCADE.ladder.ctl; }, get hangman() { return ARCADE.hangman.ctl; }, get snake() { return ARCADE.snake.ctl; }, get chess() { return ARCADE.chess.ctl; }, get pool() { return ARCADE.pool.ctl; }, get presidents() { return ARCADE.presidents.ctl; }, get picture() { return ARCADE.picture.ctl; }, get flip() { return ARCADE.flip.ctl; }, get merge() { return ARCADE.merge.ctl; }, get elements() { return ARCADE.elements.ctl; }, get bible() { return ARCADE.bible.ctl; }, get fbs() { return ARCADE.fbs.ctl; }, get mascots() { return ARCADE.mascots.ctl; }, get pro() { return ARCADE.pro.ctl; },
     setLook: setLook, get mapView() { return mapView; }, get listView() { return listView; }, get menuGlobe() { return menuGlobe; } };
 
+  root.ArcadeKit.fitBar(document.querySelector("#game .mine-bar"));
   useQuiz("globeism");
   setLook(load("look", null));
   renderRecords();

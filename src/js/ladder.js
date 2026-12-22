@@ -244,7 +244,7 @@
         // the rungs hop in turn, from the top down
         [].forEach.call(board.children, function (r, i) { if (r.animate) r.animate([{ transform: "none" }, { transform: "translateY(-6px)", offset: 0.4 }, { transform: "none" }], { duration: 340, delay: 60 + i * 60, easing: "cubic-bezier(.3,.6,.4,1)" }); });
       }
-      K.finish(field, game.status === "won");
+      K.finish(field, game.status === "won", game.status === "won" ? "Solved" : "Given up");
       if (newBest && opts.onRecord) opts.onRecord();
       actBtn.focus({ preventScroll: true });
     }

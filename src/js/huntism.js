@@ -298,6 +298,7 @@
       showBest();
       stats();
       if (isBest) { K.sfx.win(); K.flourish(field); if (opts.onRecord) opts.onRecord(); } else K.sfx.lose();
+      K.result(field, "Time's up");
       mainBtn.focus({ preventScroll: true });
     }
     // Every common word on the board (and any rarer ones you found), in
@@ -404,7 +405,7 @@
         active = true; size(); showBest(); stats();
         letters();
         if (status === "playing") run();
-        // the round starts right away, with no box to tap first (Oliver)
+        // the round starts right away, with no box to tap first
         ready().then(function () {
           if (!active || status !== "ready") return;
           var s = opts.saved;

@@ -307,7 +307,7 @@
     field.appendChild(canvas);
     wrap.appendChild(field);
     var shootBtn = K.button("Shoot");
-    shootBtn.classList.add("pegs-shoot", "is-again");
+    shootBtn.classList.add("pegs-shoot");
     wrap.appendChild(K.tools([shootBtn]));
     container.appendChild(wrap);
 
@@ -519,7 +519,7 @@
         popping = false;
         if (e.done) {
           var isBest = keepBest();
-          K.finish(field, true);
+          K.finish(field, true, "Level cleared");
           setMain("Next level", true);
           bestLabel.textContent = isBest ? "New best" : "Best";
           banner = { text: "Level cleared", t: performance.now() };
@@ -529,6 +529,7 @@
         } else if (e.over) {
           var nb = keepBest();
           if (nb) K.flourish(field);
+          K.result(field);
           K.sfx.lose();
           setMain("Play again", true);
           bestLabel.textContent = nb ? "New best" : "Best";

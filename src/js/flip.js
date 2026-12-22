@@ -166,7 +166,7 @@
       var b = load("best:flip", null), isBest = !b || elapsed < b.ms;
       if (isBest) save("best:flip", { ms: Math.round(elapsed), date: Date.now() });
       showBest();
-      // no box over the board (Oliver): the stat row says it
+      // no box over the board: the stat row says it
       bestLabel.textContent = isBest ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       // a last wave runs out from the square you pressed
@@ -174,7 +174,7 @@
         var d = Math.hypot(i % N - from % N, Math.floor(i / N) - Math.floor(from / N));
         if (c.animate) c.animate([{ transform: "none" }, { transform: "scale(.82)", offset: 0.4 }, { transform: "none" }], { duration: 340, delay: 80 + d * 70, easing: "ease-in-out" });
       });
-      K.finish(field, true);
+      K.finish(field, true, "Solved");
       if (isBest && opts.onRecord) opts.onRecord();
       newBtn.focus({ preventScroll: true });
     }

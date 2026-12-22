@@ -32,7 +32,7 @@
   .game > .mine-bar { width: 0; min-width: 100%; }
 }
 @media (max-width: 760px) {
-  .mine-bar { flex-direction: column; align-items: stretch; gap: 12px; }
+  .mine-bar { flex-flow: column nowrap; align-items: stretch; gap: 12px; }
   .bar-choices { flex-wrap: nowrap; }
   .link-sizes { flex: var(--n, 1) 1 0; }
   .link-size { flex: 1 1 0; min-width: 0; padding: 0 2px; }

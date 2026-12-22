@@ -6,7 +6,7 @@
  *   name    full name (Blind Mode, and map labels when zoomed in)
  *   short   map label when zoomed out (the postal code)
  *   cont    region (Blind Mode's review buttons): the Census regions, except
- *           that South is the 11 states that seceded (Oliver's call); DE and
+ *           that South is the 11 states that seceded; DE and
  *           MD count as Northeast, KY and WV as Midwest, OK as West
  *   alt     extra accepted answers. Postal codes are not accepted: "ma",
  *           "mi", "ne" and others are the start of other states' names.

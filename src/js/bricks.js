@@ -297,7 +297,7 @@
           if (e.broke) fades.push({ i: e.i, t: performance.now() });
         } else if (e.t === "paddle") { combo = 0; hitAt = performance.now(); K.sfx.place(); }
         else if (e.t === "wall") K.mallet(180, 0.07, 0, 0.06);
-        else if (e.t === "clear") { K.finish(field, true); fades = []; wallAt = ballAt = performance.now(); }
+        else if (e.t === "clear") { K.finish(field, true, "Wall cleared"); fades = []; wallAt = ballAt = performance.now(); }
         else if (e.t === "miss") { combo = 0; ballAt = performance.now(); if (game.over) K.sfx.lose(); else K.sfx.wrong(); }
       });
       draw();
@@ -309,11 +309,12 @@
     function finish() {
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:bricks", { score: game.score, date: Date.now() });
-      // no box over the bricks (Oliver): the stat row and the button say it
+      // no box over the bricks: the stat row and the button say it
       bestLabel.textContent = isBest ? "New best" : "Best";
       setAct();
       showBest();
       if (isBest) K.flourish(field);
+      K.result(field);
       if (isBest && opts.onRecord) opts.onRecord();
       actBtn.focus({ preventScroll: true });
     }

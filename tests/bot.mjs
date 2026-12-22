@@ -20,13 +20,13 @@ const SECONDS = at >= 0 ? +args.splice(at, 2)[1] : 40;
 const ALL = ["tetrism", "mineism", "linkism", "blockism", "pegs", "echo", "bricks", "snake", "chess", "pool", "guessism", "huntism", "ladder", "hangman",
   "sudokism", "picture", "flip", "merge", "presidents", "elements", "bible", "fbs", "mascots", "pro", "globeism", "americanism"];
 const list = args.length ? args : ALL;
-const FILE = fileURLToPath(new URL("../dist/boredism.html", import.meta.url));
+const FILE = process.env.PAGE || fileURLToPath(new URL("../dist/boredism.html", import.meta.url)); // PAGE: another copy to play
 
 // ---------------------------------------------------------------- before the page's own code
 function clockwork() {
   const native = { set: window.setTimeout.bind(window), clear: window.clearTimeout.bind(window), every: window.setInterval.bind(window), stop: window.clearInterval.bind(window), now: performance.now.bind(performance) };
   const born = Date.now();
-  let now = 0, id = 1, queue = [], ticker = 0, last = 0;
+  let now = 0, id = 1, queue = [], ticker = 0, last = 0, frame = 16;
   const problems = (window.__problems = []);
   const seen = new Map();
   const note = (window.__note = (what) => {
@@ -48,7 +48,7 @@ function clockwork() {
   }
   window.setTimeout = (fn, ms, ...a) => add(fn, now + Math.max(0, +ms || 0), a);
   window.setInterval = (fn, ms, ...a) => add(fn, now + Math.max(1, +ms || 1), a, Math.max(1, +ms || 1));
-  window.requestAnimationFrame = (fn) => add(fn, (Math.floor(now / (1000 / 60)) + 1) * (1000 / 60));
+  window.requestAnimationFrame = (fn) => add(fn, (Math.floor(now / frame + 1e-6) + 1) * frame);
   window.clearTimeout = window.clearInterval = window.cancelAnimationFrame = drop;
   performance.now = () => now;
   Date.now = () => born + Math.round(now);
@@ -59,6 +59,7 @@ function clockwork() {
     real: native.now,
     run() { last = native.now(); ticker = native.every(() => { const n = native.now(); advance(n - last); last = n; }, 8); },
     hold() { native.stop(ticker); },
+    frames(ms) { frame = ms; }, // how often the page may redraw
     breathe: () => new Promise((r) => native.set(r, 0)),
     wait: (ms) => new Promise((r) => native.set(r, ms)),
   };
@@ -133,7 +134,8 @@ async function play(id, seconds, seed) {
   const round = {
     async tetrism() {
       const c = g(), e = c.engine;
-      key("ArrowDown"); // any arrow starts
+      if (c.status === "paused") c.resume();
+      else if (c.status === "ready") key("ArrowDown"); // any arrow starts
       if (c.status !== "playing") { note("Stack didn't start: " + c.status); return; }
       const smart = chance(0.5), cap = 60 + int(300);
       for (let n = 0; c.status === "playing" || c.status === "paused"; n++) {
@@ -317,7 +319,7 @@ async function play(id, seconds, seed) {
     async pegs() {
       const c = g(), aim = chance(0.5);
       for (let shots = 0; !c.game.over && shots < 200; shots++) {
-        if (c.game.done) { key(" "); C.advance(400); continue; }
+        if (c.game.done) { const b = again(); if (!b) { C.advance(200); if (!again()) { note("Pegs: no way to the next level"); break; } continue; } b.click(); C.advance(400); if (c.game.done) { note("Pegs: Next level doesn't go on"); break; } continue; }
         let a = (rnd() - 0.5) * 2.6;
         if (aim) { // the best of a few tries, by the guide's own maths
           const o = c.game.level.pegs.filter((p) => p.kind === window.Pegs.ORANGE && !p.gone);
@@ -335,7 +337,7 @@ async function play(id, seconds, seed) {
         if (chance(0.03)) await kept();
       }
       C.advance(2500);
-      if (!c.game.over) { for (let i = 0; !c.game.over && i < 300; i++) { if (c.game.done) { key(" "); C.advance(400); continue; } c.setAngle(1.45); c.fire(); for (let t = 0; (c.game.ball || c.popping) && t < 60000; t += 200) C.advance(200); C.advance(500); } }
+      if (!c.game.over) { for (let i = 0; !c.game.over && i < 300; i++) { if (c.game.done) { const b = again(); if (!b) { C.advance(200); if (!again()) { note("Pegs: no way to the next level"); break; } continue; } b.click(); C.advance(400); if (c.game.done) { note("Pegs: Next level doesn't go on"); break; } continue; } c.setAngle(1.45); c.fire(); for (let t = 0; (c.game.ball || c.popping) && t < 60000; t += 200) C.advance(200); C.advance(500); } }
       if (!c.game.over) { note("Pegs never ends"); return; }
       C.advance(2500);
       return false;
@@ -390,7 +392,7 @@ async function play(id, seconds, seed) {
       const c = g();
       for (let i = 0; c.status === "ready" && i < 50; i++) { C.advance(20); await C.breathe(); }
       if (c.status !== "playing") { note("Hunt didn't start: " + c.status); return; }
-      const words2 = c.board.all ? [...(c.board.all.keys ? c.board.all.keys() : c.board.all)] : [], n = int(30);
+      const words2 = Object.keys(c.board.all), n = int(30);
       for (let k = 0; k < n && c.status === "playing"; k++) {
         const w = words2.length && chance(0.8) ? pick(words2) : pick(["zzz", "cat", "a", "", "notaword"]);
         const before = c.board.score;
@@ -412,7 +414,7 @@ async function play(id, seconds, seed) {
       const c = g();
       for (let i = 0; !c.game && i < 50; i++) { C.advance(20); await C.breathe(); }
       const G = c.game, L = "abcdefghijklmnopqrstuvwxyz", near = (w) => { const o = []; for (let i = 0; i < w.length; i++) for (const l of L) { const v = w.slice(0, i) + l + w.slice(i + 1); if (v !== w && c.words.isWord(v)) o.push(v); } return o; };
-      for (let k = int(4); k > 0 && G.status === "playing"; k--) { const o = near(G.last()); if (!o.length) break; for (const l of pick(o)) key(l); key("Enter"); C.advance(300); stats.moves++; }
+      for (let k = int(4); k > 0 && G.status === "playing"; k--) { const o = near(G.last()).filter((w) => w !== G.start && G.steps.indexOf(w) < 0); if (!o.length) break; for (const l of pick(o)) key(l); key("Enter"); C.advance(300); stats.moves++; }
       if (G.status === "playing" && chance(0.3)) { key("Backspace"); C.advance(100); }
       if (G.status === "playing") { // the shortest way from here
         const from = G.last(), prev = new Map([[from, null]]), q = [from];
@@ -464,14 +466,15 @@ async function play(id, seconds, seed) {
       const t0 = C.real();
       while (c.status === "playing" && n < 160) {
         if (c.thinking) { await C.wait(4); C.advance(50); if (C.real() - t0 > 60000) { note("Chess: the computer never moves"); break; } continue; }
-        const ms = c.pos.legal ? c.pos.legal() : c.pos.moves();
+        const ms = c.pos.legal();
         if (!ms.length) break;
-        const m = pick(ms), from = window.ChessCore.name ? window.ChessCore.name(m) : null;
-        if (!from || !c.move(from)) break;
+        const m = pick(ms), from = window.ChessCore.uci(m);
+        if (!c.move(from)) { note("Chess refuses a legal move: " + from + " in " + c.pos.fen()); break; }
         n++; stats.moves++;
         C.advance(400);
       }
       void colour;
+      if (c.status === "playing") { const b = [...box.querySelectorAll(".mine-bar button")].filter(visible).pop(); b.click(); C.advance(50); if (/Sure/.test(b.textContent)) b.click(); return "moved"; }
       return false;
     },
     async quiz() {
@@ -482,14 +485,15 @@ async function play(id, seconds, seed) {
       const left = names.slice().sort(() => rnd() - 0.5);
       for (let k = 0; k < stop && G.status === "playing" && G.found.size < names.length; k++) {
         if (G.mode === "map" || G.mode === "list") { if (!left.length) break; type(left.pop()); }
-        else if (G.mode === "click") { if (chance(0.1)) key("Escape"); const p = G.selected && all.find((q) => q.id === G.selected); if (p) type(chance(0.1) ? "xx" : p.name); }
-        else { const cur = G.order && G.order[G.at]; const p = all.find((q) => q.id === cur); if (chance(0.15)) E(chance(0.5) ? "flagNext" : "flagPrev").click(); else if (p) type(p.name); }
+        else if (G.mode === "click") { if (chance(0.1)) key("Escape"); const p = B.mapView.selected && all.find((q) => q.id === B.mapView.selected); if (p) type(chance(0.1) ? "xx" : p.name); }
+        else { const p = all.find((q) => q.id === G.order[G.cursor]); if (chance(0.15)) E(chance(0.5) ? "flagNext" : "flagPrev").click(); else if (p) type(G.mode === "capital" ? [].concat(window.GEO_CAPITALS[Q.id === "globeism" ? "countries" : "states"][p.id])[0] : p.name); if (p && k > 20 && !G.found.size) { note(`${id} ${G.mode}: right answers don't count (${p.name})`); break; } }
+        if (chance(0.02)) { C.frames(50); C.advance(700); C.frames(1000); }
         C.advance(700);
         stats.moves++;
         if (k % 30 === 29) await C.breathe();
-        if (chance(0.01)) { E("pauseBtn").click(); C.advance(20000); E("pauseBtn").click(); }
+        if (chance(0.01)) { const was = E("timer").textContent; E("pauseBtn").click(); C.advance(20000); if (E("timer").textContent !== was) note("The clock runs while paused"); E("pauseBtn").click(); if (G.status !== "playing") note("Resume doesn't: " + G.status); }
       }
-      if (G.status === "playing" && chance(0.5)) { for (let i = 0; G.status === "playing" && i < 200; i++) C.advance(20000); if (G.status === "playing") note("The quiz clock never runs out"); }
+      if (G.status === "playing" && chance(0.5)) { C.frames(4000); for (let i = 0; G.status === "playing" && i < 200; i++) C.advance(20000); C.frames(1000); if (G.status === "playing") note("The quiz clock never runs out"); }
       if (G.status === "playing") B.endGame("giveup");
       C.advance(2500);
       if (!/^\d+%?$/.test((E("endPct").textContent || "").trim()) && !E("endPanel").hidden) note("The quiz result reads " + E("endPct").textContent);
@@ -503,6 +507,8 @@ async function play(id, seconds, seed) {
       const G = c.game, had = G ? G.found.size : 0;
       if (chance(0.05)) c.type("qqq");
       c.type(names[k]);
+      if (c.status === "over") break;
+      if (!c.game.found.has(names[k])) C.advance(800); // "Cardinal" waits a moment in case it's "Cardinals"
       if (c.status === "over") break;
       if (c.game.found.size <= had && !c.game.found.has(names[k])) note(`${id}: "${names[k]}" isn't taken`);
       if (inp.value) inp.value = "";
@@ -518,18 +524,19 @@ async function play(id, seconds, seed) {
     return full;
   };
 
-  const modes = quizGame ? ["map", "list", "click", "flag"] : null;
+  const modes = quizGame ? ["map", "list", "click", "flag", "capital", "shape"] : null;
   const run = quizGame ? round.quiz : round[id] || recall;
+  if (quizGame) C.frames(1000); // turning the globe is the slow part
   const until = C.real() + seconds * 1000;
   while (C.real() < until) {
-    if (modes) { B.openMode(modes[stats.games % 4]); C.advance(2500); for (let i = 0; i < 20 && !document.getElementById("playBtn").getClientRects().length; i++) { C.advance(500); await C.breathe(); } }
+    if (modes) { B.openMode(modes[stats.games % modes.length]); C.advance(2500); for (let i = 0; i < 20 && !document.getElementById("playBtn").getClientRects().length; i++) { C.advance(500); await C.breathe(); } }
     if (chance(0.05)) { const c = quizGame ? null : g(); if (c) { c.hide(); C.advance(5000); c.show(); await settle(); } }
     const before = best(), games = stats.games;
     let r;
     try { r = await run(); } catch (e) { note("bot: " + (e.stack || e)); break; }
     await settle(1);
     words();
-    if (r === "moved") { over(true); continue; }
+    if (r === "moved") { over(true); if (again()) { again().click(); C.advance(60); await settle(1); } continue; }
     over(r);
     const now = best(), better = Object.keys(now).filter((k) => now[k] !== before[k]);
     for (const k of Object.keys(before)) {
@@ -546,9 +553,12 @@ async function play(id, seconds, seed) {
     if (!btn) { note("no Play again after a game: " + [...box.querySelectorAll("button")].filter(visible).map((b) => b.textContent.trim()).slice(0, 8).join(" | ")); break; }
     if (document.documentElement.scrollWidth > window.innerWidth) note("the page scrolls sideways after a game");
     if (!quizGame) {
+      // by keyboard or by mouse, and the next game must take keys straight away
+      if (chance(0.5)) btn.focus();
       btn.click();
       C.advance(60);
       await settle(1);
+      if (document.activeElement === btn) note("Play again keeps the keyboard");
       if (again()) { note("Play again doesn't start a new game"); break; }
     } else if (chance(0.5)) { btn.click(); C.advance(60); if (B.game.status !== "playing" && B.game.status !== "ready") note("Play again leaves the quiz " + B.game.status); }
     if (stats.games === games) break;

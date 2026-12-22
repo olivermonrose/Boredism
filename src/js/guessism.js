@@ -6,7 +6,7 @@
  *   moved   in the word, somewhere else    thick ink ring, ink letter
  *   out     not in the word (any more)     washed-out square, faint letter
  * Three different shapes, not just shades, so they read in the dark look too
- * (Oliver couldn't tell grey from ink there); a key under the keyboard.
+ * (grey and ink look alike there); a key under the keyboard.
  * Typing: tap any square of the row you're on to type there, so you can
  * leave gaps (M _ _ E R) while you think. Arrows move, Backspace clears.
  * Repeated letters count properly: a letter is only marked right or moved as
@@ -121,7 +121,7 @@
     container.appendChild(wrap);
 
     function size() {
-      var r = K.room(field), t = Math.floor(Math.max(34, Math.min(66, (r.w - 24) / 5, (r.h - 30) / 6)));
+      var r = K.room(field), t = Math.floor(Math.max(34, Math.min(66, (r.w - 24) / 5, (r.h - 34) / 6)));
       board.style.setProperty("--gs-tile", t + "px");
     }
     root.addEventListener("resize", function () { if (active) size(); });
@@ -227,12 +227,11 @@
       if (stats.best) save("best:guessism", { streak: stats.best, date: stats.bestDate });
       persist();
       showStats();
-      // no box over the board (Oliver): a miss shows the word under it, and the button says Play again
+      // no box over the board: a miss shows the word under it, and the button says Play again
       if (game.status !== "won") { clearTimeout(say.t); msg.textContent = game.answer.toUpperCase(); msg.classList.add("gs-answer"); }
       bestLabel.textContent = newBest ? "New best" : "Best";
       setMain();
-      K.finish(field, game.status === "won");
-      K.say(game.status === "won" ? "Solved in " + game.rows.length : "The word was " + game.answer);
+      K.finish(field, game.status === "won", game.status === "won" ? "Solved in " + game.rows.length : "The word was " + game.answer);
       if (newBest && opts.onRecord) opts.onRecord();
       mainBtn.focus({ preventScroll: true });
     }

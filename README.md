@@ -3,8 +3,8 @@
 A home for quick games, grouped by genre. It opens on a launcher:
 
 - **Geographism.** (geography): shown beside a round world map centred on the North Pole (an azimuthal equidistant projection, like the UN flag's, out to 60°S), drawn by `src/js/worldmap.js`.
-  - **Globe.**: name all 197 countries of the world.
-  - **America.**: name all 50 U.S. states, on the same globe with the rest of the world blacked out.
+  - **Globe**: name all 197 countries of the world.
+  - **America**: name all 50 U.S. states, on the same globe with the rest of the world blacked out.
 - **Gameism.** (arcade): shown beside an arcade cabinet.
   - **Stack**: a falling-blocks puzzle (`src/js/tetrism.js`).
   - **Mines**: find 52 mines on an 18 by 14 board (`src/js/mineism.js`).
@@ -12,10 +12,15 @@ A home for quick games, grouped by genre. It opens on a launcher:
   - **Blocks**: place pieces on an 8 by 8 board (`src/js/blockism.js`).
   - **Echo**: watch the lights, play them back (`src/js/echo.js`).
   - **Bricks**: paddle and ball against a random wall of bricks (`src/js/bricks.js`).
-  - **Pegs**: aim, shoot and clear the black pegs on random levels (`src/js/pegs.js`).
+  - **Pegs**: aim, shoot and clear the solid pegs on random levels (`src/js/pegs.js`).
+  - **Snake**: eat the rings, mind the walls (`src/js/snake.js`).
+  - **Chess**: against the computer at five strengths (`src/js/chess.js`, `src/js/chess-core.js`).
+  - **Pool**: 8-ball against the computer (`src/js/pool.js`).
 - **Wordism.**: word games, fully offline (word lists bundled in `src/data/words.js`, built by `tools/build-words.mjs` from SCOWL).
   - **Guess**: find the five-letter word in six tries, a new word every game (`src/js/guessism.js`).
   - **Hunt**: trace words on a 4 by 4 letter grid in 3 minutes (`src/js/huntism.js`).
+  - **Ladder**: turn one word into another, a letter at a time (`src/js/ladder.js`).
+  - **Hangman**: guess the word before the drawing is finished (`src/js/hangman.js`).
 - **Recallism.**: name everything in a list from memory (Presidents, Elements, Bible Books, FBS Teams, FBS Mascots, Pro Teams).
 - **Logicism.**: puzzles worked out by logic.
   - **Sudoku**: random sudoku, Standard and Hard (`src/js/sudokism.js`).
@@ -25,9 +30,9 @@ A home for quick games, grouped by genre. It opens on a launcher:
 
 To add a genre or a game, add it to `SHELVES` / `GAMES` at the top of the launcher section in `src/js/game.js`. A game needs an `open` function that shows its screen. Globe and America are both entries in `QUIZZES` (their answers, globe data, wording, default times and where their globes face), so another name-them-all quiz on the globe is mostly a new entry there plus its data file.
 
-Screens change like an e-paper page: the new one develops in a few quick steps and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globe's globe (a blend of the two projections), turning with it as it spins up and settles. For America the map instead turns to face the U.S. while the rest of the world goes dark in steps. Opening Default or Location, the menu's globe glides down into the game's globe, still facing the same way (America's zooms in to show all 50 states). For Gameism. the mark's square shrinks into the screen of an arcade cabinet that draws itself around it, and on its screen a T drops into the one gap, the full row blinks and clears, and it starts again; opening a game grows that screen into the game's board. Going back runs each one in reverse. With reduced motion turned on, screens just switch.
+Screens change with a quick, smooth fade, and the name you picked grows into the next heading. The circle in the Boredism mark grows into Geographism.'s map as the rest of the mark steps away, and the map curls up into Globe's globe (a blend of the two projections), turning with it as it spins up and settles. For America the map instead turns to face the U.S. while the rest of the world goes dark. Opening Default or Location, the menu's globe glides down into the game's globe, still facing the same way (America's zooms in to show all 50 states). For Gameism. the mark's square shrinks into the screen of an arcade cabinet that draws itself around it, and on its screen a T drops into the one gap, the full row blinks and clears, and it starts again; opening a game grows that screen into the game's board. Going back runs each one in reverse. With reduced motion turned on, screens just switch.
 
-## Globe.
+## Globe
 
 Three ways to play:
 
@@ -35,7 +40,7 @@ Three ways to play:
 2. **Blind**: name every country from memory into six alphabetical columns of blank slots.
 3. **Location**: name the highlighted country on the globe. It only counts for that country. The game starts on a random country, and after each answer it highlights a random country that borders the last one (or one of the nearest few if none of its neighbours are left). Click any country to pick it yourself; Esc skips. No borders are drawn between places you haven't found, so you can't hunt for a shape; each outline appears as you get it right.
 
-## America.
+## America
 
 The same three modes for the 50 states, on the same globe with the same zoom and turning. Every other country is solid ink (light in the dark look), the Great Lakes stay water, and each state you name fills in. A fine line of paper runs around the U.S. so the named states never merge into the dark land next to them. Blind has five columns of ten and the review buttons are four regions: the South is the 11 states that seceded, and the rest follow the Census regions (Delaware and Maryland in the Northeast, Kentucky and West Virginia in the Midwest, Oklahoma in the West). Default times are 10:00, 10:00 and 12:00. Full names are the answers (plus "hawai'i" and "washington state"); postal codes aren't, since many are the start of other names. Records are kept apart from Globe's.
 
@@ -49,7 +54,17 @@ Two more rows under Flags on both Globe's and America's menus, dealt the same wa
 
 ## Gameism.
 
-Every game is black and white with the same e-paper look, and every screen follows the same pattern. No instructions sit on screen: a "?" beside each game's or quiz's name drops its rules and keys over the game until you tap it again, tap elsewhere or press Esc. No box appears before or after a game: a game starts with your first move (or straight away for Hunt and Bricks), and at the end nothing covers the board. The stat row at the top reports the result, its Best label turns into "New best" when you set one, and the button beside it becomes a solid "Play again" (or "Next level" in Link). Every stat row is the same: centred numbers with small labels, "–" for a best you haven't set, buttons on the right; "New game" starts over at any time. Buttons have 6 px corners and game boards are square-cornered. One Sound switch (the speaker in the header, beside Light and Dark) covers every game with sound. Rows on the launcher stay blank unless they have a personal best to show. Every game fits a 1280 by 800 laptop screen without scrolling, and a phone without sideways scrolling.
+Every game is black and white with the same e-paper look, and every screen, quizzes included, follows the same pattern (`src/js/arcade-kit.js` builds the shared parts):
+
+- **The bar** above the board holds the choices (size, level, side), then the numbers, then one main button at the right. It takes the board's width. Long scores step down in size so they never run into the button. Tools you use while playing (Flag, Undo, Mark) sit under the board.
+- **On a computer** (1180 px and wider) the name stands beside the board, so the board gets the full height. On a phone the board takes the full width.
+- **No instructions on screen.** A "?" beside each name drops its rules, with the keys listed separately; tap it again, tap elsewhere or press Esc to close.
+- **No boxes** before or after a game. A game starts with your first move (or straight away for Hunt and Bricks). At the end nothing covers the board: the numbers report the result, Best turns into "New best" when you set one, and the main button becomes a solid "Play again". "New game" and "Give up" ask "Sure?" once if there's something to lose.
+- **Every win ends the same way**: the board's outline lifts off twice and fades, with one short sound. All sounds are one family of soft mallet notes made with Web Audio (no sound files), switched by the speaker in the header.
+- **Your place is kept** in every game and quiz, per size or level where there are several. Action games and quizzes come back paused. Games stop when you switch apps or tabs.
+- **Keyboard and screen readers**: Tab reaches one stop per board and the arrows move inside it. The puzzles read out the square you're on, and every game reads out its result. With reduced motion turned on, screens and finishes just switch.
+
+Rows on the launcher stay blank unless they have a personal best to show. Every game fits a 1280 by 800 laptop screen without scrolling, and a phone without sideways scrolling.
 
 **Stack.** Seven pieces of solid ink blocks, dealt from a shuffled bag of all seven. Pieces turn with the standard rotation system and its wall kicks and show a dashed outline where they will land, with three pieces of preview. A piece locks half a second after it lands, and moving or turning it resets that up to 15 times. Every seven lines is a level, and each level up to 5 moves a level and a half along the standard speed curve, then three quarters of a level from 6 on, so it gets fast quickly but stays playable. Scoring: 100, 300, 500 or 800 times the level for one to four lines, 50 times the combo times the level for clears in a row, half again for back-to-back fours, and 1 a row for soft drops and 2 a row for hard drops. There's no hold. Controls are the same everywhere: arrow keys laid out under the well like a keyboard's (left, down and right along the bottom, turn on the up key), which you can tap or click, and which light up as you press the real keys. Down drops faster; down twice quickly drops the piece (Space works too). P or Esc pauses.
 
@@ -59,15 +74,15 @@ Every game is black and white with the same e-paper look, and every screen follo
 
 **Blocks.** An 8 by 8 board and three random pieces at a time; drag one on (on touch screens it floats above your finger). Full rows and columns clear; the rows and columns a piece would clear are outlined before you drop it. 1 point per block, and 10 x (1 + 2 + ... + n) for n lines at once, times the streak of clears close together. The game ends when no piece fits; the best score is kept.
 
-**Sudoku** (listed first in Logicism.). A new 9 by 9 sudoku every time, with exactly one answer. A random solved grid has clues taken away in mirrored pairs while the puzzle keeps one solution and stays in its difficulty. Difficulty is graded by the hardest technique needed when always using the easiest one that works: Standard needs locked candidates or naked/hidden pairs and triples (at least 3 such steps) but nothing harder, like sudoku.com's Hard; Hard needs an X-wing, swordfish, jellyfish, XY-wing, XYZ-wing or quad, like sudoku.com's Master. Puzzles needing chains or guessing are thrown away. Notes, undo, erase, a clash underline, a best time per difficulty, and a half-done puzzle is saved.
+**Sudoku** (listed first in Logicism.). A new 9 by 9 sudoku every time, with exactly one answer. A random solved grid has clues taken away in mirrored pairs while the puzzle keeps one solution and stays in its difficulty. Difficulty is graded by the hardest technique needed when always using the easiest one that works: Standard needs locked candidates or naked/hidden pairs and triples (at least 3 such steps) but nothing harder; Hard needs an X-wing, swordfish, jellyfish, XY-wing, XYZ-wing or quad. Puzzles needing chains or guessing are thrown away. Notes, undo, erase, a clash underline, a best time per difficulty, and a half-done puzzle is saved.
 
-**Echo.** The Boredism square cut corner to corner into four triangles. Each round lights one more, then you play the chain back by tap, click or arrow keys. Timing and tones follow the original 1978 electronic game: 0.42 s per light for rounds 1 to 5, 0.32 s to 13, then 0.22 s, with 0.05 s between, 0.8 s before each round, 3 s for each press, tones of 415, 310, 252 and 209 Hz and a low buzz on a mistake. Best chain kept.
+**Echo.** The Boredism square cut corner to corner into four triangles. Each round lights one more, then you play the chain back by tap, click or arrow keys. 0.42 s per light for rounds 1 to 5, 0.32 s to 13, then 0.22 s, with 0.05 s between, 0.8 s before each round, 3 s for each press, tones of 415, 310, 252 and 209 Hz and a low buzz on a mistake. Best chain kept.
 
 **Bricks.** A random wall each level (block, diamond, circle, ring, heart, pyramid, funnel, plus, hourglass, arch, stripes, wave, checker or a mirrored random blob); some bricks take two hits, more each level. The ball comes off the paddle at an angle set by where it hits. Mouse follows the pointer; a finger drags the paddle from anywhere on the board (so it never hides under the finger); arrow keys move it, Space launches, P pauses. 3 balls; the ball and paddle get a little faster and smaller each level. Best score kept.
 
 **Pegs.** Random levels built from arcs, rings, waves, spirals, chevrons and staggered blocks, often mirrored. Clear all the solid pegs (about a quarter of them) with 10 balls to advance; the rest are plain (rings), and one plain peg a shot is a bonus peg (ring with a dot). Hit pegs light and clear when the ball leaves; a stuck ball clears what it rests on. Plain 10, target 100, bonus 500, times x2/x3/x5/x10 at 10/15/19/22 targets cleared. A moving cup catches a free ball (touching its outside walls counts), as do 25k/75k/125k points in one shot. The cup is a rimmed bucket that rides the floor and bobs when it catches a ball, which drops in behind its front. The last solid peg raises five bins (10k/50k/100k/50k/10k, the middle one solid) split by posts with round caps the ball bounces off; the bin it lands in fills in and the ball stays there. Each ball left is worth 10k. Aim with the mouse, a finger or arrow keys (Shift for fine aim), with a dotted guide to the first peg; click, tap, Shoot or Space shoots. Best score kept.
 
-**Snake.** Timed to feel like the snake game on Google's search page: a 17 by 15 board, one square every 135 ms at a steady speed (it never speeds up), three squares long at the start with the first ring straight ahead, one square longer per ring, and up to two quick turns queued so a fast U-turn always counts. Walls and your own body end it. The snake is one thick rounded line with two eyes that glides between squares; an eaten ring bursts as the head reaches it and the next pops in; a crash bumps the head and blinks the snake (nothing covers the board). Arrows or WASD, a swipe on the board, or the large arrow pad under it; the first turn starts, Space or P pauses (the glide holds where it stopped). Best score kept ("best:snake"). Our own look: no copied art.
+**Snake.** A 17 by 15 board, one square every 135 ms at a steady speed (it never speeds up), three squares long at the start with the first ring straight ahead, one square longer per ring, and up to two quick turns queued so a fast U-turn always counts. Walls and your own body end it. The snake is one thick rounded line with two eyes that glides between squares; an eaten ring bursts as the head reaches it and the next pops in; a crash bumps the head and blinks the snake (nothing covers the board). Arrows or WASD, a swipe on the board, or the large arrow pad under it; the first turn starts, Space or P pauses (the glide holds where it stopped). Best score kept ("best:snake").
 
 **Chess.** Play the computer at five strengths, rated about 500, 1300, 1600, 1900 and 2200 (picking a strength or White/Black starts a new game; Black turns the board round). Tap a piece then a square, or drag it; the piece's squares are marked (dots, rings for captures) and the last move is outlined. Every rule counts: castling, en passant, promotion (you pick the piece in a row under the board, never over it), and draws by stalemate, threefold repetition, fifty moves and too little material. Undo takes back your move and the answer. Best is the strongest level beaten without Undo ("best:chess"); the game in progress is kept ("chess:game").
 
@@ -77,11 +92,9 @@ The computer is our own (`src/js/chess-core.js`, no outside engine): a 0x88 boar
 
 The table is our own simulation (`src/js/pool.js`): a 64 by 32 inch bed with 2.25 inch balls, corner pockets 4.6 inches across the mouth and side pockets 5.2, with angled facings (142 and 104 degrees) that balls rattle off; cushions and jaws are line segments, stepped at 480 Hz. After the first hit the cue ball's spin takes over: a centre hit rolls on a little, top follows, bottom draws, fading toward a natural roll the further the ball travels first. It is drawn on canvas: the table once to a layer (black rail with diamonds, cushions, pocket lips), each ball as a small sphere painted pixel by pixel from its own rotation, so it rolls as it moves, with its number in a disc on each side (the 8 also has a thin white ring so it reads from any side), soft shadows, and a tapered cue that reaches off the table and fades. Normal picks from its three best pots and aims with a degree or two of error (about 45% of shots in self-play); Hard plays its six best pots out at three speeds and three spins, picks the one that leaves the best next shot, and plays safe when nothing is on (about 70%). Hard beat Normal 14 of 16 test games.
 
-Echo, Bricks and Pegs share `src/js/arcade-kit.js`: tones made with Web Audio (no sound files), switched on and off by the speaker in the header.
+**Wordism.** Its art: the mark's triangle shrinks to the size and place of the A in the last word, then becomes that letter, on a board of letter squares, which draws itself in; guesses fill in row by row.
 
-**Wordism.** Its art: the mark's triangle shrinks to the size and place of the A in the last word, then becomes that letter, on on a board of letter squares, which draws itself in; guesses fill in row by row in e-paper steps.
-
-**Guess.** Six tries at a five-letter word; letters are marked right (solid ink), in the word elsewhere (thick ink ring) or out (washed out, faint), with a key under the keyboard. Tap any square of your row to type there and leave gaps while you think. Repeated letters are marked only as often as they're in the word. Answers are 2,000-odd common words (no plurals or past tenses); about 6,400 words are accepted as guesses. No word of the day: Next word gives another straight away. Streak, best streak and solve rate are kept; a word left half-way is saved.
+**Guess.** Six tries at a five-letter word; letters are marked right (solid ink), in the word elsewhere (thick ink ring) or out (washed out, faint), with a key under the keyboard. Tap any square of your row to type there and leave gaps while you think. Repeated letters are marked only as often as they're in the word. Answers are 2,000-odd common words (no plurals or past tenses); about 6,400 words are accepted as guesses. No word of the day: Play again gives another straight away. Streak, best streak and solve rate are kept; a word left half-way is saved.
 
 **Hunt.** A random 4 by 4 grid (letters weighted like English, Q comes as Qu) that hides at least 40 common words. Drag through touching letters (corners count) or type a word and press Enter. 3-4 letters 1 point, 5: 2, 6: 3, 7: 5, 8+: 11. Rarer words count but aren't listed as missed. After 3 minutes you see the common words you missed; tap one to see it on the grid. Best score kept.
 
@@ -111,19 +124,25 @@ Named slots turn solid; after the game the missed ones show plain and nothing co
 
 Puzzles you work out rather than react to. On the home screen the mark's square shrinks into the frame of a 12 by 12 picture-logic grid as the triangle and circle step away; the numbers come up beside it and the mark's triangle fills in, row by row, as the answer.
 
-**Picture.** Each row and column has numbers: the runs of filled squares in that line, in order. Fill squares until every line matches and a picture appears. Puzzles are random (noise smoothed into blobs) and kept only if line-by-line logic alone solves them, so there's one answer and no guessing. Tap or drag to fill, right-click or switch on Mark to mark a square empty; arrows, Space and X work too. A line whose numbers are met fades. No box covers the finished picture: the stat row says Solved / New best. Bests per size: "best:picture:<n>".
+**Picture.** Each row and column has numbers: the runs of filled squares in that line, in order. Fill squares until every line matches and a picture appears. Puzzles are random (noise smoothed into blobs) and kept only if line-by-line logic alone solves them, so there's one answer and no guessing. Tap or drag to fill, right-click or switch on Mark to mark a square empty; arrows, Space and X work too. A line whose numbers are met fades. No box covers the finished picture: the bar reports the time and any new best. Bests per size: "best:picture:<n>".
 
 **Flip.** A 5 by 5 board; tapping a square flips it and its four neighbours. Clear every solid square. Par (the true fewest taps, worked out by elimination over GF(2)) is at least 6 on every board. Best time: "best:flip".
 
-**Merge.** Slide all tiles with the arrows, WASD or a swipe; equal tiles that meet join and score their sum, and a 2 or 4 comes up. Tiles get heavier as they grow (outlined, thick outline, then solid from 128). The game in progress is kept ("merge:game"); best score "best:merge". The end boxes in Flip and Merge go away when tapped.
+**Merge.** Slide all tiles with the arrows, WASD or a swipe; equal tiles that meet join and score their sum, and a 2 or 4 comes up. Tiles get heavier as they grow (outlined, thick outline, then solid from 128). The game in progress is kept ("merge:game"); best score "best:merge".
 
 ## Phones
 
-While Default or Location is running on a phone, the game fills the visible screen (the part above the keyboard when it's open): score, pause and timer in a slim row, the answer box under them, and the globe taking the rest. The desktop layout doesn't change. On phones and tablets a button at the end of the answer box hides the keyboard (handy in Blind) until you tap the box again, and the end screen is a single column that fits the width. Flags on a phone works the same way, with the flag right under the answer box, then Previous/Next, and the globe filling the rest at the bottom; the numbered squares come back after the game.
+While Classic or Location is running on a phone, the game fills the visible screen (the part above the keyboard when it's open): score, pause and timer in a slim row, the answer box under them, and the globe taking the rest. The desktop layout doesn't change. On phones and tablets a button at the end of the answer box hides the keyboard (handy in Blind) until you tap the box again, and the end screen is a single column that fits the width. Flags on a phone works the same way, with the flag right under the answer box, then Previous/Next, and the globe filling the rest at the bottom; the numbered squares come back after the game.
 
 ## Play
 
 Open `dist/boredism.html` in any browser. It is one self-contained file and works offline.
+
+## Put it online
+
+`docs/` is the same game as a web app, ready for any static host. For GitHub Pages: Settings > Pages > Deploy from a branch > `main` and `/docs` > Save. Opened on a phone and added to the Home Screen, it runs full screen with its own icon, and `sw.js` keeps a copy so it works with no connection. The flags (the biggest part) load after the page, in `docs/data/flags.js`.
+
+Every screen has its own address, like `#snake` or `#globe-flags`, so links and the Back button work. Records and unfinished games are kept in the browser they were played in.
 
 ## How answers work
 
@@ -151,9 +170,11 @@ npm install
 npm run build:map     # rebuild src/data/globe.js from Natural Earth (optional)
 npm run build:states  # rebuild src/data/usgeo.js from the Census outlines (optional)
 npm run build:flags   # rebuild src/data/flags.js, gzipped (optional)
-npm run build       # bundle src/ into dist/boredism.html
-npm test            # answer-matching and data tests
-npm run test:e2e    # browser tests of the built game (headless Chrome)
+npm run build:icons   # redraw src/icons/ from the mark (optional)
+npm run build         # bundle src/ into dist/boredism.html, dist/page/ (page + flags) and docs/
+npm test              # answer-matching, data and game-rule tests
+npm run test:e2e      # browser tests of the built game, in seven parts side by side (headless Chrome)
+npm run test:bot      # a bot plays every game over and over, looking for crashes and wrong scores
 ```
 
 `src/index.html` also runs directly from the `src` folder without building.

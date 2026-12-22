@@ -341,7 +341,7 @@
     var scoreEl = stat("Score"), levelEl = stat("Level"), linesEl = stat("Lines"), bestStat = stat("Best");
     var bestLabel = bestStat.nextSibling;
     left.appendChild(stats);
-    // what a clear was worth pops up under Lines, not over the well (Oliver)
+    // what a clear was worth pops up under Lines, not over the well
     var callout = el("div", "tet-callout");
     callout.setAttribute("aria-live", "polite");
     left.appendChild(callout);
@@ -355,6 +355,7 @@
     var nextBox = el("div", "tet-box");
     nextBox.appendChild(el("div", "tet-label", "Next"));
     var nextC = el("canvas", "tet-mini tet-next");
+    nextC.setAttribute("aria-hidden", "true");
     nextBox.appendChild(nextC);
     right.appendChild(nextBox);
     var pauseBtn = K.button("Pause"); // Play, Pause, Resume, Play again
@@ -493,7 +494,7 @@
     function setStatus(s) {
       status = s;
       wrap.setAttribute("data-status", s);
-      // no box over the well (Oliver): one button says what to do next, and
+      // no box over the well: one button says what to do next, and
       // the well dims while paused
       pauseBtn.textContent = { ready: "Play", playing: "Pause", paused: "Resume", over: "Play again" }[s];
       pauseBtn.classList.toggle("is-again", s === "ready" || s === "over");
@@ -611,7 +612,7 @@
       if (!active || e.metaKey || e.ctrlKey || e.altKey) return;
       var k = e.key;
       if (status !== "playing") {
-        // from the start, any game key begins (no Play box: Oliver)
+        // from the start, any game key begins (no Play box)
         if (status === "ready" && /^Arrow/.test(k) && !/^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); start(); return; }
         if ((k === "Enter" || k === " ") && (status === "ready" || status === "over") && !/^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || "")) { e.preventDefault(); start(); }
         else if ((k === "p" || k === "P" || k === "Escape") && status === "paused") { e.preventDefault(); resume(); }

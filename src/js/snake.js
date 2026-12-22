@@ -254,6 +254,7 @@
       K.sfx.lose();
       var b = best(), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) { save(BEST, { score: game.score, date: Date.now() }); if (opts.onRecord) opts.onRecord(); K.flourish(field); }
+      K.result(field);
       bestLabel.textContent = isBest ? "New best" : "Best";
       setAct();
       showStats();

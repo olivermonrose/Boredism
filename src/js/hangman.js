@@ -181,8 +181,7 @@
       showStats();
       if (game.status === "won") [].forEach.call(slots.children, function (t, i) { if (t.animate) t.animate([{ transform: "none" }, { transform: "translateY(-10px)", offset: 0.4 }, { transform: "none" }], { duration: 380, delay: 60 + i * 60, easing: "cubic-bezier(.3,.6,.4,1)" }); });
       else hung.classList.add("hm-swing");
-      if (game.status === "won") K.sfx.win(); else K.sfx.lose();
-      K.say((game.status === "won" ? "Solved: " : "The word was ") + game.word);
+      K.finish(field, game.status === "won", (game.status === "won" ? "Solved: " : "The word was ") + game.word);
       if (newBest && opts.onRecord) opts.onRecord();
     }
     function press(c) {

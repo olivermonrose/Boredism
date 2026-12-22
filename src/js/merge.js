@@ -187,7 +187,7 @@
       var b = load("best:merge", null), isBest = game.score > 0 && (!b || game.score > b.score);
       if (isBest) save("best:merge", { score: game.score, tile: game.top(), date: Date.now() });
       showBest();
-      // no box over the board (Oliver): the stat row and the button say it
+      // no box over the board: the stat row and the button say it
       bestLabel.textContent = isBest ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       K.finish(field, isBest);
@@ -211,6 +211,7 @@
       if (!dir) return;
       e.preventDefault();
       slide(dir);
+      if (!game.over) K.say([0, 1, 2, 3].map(function (r) { return game.board.slice(r * N, r * N + N).map(function (v) { return v || "blank"; }).join(" "); }).join(", ")); // row by row
     });
     grid.addEventListener("pointerdown", function (e) {
       touch = { x: e.clientX, y: e.clientY, id: e.pointerId };

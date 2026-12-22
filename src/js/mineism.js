@@ -347,8 +347,8 @@
         bestLabel.textContent = isBest ? "New best" : "Best";
         showBest();
       }
-      K.finish(field, board.status === "won");
-      // no box over the board (Oliver): the mines stay in view and the button says Play again
+      K.finish(field, board.status === "won", board.status === "won" ? "Cleared" : "You hit a mine");
+      // no box over the board: the mines stay in view and the button says Play again
       newBtn.textContent = "Play again";
       newBtn.classList.add("is-again");
       draw();
@@ -424,6 +424,11 @@
     canvas.addEventListener("pointerleave", function () { if (hover !== -1) { hover = -1; draw(); } });
     canvas.addEventListener("focus", function () { try { if (canvas.matches(":focus-visible")) keyed = true; } catch (err) {} if (cursor < 0) cursor = board.index(Math.floor(board.cols / 2), Math.floor(board.rows / 2)); draw(); });
     canvas.addEventListener("blur", draw);
+    // what a square looks like, for screen readers
+    function spoken(i) {
+      var x = i % board.cols, y = (i - x) / board.cols, s = board.state[i];
+      return "Row " + ((tall ? x : y) + 1) + ", column " + ((tall ? y : x) + 1) + ", " + (s === Board.FLAG ? "flagged" : s !== Board.OPEN ? "covered" : board.adj[i] || "clear");
+    }
     canvas.addEventListener("keydown", function (e) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       var x = cursor % board.cols, y = (cursor - x) / board.cols, used = true;
@@ -438,7 +443,10 @@
         case "f": case "F": flag(cursor); break;
         default: used = false;
       }
-      if (used) { keyed = true; e.preventDefault(); cursor = board.index(x, y); draw(); }
+      if (used) {
+        keyed = true; e.preventDefault(); cursor = board.index(x, y); draw();
+        if (board.status !== "won" && board.status !== "lost") K.say(spoken(cursor));
+      }
     });
     flagBtn.addEventListener("click", function () {
       flagMode = !flagMode;

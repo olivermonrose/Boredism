@@ -244,7 +244,7 @@ await page.click('#hubList .card[data-to="geographism"]');
 const morphed = await page.evaluate(() => document.getElementById("hubTitle").getAnimations().length);
 const eases = await page.evaluate(() => document.getAnimations().map((a) => a.effect.getTiming().easing));
 let art = await artState();
-check(eases.length > 0 && !eases.some((e) => /steps/.test(e)), "the new screen fades in smoothly, with no stepped easing (Oliver) " + JSON.stringify(eases));
+check(eases.length > 0 && !eases.some((e) => /steps/.test(e)), "the new screen fades in smoothly, with no stepped easing " + JSON.stringify(eases));
 check(art.layer && art.mark && !art.map, "the circle in the mark grows into the map while the rest of the mark steps away " + JSON.stringify(art));
 hs = await hubState();
 check(hs.place === "geographism" && hs.h1 === "Geographism." && hs.back === "\u2190 Boredism" && hs.rows.join() === "Globe|,America|" && hs.title === "Geographism. | Boredism", "Geographism. lists Globe and America " + JSON.stringify(hs));
@@ -922,7 +922,7 @@ const today = await page.evaluate(() => new Date().toLocaleDateString(undefined,
 check(record[0].startsWith("197/197 in ") && record[1] === "Personal best, " + today, "menu shows the personal best with the date it was set: " + JSON.stringify(record));
 
 // ---------------------------------------------------------------- typing
-// Oliver hit this twice: the answer box took no typing at all. One cause was
+// This happened twice: the answer box took no typing at all. One cause was
 // a pause (or the app being hidden, which pauses) followed by a trip to the
 // menu, which left the box disabled for every later game.
 console.log("Typing always reaches the answer box");
@@ -1434,7 +1434,7 @@ check(cabMid.art === "cabinet" && cabMid.anims > 0 && cab.art === "cabinet" && c
   await page.evaluate(() => document.getAnimations().forEach((a) => a.play()));
   const logo = await page.evaluate(() => document.querySelectorAll("#hubCab .cab-logo").length);
   check(logo === 4, "the cabinet's marquee carries the whole Boredism mark");
-  check(!(await page.$(".cab-refresh")), "the cabinet loop has no black refresh flash (Oliver)");
+  check(!(await page.$(".cab-refresh")), "the cabinet loop has no black refresh flash");
 }
 await page.screenshot({ path: SHOTS + "40-gameism.png" });
 
@@ -1898,7 +1898,7 @@ const lit = await page.evaluate(() => document.querySelectorAll(".echo-pad.lit")
 let s1 = await page.evaluate(() => window.Boredism.echo.game.seq.slice());
 await echoMouse(s1[0]);
 const litAfter = await page.evaluate(() => document.querySelectorAll(".echo-pad.lit").length);
-check(litAfter === 0, "the triangle you let go of goes dark before the next round plays (Oliver saw one stay lit)");
+check(litAfter === 0, "the triangle you let go of goes dark before the next round plays (one used to stay lit)");
 check(await waitFor(() => window.Boredism.echo.state === "input" && window.Boredism.echo.game.seq.length === 2), "clicking the right triangle scores and adds one more light");
 s1 = await page.evaluate(() => window.Boredism.echo.game.seq.slice());
 const keyFor = ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"];
@@ -2425,6 +2425,26 @@ await page.setViewport({ width: 1366, height: 900 });
 await page.evaluate(() => localStorage.clear());
 }
 
+// long scores step down in size: nothing in the bar runs past the board
+await page.setViewport({ width: 375, height: 667, isMobile: true, hasTouch: true });
+for (const id of ["pegs", "merge", "blockism", "pool"]) {
+  await page.evaluate((i) => window.Boredism.go(i), id); await sleep(900);
+  const past = await page.evaluate(async (i) => {
+    const bar = document.querySelector(`#${i}Panel .mine-bar`), v = bar.querySelectorAll(".tet-stat-value");
+    const was = [v[0].textContent, v[v.length - 1].textContent];
+    v[0].textContent = "1,284,500"; v[v.length - 1].textContent = "2,120,350";
+    await new Promise((r) => setTimeout(r, 200));
+    const right = bar.getBoundingClientRect().right;
+    const n = [...bar.querySelectorAll("*")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > right + 1).length;
+    v[0].textContent = was[0]; v[v.length - 1].textContent = was[1];
+    return n;
+  }, id);
+  check(past === 0, `a score in the millions fits beside the button in ${id} on a small phone`);
+}
+// what a finished game says to a screen reader
+await page.evaluate(() => window.Boredism.go("linkism")); await sleep(900);
+await page.evaluate(() => window.Boredism.linkism.solve()); await sleep(300);
+check(/^Solved\. Joined (\d+)\/\1\. Filled 100%\.$/.test(await text("#live")), "a finished game is read out: " + (await text("#live")));
 }
 
 // ---------------------------------------------------------------- the web app (docs/)

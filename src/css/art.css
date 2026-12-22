@@ -15,7 +15,7 @@
 .hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
 .hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
 .hub-mark .cab-logo { stroke-width: 1.1; }
-/* One 4.8 s loop; each change eases in quickly (Oliver asked for smooth, not stepped). */
+/* One 4.8 s loop; each change eases in quickly (smooth, not stepped). */
 .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above {
   transform-box: view-box; animation: 4.8s ease-in-out infinite;
 }
@@ -33,7 +33,7 @@
 }
 
 /* Wordism.: the triangle shrinks to the size and place of the A in the
-   first word (Oliver) and becomes that letter; the letter squares draw in around it,
+   first word and becomes that letter; the letter squares draw in around it,
    then guesses fill in row by row. */
 #hubTri { transform-box: view-box; transform-origin: 0 0; }
 .hub-mark .wd { display: none; }
@@ -50,8 +50,8 @@
 .hub-mark .wd text.wd-out { fill: var(--faint); }
 .hub-mark .wd text.wd-a { fill: var(--fg); }
 /* one 10 s loop in hard steps: each guess is typed a letter at a time,
-   then its marks show square by square; then the answer, and it starts over (no black flash: Oliver).
-   The first word types fast, around the A as it lands (Oliver); the loop
+   then its marks show square by square; then the answer, and it starts over (no black flash).
+   The first word types fast, around the A as it lands; the loop
    restarts when the board has drawn in (settleArt in js/game.js). */
 .hub-mark[data-art="words"] .wd-l, .hub-mark[data-art="words"] .wd rect.wd-right, .hub-mark[data-art="words"] .wd rect.wd-moved, .hub-mark[data-art="words"] .wd-a { animation-duration: 10s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 .hub-mark[data-art="words"] .wd-a { animation-name: wd-a; }

@@ -273,7 +273,7 @@
       } else if (st !== "playing") msg.textContent = ENDS[st];
       else if (pos.inCheck()) msg.textContent = "Check";
       if (record && status !== "playing") {
-        if (status === "won" || status === "lost") K.finish(board, won); else K.sfx.undo();
+        if (status === "won" || status === "lost") K.finish(board, won, won ? "Checkmate. You win" : "Checkmate. You lose"); else K.sfx.undo();
       }
       marks();
       showStats();

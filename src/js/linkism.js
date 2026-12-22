@@ -84,7 +84,7 @@
     return bad / 2;
   }
 
-  // Fewer pairs make longer lines (Oliver wanted it a bit harder): one fewer
+  // Fewer pairs make longer lines (a bit harder): one fewer
   // than the grid's width, sometimes the width itself.
   function pairsFor(n) { return n - 1; }
 
@@ -380,9 +380,9 @@
       draw();
       if (level.solved(paths)) {
         won = true;
-        // no box over the solved grid (Oliver): the button moves you on
+        // no box over the solved grid: the button moves you on
         newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
-        K.finish(field, true);
+        K.finish(field, true, "Solved");
         newBtn.focus({ preventScroll: true });
       }
     }
@@ -411,6 +411,13 @@
       if (opts.save) opts.save("linkism:size", n);
       newLevel(kept[n]);
     });
+    // what a square holds, for screen readers
+    function spoken(c) {
+      var what = "empty";
+      paths.forEach(function (p, i) { if (p && p.indexOf(c) >= 0) what = "line " + (i + 1); });
+      level.pairs.forEach(function (p, i) { if (p.indexOf(c) >= 0) what = "mark " + (i + 1) + (paths[i] && joined(i) ? ", joined" : ""); });
+      return "Row " + (Math.floor(c / n) + 1) + ", column " + (c % n + 1) + ", " + what;
+    }
     canvas.addEventListener("keydown", function (e) {
       if (e.metaKey || e.ctrlKey || e.altKey || won) return;
       var d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -n, ArrowDown: n }[e.key];
@@ -426,6 +433,7 @@
       keyed = true;
       if (!won && drawing >= 0 && joined(drawing)) finish();
       draw();
+      if (!won) K.say(spoken(cursor));
     });
     canvas.addEventListener("blur", function () { keyed = false; draw(); });
     clearBtn.addEventListener("click", function () { if (won) return; K.sfx.undo(); paths = level.pairs.map(function () { return null; }); draw(); });

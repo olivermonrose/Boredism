@@ -311,7 +311,7 @@
       // no box over the finished picture: the stat row says it instead
       bestLabel.textContent = isBest ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
-      K.finish(frameEl, true);
+      K.finish(frameEl, true, "Solved");
       if (isBest && opts.onRecord) opts.onRecord();
       // the lines between the squares go, and the picture hops into place from its corner out
       board.classList.add("pic-won");

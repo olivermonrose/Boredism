@@ -183,6 +183,7 @@
     var slots = [0, 1, 2].map(function (i) {
       var c = el("canvas", "blk-slot");
       c.setAttribute("data-slot", i);
+      c.setAttribute("aria-hidden", "true"); // the board's keys 1, 2 and 3 read them out
       tray.appendChild(c);
       return c;
     });
@@ -191,6 +192,7 @@
 
     var floatC = el("canvas", "blk-float");
     floatC.hidden = true;
+    floatC.setAttribute("aria-hidden", "true");
     document.body.appendChild(floatC);
 
     function readColors() {
@@ -265,11 +267,13 @@
       streakEl.textContent = game.streak ? "\u00d7" + game.streak : "\u2013";
     }
 
+    var ended = false; // once per game, however many lines are still fading
     function finishIfOver() {
-      if (!game.over) return;
+      if (!game.over || ended) return;
+      ended = true;
       var b = best(), isBest = !b || game.score > b.score;
       if (isBest && game.score > 0 && opts.save) { opts.save(BEST, { score: game.score, date: new Date().toISOString() }); bestSaved = true; }
-      // no box over the board (Oliver): the stat row and the button say it
+      // no box over the board: the stat row and the button say it
       bestLabel.textContent = isBest && game.score > 0 ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       showBest();
@@ -280,6 +284,7 @@
 
     function newGame() {
       game.reset();
+      ended = false;
       newBtn.textContent = "New game"; newBtn.classList.remove("is-again"); bestLabel.textContent = "Best";
       flash = null;
       bestSaved = false;
@@ -384,7 +389,11 @@
         var d = drag;
         if (game.fits(game.hand[d.slot], d.x, d.y)) { drag = null; placeAt(d.slot, d.x, d.y); } else K.sfx.wrong();
       } else used = false;
-      if (used) { e.preventDefault(); draw(); }
+      if (used) {
+        e.preventDefault(); draw();
+        if (!drag) K.say("Score " + game.score);
+        else K.say("Piece of " + game.hand[drag.slot].length + ", row " + (drag.y + 1) + ", column " + (drag.x + 1) + (game.fits(game.hand[drag.slot], drag.x, drag.y) ? ", fits" : ""));
+      }
     });
     canvas.addEventListener("blur", function () { if (drag && drag.id === "keys") { drag = null; draw(); } });
     root.addEventListener("resize", function () { if (active) size(); });

@@ -520,6 +520,7 @@
       [].forEach.call(pad.children, function (b) {
         var dg = +b.getAttribute("data-d"), left = Math.max(0, 9 - count[dg]);
         b.lastChild.textContent = left ? String(left) : "";
+        b.setAttribute("aria-label", dg + ", " + left + " left");
         b.classList.toggle("done", !left);
       });
       timeEl.textContent = clock(elapsed);
@@ -562,7 +563,7 @@
       making = true;
       game = null;
       elapsed = 0;
-      // no box while it works (Oliver): the button says so and the grid waits
+      // no box while it works: the button says so and the grid waits
       newBtn.textContent = "Making\u2026"; newBtn.disabled = true; newBtn.classList.remove("is-again");
       field.classList.add("sud-making");
       markModes();
@@ -637,14 +638,14 @@
       game.won = true;
       var b = best(), isBest = !b || elapsed < b.ms;
       if (isBest) save(bestKey(mode), { ms: Math.round(elapsed), date: Date.now() });
-      // no box over the solved grid (Oliver)
+      // no box over the solved grid
       bestLabel.textContent = isBest ? "New best" : "Best";
       newBtn.textContent = "Play again"; newBtn.classList.add("is-again");
       showBest();
       var all = [];
       for (var i = 0; i < 81; i++) all.push(i);
       sweepOver(all, sel >= 0 ? sel : 0, 42, true);
-      K.finish(field, true);
+      K.finish(field, true, "Solved");
       if (isBest && opts.onRecord) opts.onRecord();
       newBtn.focus({ preventScroll: true });
     }
@@ -669,6 +670,12 @@
     });
     canvas.addEventListener("focus", function () { try { if (canvas.matches(":focus-visible")) keyed = true; } catch (err) {} if (sel < 0) sel = 40; draw(); });
     canvas.addEventListener("blur", draw);
+    // what a square holds, for screen readers
+    function spoken(i) {
+      var v = valueAt(i), notes = [];
+      for (var d = 1; d <= 9; d++) if (game.notes[i] & (1 << (d - 1))) notes.push(d);
+      return "Row " + (Math.floor(i / 9) + 1) + ", column " + (i % 9 + 1) + ", " + (v ? v + (game.puzzle[i] ? ", given" : "") : notes.length ? "notes " + notes.join(" ") : "empty");
+    }
     function onKey(e) {
       if (e.metaKey || e.ctrlKey || e.altKey) {
         if ((e.metaKey || e.ctrlKey) && (e.key === "z" || e.key === "Z")) { e.preventDefault(); back(); }
@@ -696,6 +703,7 @@
         e.preventDefault();
         if (/^Arrow/.test(k)) { keyed = true; sel = y * 9 + x; }
         draw();
+        if (!game.won) K.say(spoken(sel));
       }
     }
     canvas.addEventListener("keydown", onKey);
