@@ -2,7 +2,7 @@
    time, so a new version shows up the next time it's opened; with no
    connection (or a slow one) the kept copy opens instead. Everything else
    is kept until a new version replaces it. */
-var CACHE = "boredism-c1b233955a";
+var CACHE = "boredism-2b0def419f";
 var SHELL = ["./","manifest.webmanifest","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png"];
 var FLAGS = "data/flags.js?v=283faf63fa";
 var SLOW_MS = 3000;

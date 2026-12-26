@@ -694,6 +694,7 @@
     ], keys: [["Arrows", "Turn (or WASD)"], ["P", "Pause"]] },
     chess: { text: [
       "Tap a piece and then a square, or drag it.",
+      "To castle, put your king on your rook, or your rook on your king.",
       "Pick how strong the computer is: about 500 to 2200. The 1300 brings its queen out early.",
       "Best is the strongest one you've beaten without Undo.",
     ], keys: [["Arrows", "Move"], ["Enter", "Pick up or place"], ["Esc", "Let go"]] },

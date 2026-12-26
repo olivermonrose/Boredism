@@ -74,7 +74,7 @@
     var level = prefs.level >= 1 && prefs.level <= 5 ? prefs.level : 2, color = prefs.color === "b" ? "b" : "w";
     var me = color === "w" ? 1 : -1;
     var pos = null, moves = [], undone = false, status = "playing", seed = 1, reqId = 0, thinking = false;
-    var sel = -1, targets = [], lastMove = 0, pendingPromo = null, active = false;
+    var sel = -1, targets = [], castles = {}, lastMove = 0, pendingPromo = null, active = false;
     var thinker = Thinker();
 
     var wrap = el("div", "chs");
@@ -313,10 +313,23 @@
     function select(sq) {
       sel = sq;
       targets = [];
-      if (sq >= 0) pos.legal().forEach(function (m) { if ((m & 127) === sq) targets.push((m >> 7) & 127); });
+      castles = {}; // the king or rook to set the picked piece on -> the castling move
+      if (sq >= 0) pos.legal().forEach(function (m) {
+        var from = m & 127, to = (m >> 7) & 127;
+        if (from === sq) targets.push(to);
+        if (m >> 17 !== 3) return;
+        var rook = to > from ? from + 3 : from - 4;
+        if (sq === from || sq === rook) {
+          var other = sq === from ? rook : from;
+          castles[other] = m;
+          targets.push(other);
+        }
+      });
       marks();
     }
     function tryMove(from, to, dropped) {
+      // both pieces glide to their squares, even one just dropped on the other
+      if (castles[to]) { play(castles[to], false); return true; }
       var list = pos.legal().filter(function (m) { return (m & 127) === from && ((m >> 7) & 127) === to; });
       if (!list.length) return false;
       if (list.length > 1) {
@@ -370,15 +383,17 @@
       if (pendingPromo) return;
       if (!yourTurn()) { return; }
       var p = pos.b[sq];
-      if (sel >= 0 && targets.indexOf(sq) >= 0) { e.preventDefault(); tryMove(sel, sq, false); return; }
+      // tapping the other piece castles, on release: it may be the start of a drag
+      var castle = sel >= 0 && targets.indexOf(sq) >= 0 && !!castles[sq];
+      if (sel >= 0 && targets.indexOf(sq) >= 0 && !castle) { e.preventDefault(); tryMove(sel, sq, false); return; }
       if (p && (p > 0) === (me > 0)) {
         e.preventDefault();
         var already = sel === sq;
-        select(sq);
+        if (!castle) select(sq);
         var pe = pieceEls[sq];
         if (pe) {
           var r = board.getBoundingClientRect();
-          drag = { sq: sq, el: pe, x: e.clientX, y: e.clientY, moved: false, size: r.width / 8, left: r.left, top: r.top, again: already };
+          drag = { sq: sq, el: pe, x: e.clientX, y: e.clientY, moved: false, size: r.width / 8, left: r.left, top: r.top, again: already, castle: castle };
           try { board.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
         }
         return;
@@ -388,7 +403,7 @@
     board.addEventListener("pointermove", function (e) {
       if (!drag) return;
       if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;
-      if (!drag.moved) { drag.moved = true; drag.el.classList.add("lift"); }
+      if (!drag.moved) { drag.moved = true; drag.el.classList.add("lift"); if (drag.castle) select(drag.sq); }
       var px = (e.clientX - drag.left) / drag.size - 0.5, py = (e.clientY - drag.top) / drag.size - 0.5;
       drag.el.style.transform = "translate(" + px * 100 + "%," + py * 100 + "%)";
     });
@@ -397,7 +412,7 @@
       var d = drag;
       drag = null;
       d.el.classList.remove("lift");
-      if (!d.moved) { if (d.again) select(-1); return; }
+      if (!d.moved) { if (d.castle && !cancel) tryMove(sel, d.sq, false); else if (d.again) select(-1); return; }
       var to = cancel ? -1 : squareAt(e.clientX, e.clientY);
       if (to >= 0 && targets.indexOf(to) >= 0 && tryMove(d.sq, to, true)) return;
       place(d.el, d.sq); // back where it was, gliding

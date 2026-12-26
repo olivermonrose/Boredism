@@ -2307,6 +2307,47 @@ check(ch.shown && ch.n === 4 && ch.below && ch.moves === 8, "a pawn on the last 
 await page.click('#chessPanel .chs-promo-btn[data-t="3"]'); await sleep(200);
 ch = await page.evaluate(() => ({ moves: window.Boredism.chess.moves, a8: window.Boredism.chess.pos.b[112], hidden: document.querySelector("#chessPanel .chs-promo").hidden }));
 check(ch.moves[8] === "b7a8b" && ch.a8 === 3 && ch.hidden, "picking the bishop promotes to a bishop " + JSON.stringify(ch));
+// castling: the king set on the rook or the rook on the king, tapped or dragged
+const square = (name) => page.evaluate((n) => window.Boredism.chess.tap(n), name);
+const dragPiece = async (from, to) => {
+  const a = await square(from), b = await square(to);
+  await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 3 }); await page.mouse.move(b.x, b.y, { steps: 3 }); await page.mouse.up();
+};
+const tapPiece = async (name) => { const a = await square(name); await page.mouse.click(a.x, a.y); };
+const loadChess = async (list, color) => {
+  await page.waitForFunction(() => !window.Boredism.chess.thinking, { timeout: 8000 }).catch(() => {});
+  await page.evaluate((l, c) => window.Boredism.chess.load(l, 1, c), list, color);
+  await sleep(60);
+};
+const OPEN_SHORT = ["e2e4", "e7e5", "g1f3", "g8f6", "f1c4", "f8c5"], OPEN_LONG = ["d2d4", "d7d5", "b1c3", "b8c6", "c1f4", "c8f5", "d1d2", "d8d7"];
+for (const [color, list, king, rook, uci, kingTo, rookTo] of [
+  ["w", OPEN_SHORT, "e1", "h1", "e1g1", "g1", "f1"], ["w", OPEN_LONG, "e1", "a1", "e1c1", "c1", "d1"],
+  ["b", OPEN_SHORT.concat("d2d3"), "e8", "h8", "e8g8", "g8", "f8"], ["b", OPEN_LONG.concat("a2a3"), "e8", "a8", "e8c8", "c8", "d8"],
+]) for (const [from, to] of [[king, rook], [rook, king]]) for (const how of ["tap", "drag"]) {
+  await loadChess(list, color);
+  let ringed = true;
+  if (how === "drag") await dragPiece(from, to);
+  else {
+    await tapPiece(from);
+    ringed = await page.evaluate((n) => document.querySelector(`#chessPanel .chs-sq[data-sq="${window.ChessCore.sqOf(n)}"]`).classList.contains("can-take"), to);
+    await tapPiece(to);
+  }
+  const now = await page.evaluate((n, k, r) => {
+    const on = (q) => { const e = document.querySelector(`#chessPanel .chs-pc[data-sq="${window.ChessCore.sqOf(q)}"]:not(.gone)`); return e && Math.abs(+e.getAttribute("data-p")); };
+    return { move: window.Boredism.chess.moves[n], king: on(k), rook: on(r), pieces: document.querySelectorAll("#chessPanel .chs-pc:not(.gone)").length };
+  }, list.length, kingTo, rookTo);
+  check(now.move === uci && now.king === 6 && now.rook === 4 && now.pieces === 32 && ringed, `${how} ${from} onto ${to} castles (${uci}) ` + JSON.stringify(now));
+}
+// with the rook picked, dragging the king elsewhere is a king move, not castling
+await loadChess(OPEN_SHORT, "w");
+await tapPiece("h1"); await dragPiece("e1", "e2");
+check((await page.evaluate(() => window.Boredism.chess.moves[6])) === "e1e2", "dragging the king away after picking the rook only moves the king");
+// not allowed once the king has moved: the piece goes back, or the other is picked up
+await loadChess(OPEN_SHORT.concat(["e1e2", "a7a6", "e2e1", "a6a5"]), "w");
+await dragPiece("e1", "h1"); await sleep(300);
+await tapPiece("h1");
+let noCastle = await page.evaluate(() => ({ n: window.Boredism.chess.moves.length, sel: document.querySelector("#chessPanel .chs-sq.sel").getAttribute("data-sq"), ring: document.querySelectorAll("#chessPanel .chs-sq.can-take").length, king: !!document.querySelector('#chessPanel .chs-pc[data-sq="4"]') }));
+check(noCastle.n === 10 && noCastle.sel === "7" && noCastle.ring === 0 && noCastle.king, "no castling once the king has moved " + JSON.stringify(noCastle));
 // checkmate: you win, the best is kept and the button says Play again
 await page.waitForFunction(() => !window.Boredism.chess.thinking, { timeout: 8000 }).catch(() => {});
 await page.evaluate(() => window.Boredism.chess.load(["f2f3", "e7e5", "g2g4"], 3, "b"));
