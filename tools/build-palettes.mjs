@@ -136,10 +136,10 @@ const script = `
 
 const swap = (s, a, b) => { if (!s.includes(a)) throw new Error("not in the page: " + a); return s.replace(a, () => b); };
 let page = readFileSync(new URL("dist/page/index.html", root), "utf8");
-page = page.replace(/<title>[^<]*<\/title>/, () => `<title>Boredism colour samples</title>
-  <meta name="claude:search" content="A set of small games, puzzles and quizzes, shown in six colour schemes. A row of buttons under the header switches the colours of every screen, to compare which is easiest on the eyes.">`);
+page = page.replace(/<title>[^<]*<\/title>/, () => `<title>Boredism color samples</title>
+  <meta name="claude:search" content="A set of small games, puzzles and quizzes, shown in six color schemes. A row of buttons under the header switches the colors of every screen, to compare which is easiest on the eyes.">`);
 page = swap(page, "</head>", `<style>${Object.entries(PALETTES).map(([id, p]) => css(id, p)).join("")}${shared}${many}${bar}</style>\n</head>`);
-page = swap(page, "</header>", `</header>\n  <nav class="pal-row" aria-label="Colour scheme"><div>${buttons}</div></nav>`);
+page = swap(page, "</header>", `</header>\n  <nav class="pal-row" aria-label="Color scheme"><div>${buttons}</div></nav>`);
 page = swap(page, "</body>", `<script>${script}</script>\n</body>`);
 mkdirSync(out + "/data", { recursive: true });
 writeFileSync(out + "/index.html", page);
