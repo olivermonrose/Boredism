@@ -110,7 +110,7 @@
     wrap.appendChild(pad);
     container.appendChild(wrap);
 
-    function readColors() { colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint") }; }
+    function readColors() { colors = { hues: root.ArcadeKit.hues(), ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint") }; }
     function size() {
       var r = K.room(field);
       cell = Math.max(13, K.snap(Math.min(r.w, r.h * NX / NY, 640) / NX));
@@ -148,12 +148,12 @@
     function draw(t) {
       if (!g) return;
       if (!colors.ink) readColors();
-      var BW = cell * NX, BH = cell * NY, now = performance.now(), ink = colors.ink, rw = Math.max(2, cell * 0.14);
+      var BW = cell * NX, BH = cell * NY, now = performance.now(), ink = colors.hues[1], rw = Math.max(2, cell * 0.14);
       g.clearRect(0, 0, BW, BH);
       // the board: a fine grid of dots at the corners
       g.fillStyle = colors.rule;
       for (var x = 1; x < NX; x++) for (var y = 1; y < NY; y++) g.fillRect(x * cell - 1, y * cell - 1, 2, 2);
-      g.strokeStyle = ink;
+      g.strokeStyle = colors.hues[0];
       // the ring just eaten: whole until the head reaches it, then it bursts outward and fades
       var popAt = 0;
       if (fx.eat) {

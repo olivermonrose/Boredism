@@ -403,7 +403,7 @@
     container.appendChild(wrap);
 
     function readColors() {
-      colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), muted: css("--muted"), wash: css("--wash"), hi: css("--hi"), a: css("--mine-a"), font: css("--font") };
+      colors = { yours: css("--accent") || css("--fg"), ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), muted: css("--muted"), wash: css("--wash"), hi: css("--hi"), a: css("--mine-a"), font: css("--font") };
     }
     function size() {
       var r = K.room(field);
@@ -496,7 +496,7 @@
           g.font = "700 " + big + "px " + colors.font;
           g.fillText(String(game.puzzle[i]), x + cell / 2, y + cell / 2 + 1);
         } else if (game.entries[i]) {
-          g.fillStyle = lit[i] ? colors.paper : colors.ink;
+          g.fillStyle = lit[i] ? colors.paper : colors.yours;
           var grow = pops[i] ? 1 + 0.25 * Math.pow(1 - part(pops[i], 160), 2) : 1;
           g.font = "400 " + Math.round(big * grow) + "px " + colors.font;
           g.fillText(String(game.entries[i]), x + cell / 2, y + cell / 2 + 1);

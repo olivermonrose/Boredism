@@ -63,7 +63,10 @@
 
   WorldMap.prototype.readColors = function (el) {
     var cs = getComputedStyle(el || document.documentElement);
-    for (var k in KEYS) this.colors[k] = cs.getPropertyValue(KEYS[k]).trim();
+    for (var k in KEYS) {
+      var v = cs.getPropertyValue(KEYS[k]).trim();
+      this.colors[k] = v === "none" ? "" : v;
+    }
     this.tiles = {};
   };
 

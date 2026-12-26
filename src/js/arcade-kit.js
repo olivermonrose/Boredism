@@ -17,6 +17,12 @@
     return e;
   }
   function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  // A colour scheme's seven hues (css/palettes.css), or ink seven times over.
+  function hues() {
+    var ink = css("--fg"), list = [];
+    for (var i = 1; i <= 7; i++) list.push(css("--c" + i) || ink);
+    return list;
+  }
   // size a canvas in CSS pixels, drawn at the screen's pixel density
   function fitCanvas(c, w, h) {
     var dpr = root.devicePixelRatio || 1;
@@ -288,7 +294,7 @@
   }
 
   var api = {
-    el: el, css: css, fitCanvas: fitCanvas, tone: tone, hold: hold, setSound: setSound, get soundOn() { return on; },
+    el: el, css: css, hues: hues, fitCanvas: fitCanvas, tone: tone, hold: hold, setSound: setSound, get soundOn() { return on; },
     sfx: sfx, mallet: mallet, bar: bar, fitBar: fitBar, tools: tools, button: button, room: room, phone: phone, snap: snap, sure: sure, say: say, keyboard: keyboard, flourish: flourish, finish: finish, result: result,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

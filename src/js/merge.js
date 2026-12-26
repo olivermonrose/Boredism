@@ -123,6 +123,7 @@
     // the tiers: small numbers outlined, bigger ones heavier, 128 up solid ink
     function face(t, v) {
       t.firstChild.textContent = v;
+      t.setAttribute("data-v", v);
       t.className = "merge-tile t" + (v >= 128 ? "big" : v >= 16 ? "mid" : "low") + (v >= 1024 ? " wide" : "");
     }
     function put(t, i) { t.style.transform = "translate(" + (i % N) * 100 + "%," + Math.floor(i / N) * 100 + "%)"; }
