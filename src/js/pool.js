@@ -625,9 +625,6 @@
         hole: css("--pool-hole"), lip: css("--pool-lip"), sight: css("--pool-sight"), line: css("--pool-line"), tip: css("--pool-tip"),
         font: css("--font") || "Helvetica, Arial, sans-serif",
       };
-      // a colour scheme gives each number its hue, solid and striped alike; the 8 stays dark
-      colors.balls = [];
-      if (css("--c1")) root.ArcadeKit.hues().forEach(function (h, i) { colors.balls[i + 1] = colors.balls[i + 9] = rgb(h); });
       colors.wRGB = rgb(colors.w); colors.bRGB = rgb(colors.b); colors.clothRGB = rgb(colors.cloth);
       buildGlyphs();
       if (g) { paintTable(); dirtyAll(); }
@@ -853,7 +850,7 @@
       dirtyAll();
     }
     function paintBall(n) {
-      var a = art, m = orient[n], D = a.img.data, B = colors.balls[n] || colors.bRGB, Wc = colors.wRGB, gl = glyphs[n];
+      var a = art, m = orient[n], D = a.img.data, B = colors.bRGB, Wc = colors.wRGB, gl = glyphs[n];
       var striped = stripe(n), dark = n === 8 || solid(n), k = a.k, k2 = a.k2;
       for (var i = 0; i < a.count; i++) {
         var nx = a.nx[i], ny = a.ny[i], nz = a.nz[i];

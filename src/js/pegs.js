@@ -311,7 +311,7 @@
     wrap.appendChild(K.tools([shootBtn]));
     container.appendChild(wrap);
 
-    function readColors() { colors = { hues: K.hues(), ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), wash: K.css("--wash"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
+    function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), wash: K.css("--wash"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
     function best() { return load("best:pegs", null); }
     function keepBest() {
       var b = best();
@@ -338,9 +338,9 @@
       g.beginPath();
       g.arc(p.x, p.y, PR * ease(k), 0, Math.PI * 2);
       if (k < 1 && p.kind !== ORANGE) { g.fillStyle = colors.paper; g.fill(); g.lineWidth = 2; g.strokeStyle = colors.ink; g.stroke(); return; }
-      if (p.kind === ORANGE) { g.fillStyle = colors.hues[0]; g.fill(); }
-      else { g.fillStyle = lit ? colors.grey : colors.paper; g.fill(); g.lineWidth = 2; g.strokeStyle = colors.hues[p.kind === PURPLE ? 4 : 1]; g.stroke(); }
-      if (p.kind === PURPLE) { g.beginPath(); g.arc(p.x, p.y, 3, 0, Math.PI * 2); g.fillStyle = colors.hues[4]; g.fill(); }
+      if (p.kind === ORANGE) { g.fillStyle = colors.ink; g.fill(); }
+      else { g.fillStyle = lit ? colors.grey : colors.paper; g.fill(); g.lineWidth = 2; g.strokeStyle = colors.ink; g.stroke(); }
+      if (p.kind === PURPLE) { g.beginPath(); g.arc(p.x, p.y, 3, 0, Math.PI * 2); g.fillStyle = colors.ink; g.fill(); }
       if (lit) { g.beginPath(); g.arc(p.x, p.y, PR + 3.5, 0, Math.PI * 2); g.lineWidth = 1.5; g.strokeStyle = colors.ink; g.stroke(); }
     }
     function ease(k) { return k >= 1 ? 1 : 1 - Math.pow(1 - k, 3); }

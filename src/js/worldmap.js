@@ -36,7 +36,7 @@
 
   // Colours come from the page's CSS, the same ones the globe uses.
   var KEYS = { ocean: "--globe-ocean", dots: "--globe-dots", land: "--globe-land", neutral: "--globe-neutral",
-    border: "--globe-border", outline: "--globe-outline", found: "--globe-found" };
+    border: "--globe-border", outline: "--globe-outline", away: "--globe-away" };
 
   // states: optional, the 50 states' outlines (src/data/usgeo.js) for the
   // blacked-out world.
@@ -63,10 +63,7 @@
 
   WorldMap.prototype.readColors = function (el) {
     var cs = getComputedStyle(el || document.documentElement);
-    for (var k in KEYS) {
-      var v = cs.getPropertyValue(KEYS[k]).trim();
-      this.colors[k] = v === "none" ? "" : v;
-    }
+    for (var k in KEYS) this.colors[k] = cs.getPropertyValue(KEYS[k]).trim();
     this.tiles = {};
   };
 
@@ -144,17 +141,17 @@
       ctx.lineWidth = 0.6;
       ctx.strokeStyle = col.border;
       if (us > 0) {
-        // the world apart from the states goes to solid ink: each colour
-        // moves towards the ink in a single pass (no double drawing)
+        // the world apart from the states goes to one flat grey: each colour
+        // moves towards it in a single pass (no double drawing)
         ctx.beginPath();
         path(this.neutral);
-        ctx.fillStyle = mix(col.neutral, col.found, us);
-        ctx.strokeStyle = mix(col.border, col.found, us);
+        ctx.fillStyle = mix(col.neutral, col.away, us);
+        ctx.strokeStyle = mix(col.border, col.away, us);
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();
         path(this.others);
-        ctx.fillStyle = mix(col.land, col.found, us);
+        ctx.fillStyle = mix(col.land, col.away, us);
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();

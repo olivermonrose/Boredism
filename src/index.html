@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ebe9e3">
+  <meta name="theme-color" content="#dedcd6">
   <title>Boredism</title>
   <meta name="claude:search" content="Boredism is a collection of games. Gameism.: Stack, a falling-blocks puzzle; Mines, a mine-finding puzzle; Link, a line-joining puzzle; Blocks, a block-placing puzzle; and Sudoku in two difficulties. Wordism.: Guess, a five-letter word guessing game with unlimited words, and Hunt, a letter-grid word hunt. Geographism.: Globe, name all 197 countries on a spinning globe, and America, all 50 U.S. states, in Classic, Blind, Location and Flags modes.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23dedcd6'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="stylesheet" href="css/games.css">
@@ -55,11 +55,6 @@
         <div id="hubArt" class="hub-art" aria-hidden="true">
           <!-- the Boredism mark, large; Globeism's globe pops out of its circle -->
           <svg id="hubMark" class="hub-mark" viewBox="0 0 240 240" fill="none">
-            <defs>
-              <pattern id="hubDots" width="3" height="3" patternUnits="userSpaceOnUse">
-                <circle cx=".75" cy=".75" r=".42"/><circle cx="2.25" cy="2.25" r=".42"/>
-              </pattern>
-            </defs>
             <circle class="hub-sea mk-only" cx="120" cy="165.53" r="73.67"/>
             <rect id="hubSquare" x=".8" y=".8" width="238.4" height="238.4"/>
             <!-- Wordism.: the mark's triangle becomes the A of a word on a
@@ -77,7 +72,6 @@
             <!-- Gameism.: the mark's square becomes the screen of an arcade
                  cabinet, which draws itself in around it (js/game.js) -->
             <g id="hubScreen" class="cab cab-screen">
-              <rect class="cab-dots" x="72" y="56" width="96" height="96"/>
               <!-- a T drops into the gap, the full row blinks and clears,
                    then it starts again (no black refresh flash) -->
               <g class="cab-row"><rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/><rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/><rect x="157.5" y="141.5" width="9" height="9"/></g>

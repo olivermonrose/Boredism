@@ -126,20 +126,6 @@ async function looksLike(id, key) {
   const [got, want] = [await colorOf(id), await themeColor(key)];
   return { ok: nearColor(got, want), got, want };
 }
-// Missed countries get a fine dot screen: a small patch holds both ink dots and paper.
-const dotted = (id) => page.evaluate((id) => {
-  const v = window.Boredism.mapView;
-  v.applyView();
-  const p = v.proj(window.GEO_GLOBE.meta[id].l);
-  const d = v.ctx.getImageData(Math.round(p[0] * v.dpr) - 6, Math.round(p[1] * v.dpr) - 6, 12, 12).data;
-  let dark = 0, light = 0;
-  for (let i = 0; i < d.length; i += 4) {
-    const y = (d[i] + d[i + 1] + d[i + 2]) / 3;
-    if (y < 80) dark++;
-    else if (y > 180) light++;
-  }
-  return dark > 10 && light > 10;
-}, id);
 
 // Let the menu finish moving in (a row's name may still be sliding back into
 // place over the other rows).
@@ -403,7 +389,7 @@ const inputColors = await page.evaluate(() => {
   root.style.colorScheme = "";
   return out;
 });
-check(inputColors.text.every((c) => c === "rgb(28, 28, 26)") && inputColors.page === "rgb(235, 233, 227)", "typed text stays dark on the light paper when the host is in dark mode: " + JSON.stringify(inputColors));
+check(inputColors.text.every((c) => c === "rgb(59, 59, 56)") && inputColors.page === "rgb(222, 220, 214)", "typed text stays dark on the light paper when the host is in dark mode: " + JSON.stringify(inputColors));
 const lookState = () => page.evaluate(async () => {
   await document.fonts.ready;
   const v = window.Boredism.mapView;
@@ -421,13 +407,13 @@ const lookState = () => page.evaluate(async () => {
 });
 const light0 = await lookState();
 check(light0.look === "paper" && light0.saved === null && light0.pressed === "true,false", "starts in the light paper look, following the system, with nothing saved: " + JSON.stringify(light0));
-check(light0.grain === "url(" && light0.sea && light0.font, "the paper has grain, a dotted sea and the bundled Helvetica-style font: " + JSON.stringify(light0));
+check(light0.grain === "none" && !light0.sea && light0.font, "the paper is plain, the sea too, with the bundled Helvetica-style font: " + JSON.stringify(light0));
 await page.click('#lookSwitch button[data-look="slate"]');
 const dark1 = await lookState();
-check(dark1.look === "slate" && dark1.saved === '"slate"' && dark1.page === "rgb(40, 40, 38)" && dark1.text === "rgb(232, 230, 223)" && dark1.ocean === "#282826" && dark1.pressed === "false,true", "the Dark toggle turns the page and globe charcoal and is remembered: " + JSON.stringify(dark1));
+check(dark1.look === "slate" && dark1.saved === '"slate"' && dark1.page === "rgb(42, 42, 40)" && dark1.text === "rgb(210, 208, 201)" && dark1.ocean === "#2a2a28" && dark1.pressed === "false,true", "the Dark toggle turns the page and globe charcoal and is remembered: " + JSON.stringify(dark1));
 await page.click('#lookSwitch button[data-look="paper"]');
 const light2 = await lookState();
-check(light2.look === "paper" && light2.saved === '"paper"' && light2.ocean === "#ebe9e3", "the Light toggle brings the paper back: " + JSON.stringify(light2));
+check(light2.look === "paper" && light2.saved === '"paper"' && light2.ocean === "#dedcd6", "the Light toggle brings the paper back: " + JSON.stringify(light2));
 check((await text("#score")) === "0/197", "score starts at 0/197");
 
 await typeSlow("france");
@@ -634,7 +620,8 @@ check(!(await visible("#answer")), "answer box disappears at the end");
 check((await text("#endPct")) === `${Math.floor((nFound / 197) * 100)}%`, "end screen shows the percentage");
 check((await page.evaluate(() => Object.values(window.Boredism.mapView.state).filter((x) => x === "missed").length)) === 197 - nFound, "every missed country is marked missed");
 await look("DZA", 1);
-check(await dotted("DZA"), "missed Algeria gets the dot screen");
+const missedNow = await looksLike("DZA", "missed");
+check(missedNow.ok, "missed Algeria turns a flat grey " + JSON.stringify(missedNow));
 check((await text("#endBest")).includes("doesn't count as a best"), "run with +1:00 doesn't count as a best");
 await page.screenshot({ path: SHOTS + "06-map-end.png" });
 
@@ -751,7 +738,7 @@ const boxes = await page.evaluate(() => ({
   prkLine: getComputedStyle(document.querySelector('.slot[data-id="PRK"]')).borderBottomColor,
 }));
 check(fi.hiFound.join() === "GMB" && fi.hiMissed === 52, "found and missed answers stay distinct inside the grey");
-check(boxes.gmb.includes("inset") && boxes.prk === "none" && boxes.prkLine === "rgb(28, 28, 26)", "an answer you got is boxed in ink when its continent is picked, and only underlined otherwise " + JSON.stringify(boxes));
+check(boxes.gmb.includes("inset") && boxes.prk === "none" && boxes.prkLine === "rgb(59, 59, 56)", "an answer you got is boxed in ink when its continent is picked, and only underlined otherwise " + JSON.stringify(boxes));
 await page.click('.continent-filter button[data-cont="Europe"]');
 fi = await filterInfo();
 check(fi.hi.length === 47 && fi.conts.join() === "Europe" && fi.pressed.join() === "Europe", "picking Europe moves the grey to its 47 countries");
@@ -1064,7 +1051,7 @@ check(mt.bests.every((t) => t === ""), "its records start empty");
 const mg = await page.evaluate(() => ({ lon: window.Boredism.menuGlobe.lon, lat: window.Boredism.menuGlobe.lat, spin: window.Boredism.menuGlobe.autoSpin }));
 check(Math.abs(mg.lon + 98) < 1 && Math.abs(mg.lat - 38) < 1 && mg.spin === 0, "its globe faces the U.S. and holds still " + JSON.stringify(mg));
 const menuLum = { canada: await lumAt(CANADA, "menuGlobe"), kansas: await lumAt(await US_META("KS"), "menuGlobe") };
-check(menuLum.canada < 70 && menuLum.kansas > 190, "the rest of the world is blacked out on the menu globe, the states are not " + JSON.stringify(menuLum));
+check(menuLum.canada > 180 && menuLum.canada < 205 && menuLum.kansas > 220, "the rest of the world is flat grey on the menu globe, the states are not " + JSON.stringify(menuLum));
 await page.screenshot({ path: SHOTS + "20-americanism-menu.png" });
 
 // Classic
@@ -1102,7 +1089,7 @@ const clip = await page.evaluate(() => {
 });
 check(clip.inside > 0 && clip.outside === 0, "the glide only draws inside the game's board " + JSON.stringify(clip));
 let lum = { canada: await lumAt(CANADA), mexico: await lumAt(MEXICO), michigan: await lumAt(LAKE_MICHIGAN), superiorCA: await lumAt(LAKE_SUPERIOR_CA), kansas: await lumAt(await US_META("KS")) };
-check(lum.canada < 70 && lum.mexico < 70, "Canada and Mexico are blacked out " + JSON.stringify(lum));
+check(lum.canada > 180 && lum.canada < 205 && Math.abs(lum.mexico - lum.canada) < 4, "Canada and Mexico are flat grey " + JSON.stringify(lum));
 check(lum.michigan > 170 && lum.superiorCA > 170, "the Great Lakes stay water, on the Canadian side too " + JSON.stringify(lum));
 check(lum.kansas > 190, "unnamed states are blank " + JSON.stringify(lum));
 await page.click("#playBtn");
@@ -1126,7 +1113,7 @@ await page.screenshot({ path: SHOTS + "21-americanism-map.png" });
 await page.evaluate(() => window.Boredism.setLook("slate"));
 await frames(3);
 lum = { canada: await lumAt(CANADA), kansas: await lumAt(ks), nebraska: await lumAt(await US_META("NE")) };
-check(lum.canada > 180 && lum.kansas > 180 && lum.nebraska < 90, "dark look: the rest of the world turns light, the opposite way round " + JSON.stringify(lum));
+check(lum.canada < lum.nebraska - 8 && lum.kansas > 180, "dark look: the rest of the world is a darker grey than the states " + JSON.stringify(lum));
 await page.screenshot({ path: SHOTS + "22-americanism-dark.png" });
 await page.evaluate(() => window.Boredism.setLook("paper"));
 await page.click("#mapBoard .zoom-controls [data-z=\"out\"]");

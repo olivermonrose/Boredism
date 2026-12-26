@@ -84,7 +84,7 @@ for (const f of [...Object.keys(icons), ...Object.keys(pictures)]) copyFileSync(
 put("docs/manifest.webmanifest", JSON.stringify({
   name: "Boredism", short_name: "Boredism", description: about,
   id: "./", start_url: "./", scope: "./", display: "standalone",
-  background_color: "#ebe9e3", theme_color: "#ebe9e3", categories: ["games"],
+  background_color: "#dedcd6", theme_color: "#dedcd6", categories: ["games"],
   icons: [
     { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
     { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },

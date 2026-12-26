@@ -180,7 +180,7 @@
     var fresh = {}, freshEnd = 0, raf = 0;
 
     function readColors() {
-      colors = { hues: root.ArcadeKit.hues(), ink: css("--fg"), paper: css("--bg"), wash: css("--wash"), hi: css("--hi"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), land: css("--globe-land"), flash: css("--flash-bg"), a: css("--mine-a"), b: css("--mine-b"), hover: css("--mine-hover") };
+      colors = { ink: css("--fg"), paper: css("--bg"), wash: css("--wash"), hi: css("--hi"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), land: css("--globe-land"), flash: css("--flash-bg"), a: css("--mine-a"), b: css("--mine-b"), hover: css("--mine-hover") };
     }
 
     function size() {
@@ -247,7 +247,7 @@
           g.fillRect(px + cell - 1, py, 1, cell);
           g.fillRect(px, py + cell - 1, cell, 1);
           if (board.adj[i]) {
-            g.fillStyle = colors.hues[(board.adj[i] - 1) % 7];
+            g.fillStyle = colors.ink;
             g.fillText(String(board.adj[i]), px + cell / 2, py + cell / 2 + 1);
           }
           if (ease < 1) { // the cover lifts off
@@ -266,7 +266,7 @@
             else drawMine(g, px, py, cell, colors.ink, colors.paper);
           }
           if (st === FLAG) {
-            drawFlag(g, px, py, cell, colors.hues[2]);
+            drawFlag(g, px, py, cell, colors.ink);
             if (board.status === "lost" && !board.mine[i]) { // a wrong flag, crossed out
               g.strokeStyle = colors.ink;
               g.lineWidth = Math.max(1.5, cell * 0.07);

@@ -41,7 +41,7 @@
       spin: MENU_SPIN,
       blackout: false,
     },
-    // The 50 states, on the same globe with the rest of the world blacked
+    // The 50 states, on the same globe with the rest of the world greyed
     // out (the "us-globe" class in the CSS).
     americanism: {
       id: "americanism",
@@ -205,7 +205,7 @@
   function globeData(lite) {
     if (!quiz.blackout) return root.GEO_GLOBE;
     // Americanism.: the states, over the rest of the world as neutral land
-    // (blacked out by the CSS), with the Great Lakes open as water.
+    // (one flat grey, from the CSS), with the Great Lakes open as water.
     var G = root.GEO_GLOBE, US = root.GEO_US;
     function world(key) {
       return root.topojson.feature(G.topo, G.topo.objects[key]).features

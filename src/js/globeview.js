@@ -112,8 +112,8 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
   // Newly found: hold the flash colour briefly, then ease to the found colour.
-  function flashColor(colors, t, found) {
-    var from = hex(colors.flash), to = hex(found);
+  function flashColor(colors, t) {
+    var from = hex(colors.flash), to = hex(colors.found);
     var u = t < 0.22 ? 0 : (t - 0.22) / 0.78;
     u = 1 - (1 - u) * (1 - u);
     var c = from.map(function (v, i) { return Math.round(v + (to[i] - v) * u); });
@@ -249,15 +249,6 @@
       if (v === "none") c[k] = "";
     }
     this.colors = c;
-    // a colour scheme may give each continent (or region) its own found colour
-    this.foundBy = {};
-    var hues = [], conts = [];
-    for (var i = 1; i <= 7; i++) hues.push(cs.getPropertyValue("--c" + i).trim());
-    for (var id in this.byId) {
-      var ct = this.byId[id].cont;
-      if (conts.indexOf(ct) < 0) conts.push(ct);
-      this.foundBy[id] = hues[conts.indexOf(ct) % 7] || c.found;
-    }
     this.tiles = {};
     this.baseKey = null;
     this.schedule();
@@ -855,24 +846,18 @@
 
     var polys = (detailed ? this.hi : this.lo).polys;
     // drawn in this order: neutral land, lakes over it, then the quiz's own
-    var groups = { neutral: new Path2D(), water: new Path2D(), land: new Path2D(), missed: new Path2D() };
+    var groups = { neutral: new Path2D(), water: new Path2D(), land: new Path2D(), found: new Path2D(), missed: new Path2D() };
     for (var i = 0; i < polys.length; i++) {
       var p = polys[i];
       var vis = this.visibility(p);
       if (!vis) continue;
-      var st = p.id ? this.state[p.id] || "land" : p.water ? "water" : "neutral";
-      if (st === "found") {
-        var fc = this.foundBy[p.id];
-        st = "found:" + fc;
-        if (!groups[st]) groups[st] = new Path2D();
-      }
-      this.trace(groups[st], p, vis);
+      this.trace(groups[p.id ? this.state[p.id] || "land" : p.water ? "water" : "neutral"], p, vis);
     }
     ctx.lineWidth = 0.6;
     ctx.lineJoin = "round";
     var missedFill = this.dotPattern(ctx, "missed");
     for (var g in groups) {
-      ctx.fillStyle = g === "missed" && missedFill ? missedFill : g === "water" ? col.ocean : g.slice(0, 6) === "found:" ? g.slice(6) : col[g];
+      ctx.fillStyle = g === "missed" && missedFill ? missedFill : g === "water" ? col.ocean : col[g];
       ctx.fill(groups[g]);
       if (g === "water" && sea) {
         ctx.fillStyle = sea;
@@ -884,7 +869,7 @@
       // Location Mode: no lines between places not found yet, so their shapes
       // can't be hunted for; each one's outline comes in as it's found
       if (this.hideBorders && (b === "land" || b === "neutral")) continue;
-      ctx.strokeStyle = b.slice(0, 6) === "found:" ? col.foundBorder : b === "neutral" && col.neutralBorder ? col.neutralBorder : col.border;
+      ctx.strokeStyle = b === "found" ? col.foundBorder : b === "neutral" && col.neutralBorder ? col.neutralBorder : col.border;
       ctx.stroke(groups[b]);
     }
     this.edgePath = null;
@@ -898,7 +883,7 @@
       var sp = this.countryPath(id, detailed);
       if (!sp) continue;
       var found = this.state[id] === "found";
-      haloFill(ctx, sp, found ? this.foundBy[id] : missedFill || col.missed, found ? col.foundBorder : col.border);
+      haloFill(ctx, sp, found ? col.found : missedFill || col.missed, found ? col.foundBorder : col.border);
     }
   };
 
@@ -987,7 +972,7 @@
         continue;
       }
       flashing = true;
-      if (id !== this.selected) paint(id, flashColor(col, t, this.foundBy[id]), col.foundBorder);
+      if (id !== this.selected) paint(id, flashColor(col, t), col.foundBorder);
     }
     var selSmall = this.selected && this.isSmall(this.selected);
     if (this.selected) {

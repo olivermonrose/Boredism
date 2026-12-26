@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ebe9e3">
+  <meta name="theme-color" content="#dedcd6">
   <title>Boredism</title>
   <meta name="description" content="Games, puzzles and quizzes in black and white.">
   <meta name="application-name" content="Boredism">
@@ -23,10 +23,11 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <meta name="claude:search" content="Boredism is a collection of games. Gameism.: Stack, a falling-blocks puzzle; Mines, a mine-finding puzzle; Link, a line-joining puzzle; Blocks, a block-placing puzzle; and Sudoku in two difficulties. Wordism.: Guess, a five-letter word guessing game with unlimited words, and Hunt, a letter-grid word hunt. Geographism.: Globe, name all 197 countries on a spinning globe, and America, all 50 U.S. states, in Classic, Blind, Location and Flags modes.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23ebe9e3'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2' fill='%23dedcd6'/%3E%3Cg fill='none' stroke='%231c1c1a' stroke-width='1.8'%3E%3Crect x='.9' y='.9' width='22.2' height='22.2'/%3E%3Cpath d='M12 .9 23.1 23.1H.9Z' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='16.24' r='6.86'/%3E%3C/g%3E%3C/svg%3E">
   <style>
 /* Boredism: an e-paper look. Bold Helvetica (a bundled clone), soft ink on
-   off-white paper with a fine grain, and grey printed as dots. Two versions,
+   plain off-white paper, all in flat greys: no grain, no dot screens and
+   nothing near black, so it's easy to look at for long. Two versions,
    set on <html data-look>: "paper" (light) and "slate" (dark, like an
    e-reader's dark mode). */
 
@@ -47,95 +48,91 @@
 /* E-paper, light: off-white sheet, soft black ink. */
 :root,
 :root[data-look="paper"] {
-  --bg: #ebe9e3;
-  --fg: #1c1c1a;
-  --muted: #64635e;
-  --faint: #a19f98;
-  --rule: #cdcbc3;
-  --rule-strong: #1c1c1a;
-  --wash: #e1dfd8;
-  --flash-bg: #cfcdc5;
-  --hi: #d2d0c8;
-  --mine-a: #cbc9c1; /* Mineism: covered squares, a checker */
-  --mine-b: #bfbdb5;
-  --mine-hover: #d9d7cf;
-  --low: #b8322b;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .09 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --grain-opacity: .32;
+  --bg: #dedcd6;
+  --fg: #3b3b38;
+  --accent: #4a4a46; /* what you press or have chosen */
+  --muted: #5c5b58;
+  --faint: #8d8c87;
+  --rule: #c2c1bb;
+  --rule-strong: #3b3b38;
+  --wash: #d1cfc9;
+  --flash-bg: #bdbcb6;
+  --hi: #bdbcb6;
+  --mine-a: #bdbcb6; /* Mineism: covered squares, a checker */
+  --mine-b: #b4b2ad;
+  --mine-hover: #cac9c3;
+  --low: #a63a33;
 
-  --globe-ocean: #ebe9e3;
-  --globe-dots: rgba(28, 28, 26, 0.34);
-  --globe-land: #f3f1eb;
-  --globe-neutral: #e4e2db;
-  --globe-border: #8a8882;
-  --globe-found: #1c1c1a;
-  --globe-found-border: #55544f;
-  --globe-missed: #f3f1eb;
-  --globe-missed-dots: #1c1c1a;
-  --globe-hover: #dddbd4;
-  --globe-hover-found: #3d3c39;
-  --globe-selected: #a9a7a0;
-  --globe-select: #1c1c1a;
-  --globe-flash: #84827c;
+  --globe-ocean: #dedcd6;
+  --globe-land: #ebe9e4;
+  --globe-neutral: #d6d4cf;
+  --globe-away: #c2c1bb; /* the world around the U.S. */
+  --globe-border: #9c9b97;
+  --globe-found: #3b3b38;
+  --globe-found-border: #80807e;
+  --globe-missed: #adaca8;
+  --globe-hover: #cbc9c4;
+  --globe-hover-found: #3b3b38;
+  --globe-selected: #93928e;
+  --globe-select: #3b3b38;
+  --globe-flash: #8d8c87;
   --globe-grid: none;
   --globe-glow: none;
   --globe-rim: none;
   --globe-shine: none;
-  --globe-outline: #1c1c1a;
+  --globe-outline: #6c6b67;
 
-  --marker: #1c1c1a;
-  --marker-edge: #f3f1eb;
-  --label-found: #f3f1eb;
-  --label-found-halo: #1c1c1a;
-  --label-missed: #1c1c1a;
-  --label-missed-halo: #f3f1eb;
+  --marker: #3b3b38;
+  --marker-edge: #ebe9e4;
+  --label-found: #ffffff;
+  --label-found-halo: #3b3b38;
+  --label-missed: #3b3b38;
+  --label-missed-halo: #ebe9e4;
   color-scheme: light !important;
 }
 
 /* E-paper, dark: the reader's dark mode, charcoal rather than black. */
 :root[data-look="slate"] {
-  --bg: #282826;
-  --fg: #e8e6df;
-  --muted: #a3a19a;
-  --faint: #6c6b66;
-  --rule: #454441;
-  --rule-strong: #e8e6df;
-  --wash: #31312f;
-  --flash-bg: #4d4c48;
-  --hi: #4f4e4a;
-  --mine-a: #5e5d59;
-  --mine-b: #52514d;
-  --mine-hover: #6b6a66;
+  --bg: #2a2a28;
+  --fg: #d2d0c9;
+  --accent: #c2c0b9; /* what you press or have chosen */
+  --muted: #a09e99;
+  --faint: #7e7d79;
+  --rule: #474643;
+  --rule-strong: #d2d0c9;
+  --wash: #373735;
+  --flash-bg: #4c4b48;
+  --hi: #4c4b48;
+  --mine-a: #4c4b48;
+  --mine-b: #565552;
+  --mine-hover: #3e3e3b;
   --low: #ff7a70;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .94 0 0 0 0 .9 0 0 0 -2.2 1.25'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --grain-opacity: .2;
 
-  --globe-ocean: #282826;
-  --globe-dots: rgba(232, 230, 223, 0.18);
-  --globe-land: #42413e;
-  --globe-neutral: #31312f;
-  --globe-border: #6f6e69;
-  --globe-found: #e8e6df;
-  --globe-found-border: #9b9993;
-  --globe-missed: #42413e;
-  --globe-missed-dots: #d3d1ca;
-  --globe-hover: #4a4a46;
-  --globe-hover-found: #ffffff;
-  --globe-selected: #7b7a75;
-  --globe-select: #e8e6df;
-  --globe-flash: #9e9c96;
+  --globe-ocean: #2a2a28;
+  --globe-land: #454440;
+  --globe-neutral: #565550;
+  --globe-away: #353533; /* the world around the U.S. */
+  --globe-border: #84837e;
+  --globe-found: #d2d0c9;
+  --globe-found-border: #898783;
+  --globe-missed: #767570;
+  --globe-hover: #5e5d58;
+  --globe-hover-found: #d2d0c9;
+  --globe-selected: #8c8a85;
+  --globe-select: #d2d0c9;
+  --globe-flash: #7e7d79;
   --globe-grid: none;
   --globe-glow: none;
   --globe-rim: none;
   --globe-shine: none;
-  --globe-outline: #e8e6df;
+  --globe-outline: #a09e99;
 
-  --marker: #e8e6df;
-  --marker-edge: #282826;
-  --label-found: #282826;
-  --label-found-halo: #e8e6df;
-  --label-missed: #e8e6df;
-  --label-missed-halo: #282826;
+  --marker: #d2d0c9;
+  --marker-edge: #454440;
+  --label-found: #1d1d1c;
+  --label-found-halo: #c1bfb9;
+  --label-missed: #d2d0c9;
+  --label-missed-halo: #454440;
   color-scheme: dark !important;
 }
 
@@ -166,16 +163,6 @@ body {
   color: var(--fg);
   background: var(--bg);
 }
-/* a fine grain over the whole sheet, like e-paper */
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 50;
-  background-image: var(--grain);
-  opacity: var(--grain-opacity);
-}
 button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 input, select, textarea { font: inherit; color: var(--fg); background-color: transparent; caret-color: var(--fg); }
 [hidden] { display: none !important; }
@@ -187,7 +174,7 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
 .ghost-btn {
   height: 40px;
   padding: 0 18px;
-  border: var(--line) solid var(--fg);
+  border: var(--line) solid var(--accent);
   border-radius: var(--r);
   background: none;
   color: var(--fg);
@@ -197,7 +184,7 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
   white-space: nowrap;
   cursor: pointer;
 }
-.ghost-btn.is-again, .ghost-btn.is-sure, .pegs-shoot, .ghost-btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.ghost-btn.is-again, .ghost-btn.is-sure, .pegs-shoot, .ghost-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .ghost-btn:disabled { opacity: .35; cursor: default; }
 .ghost-btn, .tet-pad-btn, .gs-key, .sud-num, .help-btn, .zoom-controls button, .chs-promo-btn, .hs-miss, .link-size, .continent-filter button {
   transition: transform .14s var(--ease), background-color .14s ease, color .14s ease, border-color .14s ease, opacity .14s ease;
@@ -251,7 +238,7 @@ input, select, textarea { font: inherit; color: var(--fg); background-color: tra
 .sound-btn[aria-pressed="false"] { color: var(--muted); }
 .look-switch { display: flex; overflow: hidden; }
 .look-switch button { border: 0; background: none; padding: 0 12px; font-size: var(--t2); font-weight: 700; letter-spacing: -0.01em; color: var(--muted); cursor: pointer; }
-.look-switch button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.look-switch button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
 
 main { max-width: 1280px; margin: 0 auto; padding: 22px calc(32px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(32px + env(safe-area-inset-left)); }
 
@@ -302,8 +289,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 22px calc(32px + env(safe-are
 .morph-layer { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 30; }
 .hub-mark rect, .hub-mark path, .hub-mark #hubGlobe { stroke: var(--fg); stroke-width: 1.6; }
 .hub-mark .hub-lines { stroke-width: 1.1; }
-.hub-mark .hub-sea { fill: url(#hubDots); stroke: none; }
-.hub-mark pattern circle { fill: var(--globe-dots); }
+.hub-mark .hub-sea { fill: none; stroke: none; }
 
 /* ---------- installing it as an app (js/install.js) ---------- */
 .install-bar { margin-top: 24px; }
@@ -345,7 +331,7 @@ main { max-width: 1280px; margin: 0 auto; padding: 22px calc(32px + env(safe-are
 .slot-label { display: block; font-size: var(--t1); color: var(--muted); line-height: 16px; margin-bottom: 5px; }
 .timer-setup { display: flex; align-items: center; gap: 12px; }
 .timer-setup .link-size { padding: 0 16px; }
-.limit { display: flex; align-items: center; height: 39px; padding: 0 8px; border: var(--line) solid var(--fg); border-radius: var(--r); font-size: var(--t3); font-weight: 700; font-variant-numeric: tabular-nums; transition: opacity .15s ease; }
+.limit { display: flex; align-items: center; height: 39px; padding: 0 8px; border: var(--line) solid var(--accent); border-radius: var(--r); font-size: var(--t3); font-weight: 700; font-variant-numeric: tabular-nums; transition: opacity .15s ease; }
 .limit input { width: 2.2em; font-size: var(--t3); font-weight: 700; text-align: center; border: 0; padding: 4px 0; outline: none; border-radius: 3px; -moz-appearance: textfield; appearance: textfield; }
 .limit input:focus { background: var(--hi); }
 .limit input::-webkit-inner-spin-button, .limit input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -416,13 +402,12 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 @media (min-width: 1180px) { .map-board { height: clamp(320px, calc(100vh - 288px), 900px); } }
 /* each quiz draws its globe in its own box inside the menu's and game's boards */
 .globe-box { position: absolute; inset: 0; }
-/* America: the rest of the world blacked out (light in the dark look),
-   in the same ink the states fill with as they're named */
+/* America: the rest of the world in one flat grey */
 .us-globe {
-  --globe-neutral: var(--globe-found);
-  --globe-neutral-border: var(--globe-found);
-  /* a fine line of paper around the U.S. keeps the named states apart from it */
-  --globe-edge: var(--globe-ocean);
+  --globe-neutral: var(--globe-away);
+  --globe-neutral-border: var(--globe-away);
+  /* a line around the U.S. */
+  --globe-edge: var(--faint);
 }
 .globe-stage { position: absolute; inset: 0; cursor: grab; }
 .globe-stage.dragging { cursor: grabbing; }
@@ -447,14 +432,14 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 .label.missed text { fill: var(--label-missed); stroke: var(--label-missed-halo); }
 .zoom-controls { position: absolute; right: 2px; top: 2px; display: flex; flex-direction: column; gap: 8px; z-index: 2; }
 .zoom-controls svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.zoom-controls button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: var(--line) solid var(--fg); border-radius: var(--r); background: var(--bg); font-size: var(--t4); font-weight: 700; line-height: 1; cursor: pointer; }
+.zoom-controls button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: var(--line) solid var(--accent); border-radius: var(--r); background: var(--bg); font-size: var(--t4); font-weight: 700; line-height: 1; cursor: pointer; }
 .map-toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: var(--r); font-size: var(--t2); font-weight: 700; pointer-events: none; z-index: 3; }
 .map-toggles { display: flex; align-items: center; justify-content: center; gap: 24px; margin-top: 12px; flex-wrap: wrap; font-size: var(--t2); }
 .switch { display: inline-flex; align-items: center; gap: 9px; min-height: 28px; cursor: pointer; }
 .switch input { position: absolute; opacity: 0; pointer-events: none; }
 .switch .track { width: 34px; height: 20px; border-radius: 999px; border: var(--line) solid var(--faint); position: relative; transition: background-color .15s var(--ease), border-color .15s var(--ease); }
 .switch .track::after { content: ""; position: absolute; top: 2.5px; left: 2.5px; width: 12px; height: 12px; border-radius: 50%; background: var(--faint); transition: transform .15s var(--ease), background-color .15s var(--ease); }
-.switch input:checked + .track { background: var(--fg); border-color: var(--fg); }
+.switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
 .switch input:checked + .track::after { transform: translateX(14px); background: var(--bg); }
 .switch input:focus-visible + .track { outline: 2px solid var(--fg); outline-offset: 2px; }
 
@@ -471,9 +456,9 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 .slot.cont-hi { background: var(--hi); }
 .slot.cont-hi.found { border-bottom-color: transparent; box-shadow: inset 0 0 0 1.5px var(--fg); }
 .continent-filter { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 20px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--rule); }
-.continent-filter button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: var(--line) solid var(--fg); border-radius: var(--r); background: none; font-size: var(--t3); font-weight: 700; letter-spacing: -0.01em; cursor: pointer; }
+.continent-filter button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: var(--line) solid var(--accent); border-radius: var(--r); background: none; font-size: var(--t3); font-weight: 700; letter-spacing: -0.01em; cursor: pointer; }
 .cf-count { font-size: var(--t2); font-weight: 400; color: inherit; opacity: .65; font-variant-numeric: tabular-nums; }
-.continent-filter button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.continent-filter button[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
 
 @media (prefers-reduced-motion: reduce) {
   .label.fresh, .slot.flash { animation: none; }
@@ -607,7 +592,6 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 .hub-mark .cab-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
 .hub-mark .cab-fill { fill: var(--fg); stroke: none; }
 .hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
-.hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
 .hub-mark .cab-logo { stroke-width: 1.1; }
 /* One 4.8 s loop; each change eases in quickly (smooth, not stepped). */
 .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above {
@@ -836,10 +820,10 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 .game-tools .ghost-btn { min-width: 88px; }
 
 /* one of a few choices: a single control cut into parts */
-.link-sizes { display: flex; border: var(--line) solid var(--fg); border-radius: var(--r); overflow: hidden; }
+.link-sizes { display: flex; border: var(--line) solid var(--accent); border-radius: var(--r); overflow: hidden; }
 .link-size { flex: 1 1 auto; min-width: 44px; height: 36px; padding: 0 10px; border: 0; border-left: 1px solid var(--rule); background: none; color: var(--fg); font-size: var(--t2); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
 .link-size:first-child { border-left-color: transparent; }
-.link-size[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.link-size[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
 
 @media (min-width: 761px) {
   .game { grid-template-columns: minmax(460px, max-content); justify-content: center; gap: 16px; }
@@ -867,10 +851,10 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 
 /* ---------- boards ---------- */
 /* Every board has the same edge; the line sits outside, so it never covers play. */
-.board-edge { position: relative; outline: var(--edge) solid var(--fg); }
+.board-edge { position: relative; outline: var(--edge) solid var(--faint); }
 .board-edge canvas, .game canvas { display: block; }
 .game canvas { outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-.board-edge:has(canvas:focus-visible) { outline-width: 3px; }
+.board-edge:has(canvas:focus-visible) { outline-width: 3px; outline-color: var(--fg); }
 @media (max-width: 760px) { .board-edge { margin: 0 var(--edge); } }
 /* a win: the edge lifts off the board and fades (K.flourish) */
 .flourish { position: absolute; inset: 0; z-index: 4; border: var(--edge) solid var(--fg); pointer-events: none; opacity: 0; }
@@ -885,11 +869,11 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 /* ---------- "?" ---------- */
 .arcade-title-row { position: relative; display: flex; align-items: center; gap: 14px; }
 .help-btn {
-  position: relative; width: 32px; height: 32px; flex: none; border-radius: 50%; border: var(--line) solid var(--fg); background: var(--bg); color: var(--fg);
+  position: relative; width: 32px; height: 32px; flex: none; border-radius: 50%; border: var(--line) solid var(--accent); background: var(--bg); color: var(--fg);
   font: 700 var(--t3)/1 var(--font); cursor: pointer; padding: 0; display: grid; place-items: center;
 }
 .help-btn::after { content: ""; position: absolute; inset: -8px; } /* easy to tap */
-.help-btn.on { background: var(--fg); color: var(--bg); }
+.help-btn.on { background: var(--accent); color: var(--bg); }
 .arcade-rules {
   position: absolute; left: 0; top: calc(100% + 10px); z-index: 30; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 180px); overflow-y: auto;
   background: var(--bg); border: var(--edge) solid var(--fg); border-radius: var(--r); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
@@ -921,7 +905,7 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
   justify-content: center; margin-top: 16px;
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.tet-pad-btn { border: var(--line) solid var(--fg); background: none; color: var(--fg); border-radius: var(--r); padding: 0; display: grid; place-items: center; cursor: pointer; }
+.tet-pad-btn { border: var(--line) solid var(--accent); background: none; color: var(--fg); border-radius: var(--r); padding: 0; display: grid; place-items: center; cursor: pointer; }
 .tet-pad-btn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .tet-pad-rotate { grid-area: rotate; }
 .tet-pad-left { grid-area: left; }
@@ -1000,7 +984,7 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 @media (hover: hover) and (pointer: fine) { .pegs .game-tools { display: none; } }
 
 /* ---------- Chess ---------- */
-:root, :root[data-look="paper"] { --chs-light: #e4e2db; --chs-dark: #bdbbb3; --cp-w: #f7f5ef; --cp-w-line: #1c1c1a; --cp-b: #1c1c1a; --cp-b-line: #f7f5ef; }
+:root, :root[data-look="paper"] { --chs-light: #eae8e4; --chs-dark: #a6a59f; --cp-w: #f4f2ec; --cp-w-line: #3b3b38; --cp-b: #3b3b38; --cp-b-line: #e8e6e0; }
 :root[data-look="slate"] { --chs-light: #6e6d68; --chs-dark: #52514d; --cp-w: #efede6; --cp-w-line: #161615; --cp-b: #161615; --cp-b-line: #c9c7c0; }
 .chs-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; }
 .chs-board:focus-visible { outline: 3px solid var(--fg); }
@@ -1043,7 +1027,7 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 
 /* ---------- Pool: a black rail, grey cloth, black pockets; balls stay
    white and black in both looks, like chess pieces ---------- */
-:root, :root[data-look="paper"] { --pool-cloth: #bab8b0; --pool-cush: #a6a49c; --pool-rail: #1c1c1a; --pool-hole: #0a0a09; --pool-lip: #8e8c85; --pool-sight: #e4e2db; --pool-line: #fbfaf6; --pool-tip: #4a4945; }
+:root, :root[data-look="paper"] { --pool-cloth: #b4b2aa; --pool-cush: #a3a199; --pool-rail: #4f4e4b; --pool-hole: #262624; --pool-lip: #8d8c87; --pool-sight: #e4e2db; --pool-line: #fbfaf6; --pool-tip: #4a4945; }
 :root[data-look="slate"] { --pool-cloth: #5c5b56; --pool-cush: #4c4b47; --pool-rail: #121211; --pool-hole: #050505; --pool-lip: #45443f; --pool-sight: #bdbbb3; --pool-line: #f3f1ea; --pool-tip: #3a3936; }
 .pool-field { position: relative; display: flex; align-items: stretch; gap: 14px; }
 .pool-over { position: absolute; z-index: 2; pointer-events: none; }
@@ -1160,7 +1144,7 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 /* ---------- Picture, Flip, Merge ---------- */
 /* Picture: numbers above and to the left, the grid ruled every five */
 .pic-board { position: relative; display: grid; grid-template-columns: var(--clue) repeat(var(--n), var(--cell)); grid-template-rows: var(--clue-h, var(--clue)) repeat(var(--n), var(--cell)); outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
-.pic-frame { position: absolute; inset: 0; grid-column: 2 / -1; grid-row: 2 / -1; pointer-events: none; outline: var(--edge) solid var(--fg); }
+.pic-frame { position: absolute; inset: 0; grid-column: 2 / -1; grid-row: 2 / -1; pointer-events: none; outline: var(--edge) solid var(--faint); }
 .pic-clue { display: flex; gap: .45em; font-weight: 700; font-size: calc(var(--cell) * .42); font-variant-numeric: tabular-nums; line-height: 1.15; transition: opacity .2s ease; }
 .pic-col { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 6px; gap: 1px; }
 .pic-row { justify-content: flex-end; align-items: center; padding-right: 8px; }
@@ -1212,7 +1196,7 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 .rc-input:disabled { opacity: 1; -webkit-text-fill-color: var(--fg); }
 .rc-field { width: 100%; display: flex; justify-content: center; }
 /* named ones turn solid; after the game, the missed ones show plain */
-.rc-cell.found { background: var(--fg); color: var(--bg); }
+.rc-cell.found { background: var(--accent); color: var(--bg); }
 .rc-cell.found .rc-num, .rc-cell.found .rc-clue { color: var(--bg); }
 .rc-cell.flash { animation: rc-flash .36s cubic-bezier(.2,.7,.3,1); }
 @keyframes rc-flash { 0% { background: var(--bg); color: var(--fg); } 100% { background: var(--fg); color: var(--bg); } }
@@ -1305,11 +1289,6 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
         <div id="hubArt" class="hub-art" aria-hidden="true">
           <!-- the Boredism mark, large; Globeism's globe pops out of its circle -->
           <svg id="hubMark" class="hub-mark" viewBox="0 0 240 240" fill="none">
-            <defs>
-              <pattern id="hubDots" width="3" height="3" patternUnits="userSpaceOnUse">
-                <circle cx=".75" cy=".75" r=".42"/><circle cx="2.25" cy="2.25" r=".42"/>
-              </pattern>
-            </defs>
             <circle class="hub-sea mk-only" cx="120" cy="165.53" r="73.67"/>
             <rect id="hubSquare" x=".8" y=".8" width="238.4" height="238.4"/>
             <!-- Wordism.: the mark's triangle becomes the A of a word on a
@@ -1327,7 +1306,6 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
             <!-- Gameism.: the mark's square becomes the screen of an arcade
                  cabinet, which draws itself in around it (js/game.js) -->
             <g id="hubScreen" class="cab cab-screen">
-              <rect class="cab-dots" x="72" y="56" width="96" height="96"/>
               <!-- a T drops into the gap, the full row blinks and clears,
                    then it starts again (no black refresh flash) -->
               <g class="cab-row"><rect x="73.5" y="141.5" width="9" height="9"/><rect x="85.5" y="141.5" width="9" height="9"/><rect x="97.5" y="141.5" width="9" height="9"/><rect x="109.5" y="141.5" width="9" height="9"/><rect x="133.5" y="141.5" width="9" height="9"/><rect x="145.5" y="141.5" width="9" height="9"/><rect x="157.5" y="141.5" width="9" height="9"/></g>
@@ -3715,7 +3693,7 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
 
   // Colours come from the page's CSS, the same ones the globe uses.
   var KEYS = { ocean: "--globe-ocean", dots: "--globe-dots", land: "--globe-land", neutral: "--globe-neutral",
-    border: "--globe-border", outline: "--globe-outline", found: "--globe-found" };
+    border: "--globe-border", outline: "--globe-outline", away: "--globe-away" };
 
   // states: optional, the 50 states' outlines (src/data/usgeo.js) for the
   // blacked-out world.
@@ -3820,17 +3798,17 @@ button.stat-label { background: none; border: 0; padding: 0; margin-top: 5px; te
       ctx.lineWidth = 0.6;
       ctx.strokeStyle = col.border;
       if (us > 0) {
-        // the world apart from the states goes to solid ink: each colour
-        // moves towards the ink in a single pass (no double drawing)
+        // the world apart from the states goes to one flat grey: each colour
+        // moves towards it in a single pass (no double drawing)
         ctx.beginPath();
         path(this.neutral);
-        ctx.fillStyle = mix(col.neutral, col.found, us);
-        ctx.strokeStyle = mix(col.border, col.found, us);
+        ctx.fillStyle = mix(col.neutral, col.away, us);
+        ctx.strokeStyle = mix(col.border, col.away, us);
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();
         path(this.others);
-        ctx.fillStyle = mix(col.land, col.found, us);
+        ctx.fillStyle = mix(col.land, col.away, us);
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();
@@ -14490,7 +14468,7 @@ function ChessCore() {
       spin: MENU_SPIN,
       blackout: false,
     },
-    // The 50 states, on the same globe with the rest of the world blacked
+    // The 50 states, on the same globe with the rest of the world greyed
     // out (the "us-globe" class in the CSS).
     americanism: {
       id: "americanism",
@@ -14654,7 +14632,7 @@ function ChessCore() {
   function globeData(lite) {
     if (!quiz.blackout) return root.GEO_GLOBE;
     // Americanism.: the states, over the rest of the world as neutral land
-    // (blacked out by the CSS), with the Great Lakes open as water.
+    // (one flat grey, from the CSS), with the Great Lakes open as water.
     var G = root.GEO_GLOBE, US = root.GEO_US;
     function world(key) {
       return root.topojson.feature(G.topo, G.topo.objects[key]).features

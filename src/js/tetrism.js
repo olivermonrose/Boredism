@@ -396,7 +396,6 @@
     // ----- drawing -----
     function readColors() {
       colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), wash: css("--wash") };
-      root.ArcadeKit.hues().forEach(function (h, i) { colors[TYPES[i]] = h; });
     }
     function size() {
       well.style.height = "640px"; // so the numbers beside it don't count as room it needs
@@ -411,7 +410,7 @@
     }
 
     function drawPiece(g, t, r, ox, oy, s, ink) {
-      ROT[t][r].forEach(function (b) { drawBlock(g, t, ox + b[0] * s, oy + b[1] * s, s, ink || colors[t], colors.paper); });
+      ROT[t][r].forEach(function (b) { drawBlock(g, t, ox + b[0] * s, oy + b[1] * s, s, ink || colors.ink, colors.paper); });
     }
     // a piece centred in a box (next)
     function drawMini(g, t, w, top, h, s) {
@@ -454,7 +453,7 @@
         }
         for (var c = 0; c < COLS; c++) {
           var t = eng.board[r][c];
-          if (t) drawBlock(g, t, c * cell, (r - HIDDEN - (fallen ? fallen.by[r] * (1 - fallen.k) : 0)) * cell, cell, status === "over" ? colors.muted : colors[t], colors.paper);
+          if (t) drawBlock(g, t, c * cell, (r - HIDDEN - (fallen ? fallen.by[r] * (1 - fallen.k) : 0)) * cell, cell, status === "over" ? colors.muted : colors.ink, colors.paper);
         }
       }
       if (eng.cur && (status === "playing" || status === "paused")) {

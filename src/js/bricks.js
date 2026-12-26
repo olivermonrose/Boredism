@@ -215,7 +215,7 @@
     wrap.appendChild(field);
     container.appendChild(wrap);
 
-    function readColors() { colors = { hues: K.hues(), ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
+    function readColors() { colors = { ink: K.css("--fg"), paper: K.css("--bg"), rule: K.css("--rule"), grey: K.css("--mine-b"), faint: K.css("--faint"), muted: K.css("--muted"), font: K.css("--font") }; }
     function best() { return load("best:bricks", null); }
     function showBest() {
       var b = best();
@@ -244,12 +244,8 @@
         if (k <= 0) continue;
         k = 1 - (1 - k) * (1 - k);
         var bw = (BW - gap) * k, bh = (BH - gap) * k;
-        // ink and grey; in a colour scheme, a hue for each row, paler when one hit is left
-        var row = colors.hues[Math.floor(i / COLS) % 7], plain = row === colors.ink;
-        g.fillStyle = plain && c < 2 ? colors.grey : row;
-        if (!plain && c < 2) g.globalAlpha = 0.6;
+        g.fillStyle = c >= 2 ? colors.ink : colors.grey;
         g.fillRect(x + (BW - bw) / 2, y + (BH - bh) / 2, bw, bh);
-        g.globalAlpha = 1;
       }
       if (wallAt && performance.now() - wallAt > 1000) wallAt = 0;
       // broken bricks step away

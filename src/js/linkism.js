@@ -212,7 +212,7 @@
     var tip = null, ring = {}, raf = 0; // the newest bit of line slides out; a joined pair's rings open
 
     function readColors() {
-      colors = { hues: root.ArcadeKit.hues(), ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), a: css("--mine-a"), hover: css("--mine-hover") };
+      colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), a: css("--mine-a"), hover: css("--mine-hover") };
     }
     function size() {
       var r = K.room(field);
@@ -247,7 +247,7 @@
         if (i && i === p.length - 1 && out < 1) { var b = centre(p[i - 1]); q = [b[0] + (q[0] - b[0]) * out, b[1] + (q[1] - b[1]) * out]; }
         g[i ? "lineTo" : "moveTo"](q[0], q[1]);
       }); }
-      g.strokeStyle = colors.hues[k % 7];
+      g.strokeStyle = colors.ink;
       if (style === 0) { g.lineWidth = w; trace(); g.stroke(); }
       else if (style === 1) { // double: a thick line with a paper core
         g.lineWidth = w * 1.25; trace(); g.stroke();
@@ -284,10 +284,10 @@
       level.pairs.forEach(function (pr, k) {
         pr.forEach(function (c) {
           var q = centre(c);
-          drawMark(g, MARKS[k % MARKS.length], q[0], q[1], cell * 0.27, colors.hues[k % 7], colors.paper);
+          drawMark(g, MARKS[k % MARKS.length], q[0], q[1], cell * 0.27, colors.ink, colors.paper);
           if (joined(k)) {
             var e = ring[k] === undefined ? 1 : ease(ring[k], 220);
-            g.strokeStyle = colors.hues[k % 7]; g.lineWidth = Math.max(1.5, cell * 0.035); g.globalAlpha = e;
+            g.strokeStyle = colors.ink; g.lineWidth = Math.max(1.5, cell * 0.035); g.globalAlpha = e;
             g.beginPath(); g.arc(q[0], q[1], cell * (0.27 + 0.15 * e), 0, Math.PI * 2); g.stroke();
             g.globalAlpha = 1;
           }

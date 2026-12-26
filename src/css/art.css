@@ -13,7 +13,6 @@
 .hub-mark .cab-line { stroke: var(--fg); stroke-width: 1.6; fill: none; }
 .hub-mark .cab-fill { fill: var(--fg); stroke: none; }
 .hub-mark .cab-screen rect { stroke: none; fill: var(--fg); }
-.hub-mark .cab-screen .cab-dots { fill: url(#hubDots); }
 .hub-mark .cab-logo { stroke-width: 1.1; }
 /* One 4.8 s loop; each change eases in quickly (smooth, not stepped). */
 .hub-mark .cab-t-top, .hub-mark .cab-t-stem, .hub-mark .cab-row, .hub-mark .cab-above {

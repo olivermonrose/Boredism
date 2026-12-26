@@ -19,10 +19,10 @@
 .game-tools .ghost-btn { min-width: 88px; }
 
 /* one of a few choices: a single control cut into parts */
-.link-sizes { display: flex; border: var(--line) solid var(--fg); border-radius: var(--r); overflow: hidden; }
+.link-sizes { display: flex; border: var(--line) solid var(--accent); border-radius: var(--r); overflow: hidden; }
 .link-size { flex: 1 1 auto; min-width: 44px; height: 36px; padding: 0 10px; border: 0; border-left: 1px solid var(--rule); background: none; color: var(--fg); font-size: var(--t2); font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; }
 .link-size:first-child { border-left-color: transparent; }
-.link-size[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.link-size[aria-pressed="true"] { background: var(--accent); color: var(--bg); }
 
 @media (min-width: 761px) {
   .game { grid-template-columns: minmax(460px, max-content); justify-content: center; gap: 16px; }
@@ -50,10 +50,10 @@
 
 /* ---------- boards ---------- */
 /* Every board has the same edge; the line sits outside, so it never covers play. */
-.board-edge { position: relative; outline: var(--edge) solid var(--fg); }
+.board-edge { position: relative; outline: var(--edge) solid var(--faint); }
 .board-edge canvas, .game canvas { display: block; }
 .game canvas { outline: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-.board-edge:has(canvas:focus-visible) { outline-width: 3px; }
+.board-edge:has(canvas:focus-visible) { outline-width: 3px; outline-color: var(--fg); }
 @media (max-width: 760px) { .board-edge { margin: 0 var(--edge); } }
 /* a win: the edge lifts off the board and fades (K.flourish) */
 .flourish { position: absolute; inset: 0; z-index: 4; border: var(--edge) solid var(--fg); pointer-events: none; opacity: 0; }
@@ -68,11 +68,11 @@
 /* ---------- "?" ---------- */
 .arcade-title-row { position: relative; display: flex; align-items: center; gap: 14px; }
 .help-btn {
-  position: relative; width: 32px; height: 32px; flex: none; border-radius: 50%; border: var(--line) solid var(--fg); background: var(--bg); color: var(--fg);
+  position: relative; width: 32px; height: 32px; flex: none; border-radius: 50%; border: var(--line) solid var(--accent); background: var(--bg); color: var(--fg);
   font: 700 var(--t3)/1 var(--font); cursor: pointer; padding: 0; display: grid; place-items: center;
 }
 .help-btn::after { content: ""; position: absolute; inset: -8px; } /* easy to tap */
-.help-btn.on { background: var(--fg); color: var(--bg); }
+.help-btn.on { background: var(--accent); color: var(--bg); }
 .arcade-rules {
   position: absolute; left: 0; top: calc(100% + 10px); z-index: 30; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 180px); overflow-y: auto;
   background: var(--bg); border: var(--edge) solid var(--fg); border-radius: var(--r); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
@@ -104,7 +104,7 @@
   justify-content: center; margin-top: 16px;
   touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.tet-pad-btn { border: var(--line) solid var(--fg); background: none; color: var(--fg); border-radius: var(--r); padding: 0; display: grid; place-items: center; cursor: pointer; }
+.tet-pad-btn { border: var(--line) solid var(--accent); background: none; color: var(--fg); border-radius: var(--r); padding: 0; display: grid; place-items: center; cursor: pointer; }
 .tet-pad-btn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .tet-pad-rotate { grid-area: rotate; }
 .tet-pad-left { grid-area: left; }
@@ -183,7 +183,7 @@
 @media (hover: hover) and (pointer: fine) { .pegs .game-tools { display: none; } }
 
 /* ---------- Chess ---------- */
-:root, :root[data-look="paper"] { --chs-light: #e4e2db; --chs-dark: #bdbbb3; --cp-w: #f7f5ef; --cp-w-line: #1c1c1a; --cp-b: #1c1c1a; --cp-b-line: #f7f5ef; }
+:root, :root[data-look="paper"] { --chs-light: #eae8e4; --chs-dark: #a6a59f; --cp-w: #f4f2ec; --cp-w-line: #3b3b38; --cp-b: #3b3b38; --cp-b-line: #e8e6e0; }
 :root[data-look="slate"] { --chs-light: #6e6d68; --chs-dark: #52514d; --cp-w: #efede6; --cp-w-line: #161615; --cp-b: #161615; --cp-b-line: #c9c7c0; }
 .chs-board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); touch-action: none; user-select: none; -webkit-user-select: none; }
 .chs-board:focus-visible { outline: 3px solid var(--fg); }
@@ -226,7 +226,7 @@
 
 /* ---------- Pool: a black rail, grey cloth, black pockets; balls stay
    white and black in both looks, like chess pieces ---------- */
-:root, :root[data-look="paper"] { --pool-cloth: #bab8b0; --pool-cush: #a6a49c; --pool-rail: #1c1c1a; --pool-hole: #0a0a09; --pool-lip: #8e8c85; --pool-sight: #e4e2db; --pool-line: #fbfaf6; --pool-tip: #4a4945; }
+:root, :root[data-look="paper"] { --pool-cloth: #b4b2aa; --pool-cush: #a3a199; --pool-rail: #4f4e4b; --pool-hole: #262624; --pool-lip: #8d8c87; --pool-sight: #e4e2db; --pool-line: #fbfaf6; --pool-tip: #4a4945; }
 :root[data-look="slate"] { --pool-cloth: #5c5b56; --pool-cush: #4c4b47; --pool-rail: #121211; --pool-hole: #050505; --pool-lip: #45443f; --pool-sight: #bdbbb3; --pool-line: #f3f1ea; --pool-tip: #3a3936; }
 .pool-field { position: relative; display: flex; align-items: stretch; gap: 14px; }
 .pool-over { position: absolute; z-index: 2; pointer-events: none; }
@@ -343,7 +343,7 @@
 /* ---------- Picture, Flip, Merge ---------- */
 /* Picture: numbers above and to the left, the grid ruled every five */
 .pic-board { position: relative; display: grid; grid-template-columns: var(--clue) repeat(var(--n), var(--cell)); grid-template-rows: var(--clue-h, var(--clue)) repeat(var(--n), var(--cell)); outline: none; touch-action: none; user-select: none; -webkit-user-select: none; }
-.pic-frame { position: absolute; inset: 0; grid-column: 2 / -1; grid-row: 2 / -1; pointer-events: none; outline: var(--edge) solid var(--fg); }
+.pic-frame { position: absolute; inset: 0; grid-column: 2 / -1; grid-row: 2 / -1; pointer-events: none; outline: var(--edge) solid var(--faint); }
 .pic-clue { display: flex; gap: .45em; font-weight: 700; font-size: calc(var(--cell) * .42); font-variant-numeric: tabular-nums; line-height: 1.15; transition: opacity .2s ease; }
 .pic-col { flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 6px; gap: 1px; }
 .pic-row { justify-content: flex-end; align-items: center; padding-right: 8px; }
@@ -395,7 +395,7 @@
 .rc-input:disabled { opacity: 1; -webkit-text-fill-color: var(--fg); }
 .rc-field { width: 100%; display: flex; justify-content: center; }
 /* named ones turn solid; after the game, the missed ones show plain */
-.rc-cell.found { background: var(--fg); color: var(--bg); }
+.rc-cell.found { background: var(--accent); color: var(--bg); }
 .rc-cell.found .rc-num, .rc-cell.found .rc-clue { color: var(--bg); }
 .rc-cell.flash { animation: rc-flash .36s cubic-bezier(.2,.7,.3,1); }
 @keyframes rc-flash { 0% { background: var(--bg); color: var(--fg); } 100% { background: var(--fg); color: var(--bg); } }

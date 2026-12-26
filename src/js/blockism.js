@@ -105,8 +105,7 @@
     var blocks = this.hand[slot];
     if (!blocks || this.over || !this.fits(blocks, x, y)) return null;
     var cells = this.cellsOf(blocks, x, y), self = this;
-    var h = hue(blocks);
-    cells.forEach(function (i) { self.board[i] = h; });
+    cells.forEach(function (i) { self.board[i] = 1; });
     this.score += cells.length;
     this.placed++;
     var full = this.fullLines(), lines = full.rows.length + full.cols.length, cleared = [];
@@ -143,11 +142,6 @@
     c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     var g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     return g;
-  }
-  // which of the seven hues a shape has: 1 to 7, the same for every copy of it
-  function hue(b) {
-    var e = extent(b);
-    return (b.length * 3 + e.w * 2 + e.h) % 7 + 1;
   }
   function block(g, x, y, s, ink) {
     var gap = Math.max(1, Math.round(s / 14));
@@ -202,7 +196,7 @@
     document.body.appendChild(floatC);
 
     function readColors() {
-      colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), a: css("--mine-a"), b: css("--mine-b"), hues: root.ArcadeKit.hues() };
+      colors = { ink: css("--fg"), paper: css("--bg"), rule: css("--rule"), faint: css("--faint"), muted: css("--muted"), a: css("--mine-a"), b: css("--mine-b") };
     }
     function size() {
       // the board and the tray of pieces (2.5 squares tall) both fit on screen
@@ -246,14 +240,14 @@
         g.globalAlpha = 0.45;
         g.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
         g.globalAlpha = 1;
-        if (game.board[i]) block(g, x * cell, y * cell, cell, mark[i] ? colors.muted : colors.hues[game.board[i] - 1]);
+        if (game.board[i]) block(g, x * cell, y * cell, cell, mark[i] ? colors.muted : colors.ink);
         if (flash && flash.cells[i] && flashA > 0) { g.globalAlpha = flashA; g.fillStyle = colors.ink; g.fillRect(x * cell, y * cell, cell, cell); g.globalAlpha = 1; }
       }
       if (!land && drag && drag.id === "keys") { // held over squares it can't go on: an outline
         g.strokeStyle = colors.ink; g.lineWidth = 2;
         game.hand[drag.slot].forEach(function (c) { g.strokeRect((drag.x + c[0]) * cell + 5, (drag.y + c[1]) * cell + 5, cell - 10, cell - 10); });
       }
-      if (land) { g.save(); g.globalAlpha = 0.35; piece(g, game.hand[drag.slot], drag.x * cell, drag.y * cell, cell, colors.hues[hue(game.hand[drag.slot]) - 1]); g.restore(); }
+      if (land) { g.save(); g.globalAlpha = 0.35; piece(g, game.hand[drag.slot], drag.x * cell, drag.y * cell, cell, colors.ink); g.restore(); }
       // lines this piece would clear: a bold outline around each
       if (lines) {
         g.strokeStyle = colors.ink; g.lineWidth = 2.5;
@@ -267,7 +261,7 @@
         if (!b || (drag && drag.slot === s)) return;
         var e = extent(b), ok = game.fitsAnywhere(b);
         var ox = (mini * 5 - e.w * mini) / 2, oy = (mini * 5 - e.h * mini) / 2;
-        piece(sg, b, ox, oy, mini, ok ? colors.hues[hue(b) - 1] : colors.faint);
+        piece(sg, b, ox, oy, mini, ok ? colors.ink : colors.faint);
       });
       scoreEl.textContent = num(game.score);
       streakEl.textContent = game.streak ? "\u00d7" + game.streak : "\u2013";
@@ -325,7 +319,7 @@
       e.preventDefault();
       drag = { slot: s, x: null, y: null, id: e.pointerId };
       var ext = extent(b), fg = fit(floatC, ext.w * cell, ext.h * cell);
-      piece(fg, b, 0, 0, cell, colors.hues[hue(b) - 1]);
+      piece(fg, b, 0, 0, cell, colors.ink);
       floatC.hidden = false;
       floatC.getAnimations().forEach(function (a) { a.cancel(); });
       floatC.animate([{ transform: "scale(" + mini / cell + ")" }, { transform: "none" }], { duration: 130, easing: "cubic-bezier(.2,.7,.3,1)" });

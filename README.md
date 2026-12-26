@@ -4,7 +4,7 @@ A home for quick games, grouped by genre. It opens on a launcher:
 
 - **Geographism.** (geography): shown beside a round world map centred on the North Pole (an azimuthal equidistant projection, like the UN flag's, out to 60°S), drawn by `src/js/worldmap.js`.
   - **Globe**: name all 197 countries of the world.
-  - **America**: name all 50 U.S. states, on the same globe with the rest of the world blacked out.
+  - **America**: name all 50 U.S. states, on the same globe with the rest of the world in flat grey.
 - **Gameism.** (arcade): shown beside an arcade cabinet.
   - **Stack**: a falling-blocks puzzle (`src/js/tetrism.js`).
   - **Mines**: find 52 mines on an 18 by 14 board (`src/js/mineism.js`).
@@ -163,7 +163,7 @@ Set any time limit before you start (default 15:00), or pick the stopwatch to co
 
 ## Look
 
-An e-paper style: bold Helvetica (a bundled clone, TeX Gyre Heros), soft ink on off-white paper with a fine grain, and greys printed as dots. Countries you name turn solid; ones you missed get a fine dot screen. The Light / Dark toggle in the top bar is remembered; until you use it the game follows your system setting.
+An e-paper style: bold Helvetica (a bundled clone, TeX Gyre Heros), soft ink on plain off-white paper, in flat greys. There is no grain, no dot screens and nothing near black, to be easy on the eyes. Countries you name turn solid; ones you missed turn grey. The Light / Dark toggle in the top bar is remembered; until you use it the game follows your system setting.
 
 ## Countries
 
